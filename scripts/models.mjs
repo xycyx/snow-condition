@@ -13,9 +13,11 @@ export const OPEN_METEO_MODELS = [
   { id: 'ncep_nbm_conus', label: 'NBM', note: 'NWS 多模型混合' },
 ];
 
+/** elevM may be a list: one request returns one result per elevation (an array). */
 export function openMeteoUrl(lat, lon, elevM) {
+  const el = [].concat(elevM);
   const p = new URLSearchParams({
-    latitude: lat, longitude: lon, elevation: Math.round(elevM),
+    latitude: el.map(() => lat).join(','), longitude: el.map(() => lon).join(','), elevation: el.map(Math.round).join(','),
     hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,freezing_level_height',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
     timezone: 'GMT', past_days: '1', forecast_days: '9',

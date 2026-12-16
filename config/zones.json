@@ -9,6 +9,7 @@
       "id": "baker",
       "name": "Mt Baker",
       "sub": "Heather Meadows / Artist Point",
+      "subEn": "Heather Meadows / Artist Point",
       "nwacZone": "West Slopes North",
       "nwacStation": "Mt Baker Ski Area",
       "nwacStationSlugs": [
@@ -30,7 +31,8 @@
       "links": [
         {
           "label": "Mt Baker Ski Area",
-          "url": "https://www.mtbaker.us/"
+          "url": "https://www.mtbaker.us/",
+          "labelEn": "Mt Baker Ski Area"
         }
       ]
     },
@@ -38,6 +40,7 @@
       "id": "washington-pass",
       "name": "Washington Pass",
       "sub": "SR-20 北喀斯喀特公路",
+      "subEn": "SR 20, North Cascades Highway",
       "nwacZone": "East Slopes North",
       "nwacStation": "Washington Pass",
       "nwacStationSlugs": [
@@ -52,27 +55,24 @@
       "topFt": 7700,
       "driveMin": 195,
       "pass": "North Cascade",
-      "seasonalClosure": {
-        "months": [
-          12,
-          1,
-          2,
-          3
-        ],
-        "altDriveMin": 285,
-        "note": "SR-20 冬季封路：只能从东侧 Mazama 方向接近，路程长，常需雪地摩托或长距离滑进"
-      },
       "camCenter": [
         48.52,
         -120.65
       ],
       "camRadiusKm": 25,
-      "links": []
+      "links": [],
+      "winterClosure": {
+        "from": "11-15",
+        "to": "05-01",
+        "note": "SR 20 北瀑布公路冬季封路（通常 11 月中到次年 4–5 月，WSDOT 宣布开通为准）：只能雪地摩托或长距离滑进，不适合一日往返",
+        "noteEn": "SR 20 (North Cascades Highway) is closed for the winter (usually mid-November to April/May; WSDOT announces the reopening): snowmobile or a long approach only, not a day trip"
+      }
     },
     {
       "id": "stevens",
       "name": "Stevens Pass",
       "sub": "US-2",
+      "subEn": "US 2",
       "nwacZone": "Stevens Pass",
       "nwacStation": "Stevens Pass",
       "nwacStationSlugs": [
@@ -96,7 +96,8 @@
       "links": [
         {
           "label": "Stevens Pass 雪场",
-          "url": "https://www.stevenspass.com/"
+          "url": "https://www.stevenspass.com/",
+          "labelEn": "Stevens Pass ski area"
         }
       ]
     },
@@ -104,6 +105,7 @@
       "id": "snoqualmie",
       "name": "Snoqualmie Pass",
       "sub": "I-90",
+      "subEn": "I-90",
       "nwacZone": "Snoqualmie Pass",
       "nwacStation": "Snoqualmie Pass",
       "nwacStationSlugs": [
@@ -126,7 +128,8 @@
       "links": [
         {
           "label": "Summit at Snoqualmie",
-          "url": "https://www.summitatsnoqualmie.com/"
+          "url": "https://www.summitatsnoqualmie.com/",
+          "labelEn": "Summit at Snoqualmie"
         }
       ]
     },
@@ -134,6 +137,7 @@
       "id": "blewett",
       "name": "Blewett Pass",
       "sub": "US-97，东坡中部",
+      "subEn": "US 97, central east slopes",
       "nwacZone": "East Slopes Central",
       "nwacStation": "Mission Ridge",
       "nwacStationSlugs": [
@@ -159,6 +163,7 @@
       "id": "crystal",
       "name": "Crystal",
       "sub": "SR-410，雪场周边",
+      "subEn": "SR 410, around the ski area",
       "nwacZone": "West Slopes South",
       "nwacStation": "Crystal Mountain",
       "nwacStationSlugs": [
@@ -182,14 +187,16 @@
       "links": [
         {
           "label": "Crystal Mountain",
-          "url": "https://www.crystalmountainresort.com/"
+          "url": "https://www.crystalmountainresort.com/",
+          "labelEn": "Crystal Mountain"
         }
       ]
     },
     {
       "id": "paradise",
       "name": "Mt Rainier · Paradise",
-      "sub": "国家公园，Longmire–Paradise 路段每日开门",
+      "sub": "国家公园，Longmire–Paradise 路段冬季只在周末和假日开",
+      "subEn": "National park; Longmire–Paradise road open weekends and holidays",
       "nwacZone": "West Slopes South",
       "nwacStation": "Paradise",
       "nwacStationSlugs": [
@@ -204,7 +211,7 @@
       "topFt": 7500,
       "driveMin": 135,
       "pass": null,
-      "accessNote": "Longmire 到 Paradise 的大门每天按天气决定是否开放，冬季需带雪链，进园前查 NPS",
+      "accessNote": "开放日上山闸门也按天气决定，冬季需带雪链，进园前查 NPS",
       "camCenter": [
         46.75,
         -121.8
@@ -213,14 +220,28 @@
       "links": [
         {
           "label": "NPS 雷尼尔山国家公园",
-          "url": "https://www.nps.gov/mora/"
+          "url": "https://www.nps.gov/mora/",
+          "labelEn": "NPS Mount Rainier"
         }
-      ]
+      ],
+      "roadSchedule": {
+        "openDays": [
+          0,
+          6
+        ],
+        "holidays": true,
+        "note": "Longmire 到 Paradise 的路冬季只在周末和联邦假日开放（NPS），工作日关闭",
+        "noteEn": "The Longmire–Paradise road is open only on weekends and federal holidays in winter (NPS); closed on weekdays",
+        "holidayNote": "假日开放",
+        "holidayNoteEn": "open for the holiday"
+      },
+      "accessNoteEn": "Even on open days the gate opens only if weather allows; carry chains, check NPS before you go"
     },
     {
       "id": "white-pass",
       "name": "White Pass",
       "sub": "US-12",
+      "subEn": "US 12",
       "nwacZone": "West Slopes South",
       "nwacStation": "White Pass",
       "nwacStationSlugs": [
@@ -242,7 +263,8 @@
       "links": [
         {
           "label": "White Pass 雪场",
-          "url": "https://skiwhitepass.com/"
+          "url": "https://skiwhitepass.com/",
+          "labelEn": "White Pass ski area"
         }
       ]
     },
@@ -250,6 +272,7 @@
       "id": "hurricane-ridge",
       "name": "Hurricane Ridge",
       "sub": "奥林匹克山，需坐渡轮",
+      "subEn": "Olympics, ferry needed",
       "nwacZone": "Olympics",
       "nwacStation": "Hurricane Ridge",
       "nwacStationSlugs": [
@@ -272,16 +295,18 @@
       "links": [
         {
           "label": "NPS 奥林匹克国家公园",
-          "url": "https://www.nps.gov/olym/"
+          "url": "https://www.nps.gov/olym/",
+          "labelEn": "NPS Olympic"
         }
-      ]
+      ],
+      "accessNoteEn": "Hurricane Ridge Road is open only on some days in winter: check Olympic National Park road status before you go"
     }
   ],
   "windyModels": [],
   "nwacStationPages": [
     {
       "slug": "mt-baker-ski-area",
-      "name": "Mt Baker 雪场",
+      "name": "Mt Baker Ski Area",
       "lat": 48.857,
       "lon": -121.669
     },
@@ -311,13 +336,13 @@
     },
     {
       "slug": "stevens-ski-area",
-      "name": "Stevens 雪场 Tye Mill/Skyline",
+      "name": "Stevens Ski Area Tye Mill/Skyline",
       "lat": 47.737,
       "lon": -121.093
     },
     {
       "slug": "stevens-pass-brooks",
-      "name": "Stevens 雪场 Brooks",
+      "name": "Stevens Ski Area Brooks",
       "lat": 47.742,
       "lon": -121.08
     },
@@ -371,7 +396,7 @@
     },
     {
       "slug": "crystal-mt-ski-area",
-      "name": "Crystal 雪场",
+      "name": "Crystal Ski Area",
       "lat": 46.928,
       "lon": -121.505
     },
@@ -407,7 +432,7 @@
     },
     {
       "slug": "white-pass",
-      "name": "White Pass 雪场",
+      "name": "White Pass Ski Area",
       "lat": 46.637,
       "lon": -121.392
     },

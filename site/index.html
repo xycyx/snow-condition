@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>华盛顿州野雪</title>
+<title data-en="Washington Backcountry">华盛顿州野雪</title>
 <meta name="description" content="华盛顿州野雪每日看板：NWAC 雪崩预报、NWS 天气、WSDOT 山口路况、气象站和摄像头，按安全性和雪况给各区域排序。">
 <meta name="theme-color" content="#13232f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -21,40 +21,40 @@
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <h1>华盛顿州野雪</h1>
-      <p id="meta">正在加载数据…</p>
+      <h1 data-en="WA Backcountry">华盛顿州野雪</h1>
+      <p id="meta" data-en="Loading…">正在加载数据…</p>
     </div>
     <div class="ctl">
-      <div class="seg" id="days" role="tablist" aria-label="选择日期"></div>
-      <div class="seg" id="sort" aria-label="排序">
-        <button data-sort="score" aria-pressed="true">按推荐</button>
-        <button data-sort="geo" aria-pressed="false">由北到南</button>
+      <div class="seg" id="days" role="tablist" aria-label="选择日期" data-en-aria="Choose a day"></div>
+      <div class="seg" id="sort" aria-label="排序" data-en-aria="Sort">
+        <button data-sort="score" aria-pressed="true" data-en="Best first">按推荐</button>
+        <button data-sort="geo" aria-pressed="false" data-en="North to south">由北到南</button>
       </div>
+      <button id="lang" class="langbtn" type="button">EN</button>
     </div>
   </div>
 </header>
 
-<div class="warn"><div class="wrap">排序和 AI 总结只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。</div></div>
+<div class="warn"><div class="wrap" data-en="Rankings and summaries only help you shortlist. Read the NWAC forecast before you go and make the call in the field.">排序和总结只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。</div></div>
 
 <main class="wrap">
   <div id="offline" class="offline" hidden></div>
-  <section id="brief" class="brief" hidden></section>
   <section id="ai" class="ai" hidden></section>
   <section id="pick" class="pick" aria-live="polite"></section>
-  <section class="mapbox" aria-label="地图">
+  <section class="mapbox" aria-label="地图" data-en-aria="Map">
     <div class="maphead">
-      <h2>地图</h2>
+      <h2 data-en="Map">地图</h2>
       <div class="seg light scrollx" id="mapTabs">
-        <button data-tab="score" aria-pressed="true">综合推荐</button>
-        <button data-tab="live" aria-pressed="false">实况：积雪、降水、气象站、观测</button>
-        <button data-tab="windy" aria-pressed="false">Windy 预报图</button>
+        <button data-tab="score" aria-pressed="true" data-en="Overall">综合推荐</button>
+        <button data-tab="live" aria-pressed="false" data-en="Now: snow, precip, stations, observations">实况：积雪、降水、气象站、观测</button>
+        <button data-tab="windy" aria-pressed="false" data-en="Windy forecast maps">Windy 预报图</button>
       </div>
     </div>
     <div id="obsPane">
       <div id="liveCtl" hidden>
-        <div class="ctlrow"><span class="ck">底图颜色</span><div class="seg light scrollx" id="raster" aria-label="底图颜色"></div></div>
-        <div class="ctlrow"><span class="ck">气象站</span><div class="seg light scrollx" id="metric" aria-label="气象站显示的数值"></div>
-          <label class="wz"><input type="checkbox" id="showObs"> 显示用户观测</label></div>
+        <div class="ctlrow"><span class="ck" data-en="Color layer">底图颜色</span><div class="seg light scrollx" id="raster" aria-label="底图颜色"></div></div>
+        <div class="ctlrow"><span class="ck" data-en="Stations">气象站</span><div class="seg light scrollx" id="metric" aria-label="气象站显示的数值"></div>
+          <label class="wz"><input type="checkbox" id="showObs"> <span data-en="Show observations">显示用户观测</span></label></div>
       </div>
       <div id="map" class="map"></div>
       <div class="legend" id="legend"></div>
@@ -64,28 +64,33 @@
       <div class="wctl">
         <div class="seg light scrollx" id="wOverlay" aria-label="图层"></div>
         <div class="seg light scrollx" id="wModel" aria-label="模型"></div>
-        <label class="wz">点预报 <select id="wZone"></select></label>
+        <label class="wz"><span data-en="Point forecast">点预报</span> <select id="wZone"></select></label>
       </div>
       <div class="map windy"><iframe id="windyFrame" title="Windy 天气地图" loading="lazy" allowfullscreen></iframe></div>
-      <p class="fine">拖动底部时间轴看未来几天。点预报只代表一个格点，看图能看出雪带、雨雪线和风的空间分布。<a id="windyOpen" href="https://www.windy.com/" target="_blank" rel="noopener">在 Windy 打开（可用你的账号和更多模型）</a></p>
+      <p class="fine"><span data-en="Drag the timeline to see the next days. A point forecast is one grid cell; the map shows snow bands, the rain/snow line and wind patterns.">拖动底部时间轴看未来几天。点预报只代表一个格点，看图能看出雪带、雨雪线和风的空间分布。</span><a id="windyOpen" href="https://www.windy.com/" target="_blank" rel="noopener" data-en="Open in Windy (your account, more models)">在 Windy 打开（可用你的账号和更多模型）</a></p>
     </div>
   </section>
   <section id="outlook" class="outlook16"></section>
   <section id="list" class="list"></section>
   <section id="afd" class="afd"></section>
   <footer class="foot">
-    <h2>评分怎么算</h2>
-    <p>分两个独立的指数，再合成一个综合推荐：</p>
-    <p><b>安全指数</b>只看 NWAC 雪崩预报：林线以下 45%、林线附近 40%、林线以上 15%，有持久弱层再扣分。NWAC 只发今明两天，之后的日子没有安全指数，只列出会让危险升高的天气信号（大量新雪、雨落在雪上）。</p>
-    <p><b>雪况指数</b> = 雪面 65% + 当天天气 20% + 交通 15%。雪面按过去 7 天和预报的逐小时气温、降水、日照、风推算：下雨或融化后再冻成壳，之后的新雪会盖住它；新雪多、密度低加分；雨壳、融冻壳、日照壳、风吹雪、湿雪扣分；再用 NWAC 气象站、NWAC 预报用词（crust、breakable、wind-affected 等）和附近用户观测修正。所以“今天没下雪”不一定分低，冷的旧粉也可以不错。天气看山脊风、云量和降水概率。交通看车程和山口路况，封路时雪况最多 10。</p>
+    <h2 data-en="How the scores work">评分怎么算</h2>
+    <p data-en="Two separate indices, then one overall score. Everything is computed at the &lt;b&gt;skiing elevation&lt;/b&gt; (about two thirds of the way from the base to the top), not at the base.">分两个独立的指数，再合成一个综合分。天气和雪面都按<b>滑雪海拔</b>算（底部到顶部约三分之二处），不是按底部。</p>
+    <p data-en="&lt;b&gt;Safety&lt;/b&gt; comes only from the NWAC avalanche forecast: below treeline 45%, near treeline 40%, alpine 15%, minus points for persistent problems. NWAC forecasts two days; later days have no safety index.">
+      <b>安全指数</b>只看 NWAC 雪崩预报：林线以下 45%、林线附近 40%、林线以上 15%，有持久弱层再扣分。NWAC 只发今明两天，之后没有安全指数。</p>
+    <p data-en="&lt;b&gt;Snow&lt;/b&gt; = (surface 60% + weather 20% + access 20%) × (0.45 + 0.55 × snowpack factor). Depth multiplies: new snow on a thin base still hits rocks, so 30″ scores about 0.53×, 45″ about 0.73×, 80″+ about 0.95×. The surface is modelled from the last 7 days of hourly temperature, rain, snow, wind and sun: rain or melt that refreezes makes a crust, new snow covers it. Each of eight aspects (35° slopes) gets its own sun and night-sky radiation; one warm spell of 15 °F-hours above freezing since the last snowfall ruins powder on that aspect (after Ullr&#39;s Secret). New snow depth = precipitation × snow-to-liquid ratio from the wet-bulb temperature. Depth comes from the zone&#39;s highest NWAC station, adjusted up to the skiing elevation. A closed road caps snow at 10.">
+      <b>雪况指数</b> =（雪面 60% + 天气 20% + 交通 20%）×（0.45 + 0.55 × 积雪深度系数）。积雪深度是乘上去的：底子薄，新雪再多也会碰到石头树桩。30″ 约 ×0.53，45″ 约 ×0.73，80″ 以上约 ×0.95。雪面按过去 7 天逐小时的气温、雨雪、风和日照推算：下雨或融化后再冻成壳，新雪会盖住它。8 个坡向（35° 坡）分别算日照和夜间辐射降温，上次下雪后某个坡向单次升温超过冰点 15 °F·小时，那个坡向的粉雪就毁了（参考 Ullr&#39;s Secret）。新雪深度 = 降水 × 按湿球温度算的雪水比。积雪深度取区域最高的 NWAC 气象站，再换算到滑雪海拔。封路时雪况最多 10。</p>
     <div class="rows" id="weights"></div>
-    <p><b>综合</b> = 安全 55% + 雪况 45%；林线附近“显著”时最多 54（谨慎），任何一层“高”及以上时最多 20（不推荐），封路最多 10。76 分以上“推荐”，60–75“可以考虑”，42–59“谨慎”，更低“不推荐”。</p>
-    <p><b>模型一致度</b>：近两天比较 7 个模型的最小到最大，之后用集合预报（ECMWF 51 个成员 + GEFS 31 个成员）的 10%–90% 范围。范围相对中位数小为“一致”，大为“分歧大”；有的模型下雨有的下雪为“雨雪分歧”。只有分歧大时才让 AI 解释原因。</p>
-    <h2>数据来源</h2>
+    <p data-en="&lt;b&gt;Overall&lt;/b&gt; = snow × (0.55 + 0.45 × safety/100): safety scales the snow index, so when every zone has the same NWAC rating the ranking follows the snow. Considerable near treeline caps at 54, High or above anywhere caps at 20, a closed road at 10. 70+ Go, 56–69 Maybe, 40–55 Caution, below Avoid.">
+      <b>综合</b> = 雪况 × (0.55 + 0.45 × 安全/100)：安全指数按比例缩放雪况，所以各区 NWAC 评级一样时排名跟着雪况走。林线附近“显著”时最多 54，任何一层“高”及以上最多 20，封路最多 10。70 分以上“推荐”，56–69“可以考虑”，40–55“谨慎”，更低“不推荐”。</p>
+    <p data-en="&lt;b&gt;Model agreement&lt;/b&gt;: for the first two days, the range of 7 models; after that, the 10–90% range of the ECMWF (51) and GEFS (31) ensembles.">
+      <b>模型一致度</b>：近两天看 7 个模型的范围，之后看集合预报（ECMWF 51 个 + GEFS 31 个成员）的 10%–90% 范围。</p>
+    <h2 data-en="Data sources">数据来源</h2>
     <div id="status"></div>
-    <p class="fine">NWAC / avalanche.org、NWAC 山地天气预报、NWAC 用户观测 · NWS api.weather.gov · NOAA NOHRSC 积雪分析和 RFC 观测降水 · Open-Meteo（ECMWF、GFS、ICON、HRDPS、HRRR、NBM，以及 ECMWF/GEFS 集合预报）· Windy · WSDOT Traveler Information API · NWAC 气象站 · Synoptic Data · AI 总结由 Claude 生成。数据每小时由 GitHub Actions 更新一次。</p>
+    <p class="fine" data-en="NWAC / avalanche.org, NWAC mountain weather, NWAC observations · NWS api.weather.gov · NOAA NOHRSC snow analysis and RFC precipitation · Open-Meteo (ECMWF, GFS, ICON, HRDPS, HRRR, NBM and the ECMWF/GEFS ensembles) · Windy · WSDOT · NWAC stations · Synoptic Data. Aspect model after Ullr&#39;s Secret (github.com/jangsutsr888/ullrs-secret). Updated hourly by GitHub Actions.">NWAC / avalanche.org、NWAC 山地天气预报、NWAC 用户观测 · NWS api.weather.gov · NOAA NOHRSC 积雪分析和 RFC 观测降水 · Open-Meteo（ECMWF、GFS、ICON、HRDPS、HRRR、NBM，以及 ECMWF/GEFS 集合预报）· Windy · WSDOT · NWAC 气象站 · Synoptic Data。坡向模型参考 Ullr&#39;s Secret（github.com/jangsutsr888/ullrs-secret）。数据每小时由 GitHub Actions 更新。</p>
   </footer>
 </main>
+<script src="i18n.js"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="map.js"></script>
 <script src="app.js"></script>

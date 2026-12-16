@@ -71,7 +71,7 @@ test('Synoptic time series → latest values and snow depth change', () => {
 test('scoring: high danger caps the verdict, good day is recommended', () => {
   const zone = { baseFt: 3000, topFt: 5500, driveMin: 50 };
   const wx = { snowIn: 8, snowLevelMaxFt: 1500, gustMaxMph: 20, skyAvg: 50, popMax: 40, tempMaxF: 25 };
-  const good = scoreZone({ zone, danger: { btl: 1, ntl: 2, atl: 2 }, wx, month: 12 });
+  const good = scoreZone({ zone, danger: { btl: 1, ntl: 2, atl: 2 }, wx, month: 12, depthIn: 90 });
   assert.equal(good.verdict, '推荐');
   const bad = scoreZone({ zone, danger: { btl: 3, ntl: 4, atl: 4 }, wx, month: 12 });
   assert.equal(bad.verdict, '不推荐');

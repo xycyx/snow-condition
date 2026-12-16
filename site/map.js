@@ -6,11 +6,12 @@
 (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const $ = id => document.getElementById(id);
-  const DANGER = ['无评级', '低', '中等', '显著', '高', '极高'];
+  const T = window.T, EN = window.LANG === 'en';
+  const DANGER = T(['无评级', '低', '中等', '显著', '高', '极高'], ['no rating', 'Low', 'Moderate', 'Considerable', 'High', 'Extreme']);
   const DHEX = ['#9aa6b0', '#50b848', '#fff200', '#f7941e', '#ed1c24', '#231f20'];
   const VCOL = { 推荐: '#1d7a46', 可以考虑: '#0a6fa8', 谨慎: '#e0962b', 不推荐: '#b3261e', 无预报: '#5a6b78', 无雪崩预报: '#5a6b78' };
   const icol = v => v == null ? '#5a6b78' : v >= 75 ? '#1d7a46' : v >= 60 ? '#0a6fa8' : v >= 42 ? '#e0962b' : '#b3261e';
-  const FLAG = { caught: '有人被卷入', triggered: '人为触发', avalanches: '看到雪崩', cracking: '裂纹', collapsing: '塌陷' };
+  const FLAG = T({ caught: '有人被卷入', triggered: '人为触发', avalanches: '看到雪崩', cracking: '裂纹', collapsing: '塌陷' }, { caught: 'caught', triggered: 'human-triggered', avalanches: 'avalanches', cracking: 'cracking', collapsing: 'collapsing' });
   const store = {
     get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
     set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
@@ -19,12 +20,12 @@
   // NOAA gridded layers (ArcGIS MapServer on mapservices.weather.noaa.gov), drawn as colour maps.
   const NOAA = 'https://mapservices.weather.noaa.gov/raster/rest/services';
   const RASTERS = {
-    none: { label: '无' },
-    depth: { label: '积雪深度', svc: 'snow/NOHRSC_Snow_Analysis', layer: 3, note: 'NOAA NOHRSC 积雪分析（1 km，每天更新 4 次），英寸' },
-    swe: { label: '雪水当量 SWE', svc: 'snow/NOHRSC_Snow_Analysis', layer: 7, note: 'NOAA NOHRSC 雪水当量，英寸' },
-    q24: { label: '24h 降水', svc: 'obs/rfc_qpe', layer: 28, note: 'NOAA 河流预报中心观测降水（雨 + 雪的水量），过去 24 小时，英寸' },
-    q72: { label: '3 天降水', svc: 'obs/rfc_qpe', layer: 40, note: 'NOAA 观测降水，过去 3 天，英寸' },
-    q168: { label: '7 天降水', svc: 'obs/rfc_qpe', layer: 56, note: 'NOAA 观测降水，过去 7 天，英寸' },
+    none: { label: T('无', 'None') },
+    depth: { label: T('积雪深度', 'Snow depth'), svc: 'snow/NOHRSC_Snow_Analysis', layer: 3, note: T('NOAA NOHRSC 积雪分析（1 km，每天更新 4 次），英寸', 'NOAA NOHRSC snow analysis (1 km, 4× daily), inches') },
+    swe: { label: T('雪水当量 SWE', 'SWE'), svc: 'snow/NOHRSC_Snow_Analysis', layer: 7, note: T('NOAA NOHRSC 雪水当量，英寸', 'NOAA NOHRSC snow water equivalent, inches') },
+    q24: { label: T('24h 降水', '24h precip'), svc: 'obs/rfc_qpe', layer: 28, note: T('NOAA 河流预报中心观测降水（雨 + 雪的水量），过去 24 小时，英寸', 'NOAA River Forecast Center observed precipitation (rain + snow water), last 24 h, inches') },
+    q72: { label: T('3 天降水', '3-day precip'), svc: 'obs/rfc_qpe', layer: 40, note: T('NOAA 观测降水，过去 3 天，英寸', 'NOAA observed precipitation, last 3 days, inches') },
+    q168: { label: T('7 天降水', '7-day precip'), svc: 'obs/rfc_qpe', layer: 56, note: T('NOAA 观测降水，过去 7 天，英寸', 'NOAA observed precipitation, last 7 days, inches') },
   };
   const ArcTiles = L.TileLayer.extend({
     getTileUrl(c) {
@@ -44,18 +45,18 @@
 
   // Station metrics. Steps feed both marker colours and the legend.
   const METRICS = {
-    snow: { label: '24h 新雪', get: s => s.snow24In,
+    snow: { label: T('24h 新雪', '24h snow'), get: s => s.snow24In,
       steps: [[0, '#eef2f5', '0'], [1, '#9ecae1', '1–3'], [4, '#4292c6', '4–7'], [8, '#08519c', '8–11'], [12, '#08306b', '12+']] },
-    density: { label: '新雪密度 %', get: s => s.densityPct,
-      steps: [[0, '#4ba3e3', '<6 很轻'], [6, '#7cc6a4', '6–8 轻'], [9, '#e8d35b', '9–11 普通'], [12, '#ef8a3c', '12–15 偏重'], [16, '#c4352a', '16+ 重湿']] },
-    swe: { label: '24h 降水 SWE', get: s => s.swe24In,
+    density: { label: T('新雪密度 %', 'Density %'), get: s => s.densityPct,
+      steps: [[0, '#4ba3e3', T('<6 很轻', '<6 very light')], [6, '#7cc6a4', T('6–8 轻', '6–8 light')], [9, '#e8d35b', T('9–11 普通', '9–11 average')], [12, '#ef8a3c', T('12–15 偏重', '12–15 dense')], [16, '#c4352a', T('16+ 重湿', '16+ wet')]] },
+    swe: { label: T('24h 降水 SWE', '24h SWE'), get: s => s.swe24In,
       steps: [[0, '#eef2f5', '0'], [0.1, '#a1d99b', '0.1–0.4'], [0.5, '#41ab5d', '0.5–0.9'], [1, '#006d2c', '1–1.9'], [2, '#00441b', '2+']] },
-    rain: { label: '24h 降雨', get: s => s.rainIn,
-      steps: [[0, '#eef2f5', '无'], [0.05, '#fdae6b', '少量'], [0.2, '#f16913', '0.2–0.5'], [0.5, '#a63603', '0.5+']] },
-    gust: { label: '24h 最大阵风', get: s => s.gustMax24Mph,
+    rain: { label: T('24h 降雨', '24h rain'), get: s => s.rainIn,
+      steps: [[0, '#eef2f5', T('无', 'none')], [0.05, '#fdae6b', T('少量', 'trace')], [0.2, '#f16913', '0.2–0.5'], [0.5, '#a63603', '0.5+']] },
+    gust: { label: T('24h 最大阵风', '24h max gust'), get: s => s.gustMax24Mph,
       steps: [[0, '#eef2f5', '<15'], [15, '#fdd49e', '15–29'], [30, '#fc8d59', '30–49'], [50, '#d7301f', '50–69'], [70, '#7f0000', '70+']] },
-    temp: { label: '当前气温', get: s => s.tempF,
-      steps: [[-99, '#3f007d', '<10°F'], [10, '#6a51a3', '10–19'], [20, '#9ecae1', '20–27'], [28, '#fee391', '28–32'], [33, '#e6550d', '33+ 融化']] },
+    temp: { label: T('当前气温', 'Temp now'), get: s => s.tempF,
+      steps: [[-99, '#3f007d', '<10°F'], [10, '#6a51a3', '10–19'], [20, '#9ecae1', '20–27'], [28, '#fee391', '28–32'], [33, '#e6550d', T('33+ 融化', '33+ melting')]] },
   };
   const colorFor = (m, v) => { let c = m.steps[0][1]; for (const [t, col] of m.steps) if (v >= t) c = col; return c; };
   const dark = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8 & 255) * 587) + ((n & 255) * 114)) / 1000 < 140; };
@@ -79,18 +80,18 @@
     const ago = s.time ? Math.round((Date.now() - Date.parse(s.time)) / 36e5) : null;
     const row = (k, v) => v == null || v === '' ? '' : `<tr><th>${k}</th><td>${v}</td></tr>`;
     return `<div class="pop"><b>${esc(s.name)}</b>
-      <div class="fine">${s.snowElev || s.tempElev ? esc((s.snowElev || s.tempElev).toLocaleString()) + ' ft · ' : ''}${ago != null ? `${ago} 小时前` : ''}</div>
+      <div class="fine">${s.snowElev || s.tempElev ? esc((s.snowElev || s.tempElev).toLocaleString()) + ' ft · ' : ''}${ago != null ? T(`${ago} 小时前`, `${ago} h ago`) : ''}</div>
       <table>
-        ${row('24h 新雪', s.snow24In != null ? `${s.snow24In}″${s.snowDerived ? '（雪深变化）' : ''}` : null)}
-        ${row('24h 降水 SWE', s.swe24In != null ? `${s.swe24In}″` : null)}
-        ${row('新雪密度', s.densityPct != null ? `${s.densityPct}% · ${esc(s.density)}` : null)}
-        ${row('其中降雨', s.rainIn ? `${s.rainIn}″` : null)}
-        ${row('雪深', s.depthIn != null ? `${s.depthIn}″` : null)}
-        ${row('气温', s.tempF != null ? `${s.tempF}°F（24h ${s.tempMin24F ?? '—'}–${s.tempMax24F ?? '—'}）` : null)}
-        ${row('风 / 最大阵风', s.windMph != null || s.gustMax24Mph != null ? `${s.windMph ?? '—'} / ${s.gustMax24Mph ?? '—'} mph` : null)}
+        ${row(T('24h 新雪', '24h snow'), s.snow24In != null ? `${s.snow24In}″${s.snowDerived ? T('（雪深变化）', ' (depth change)') : ''}` : null)}
+        ${row(T('24h 降水 SWE', '24h SWE'), s.swe24In != null ? `${s.swe24In}″` : null)}
+        ${row(T('新雪密度', 'Density'), s.densityPct != null ? `${s.densityPct}% · ${esc(EN ? s.densityEn ?? s.density : s.density)}` : null)}
+        ${row(T('其中降雨', 'of which rain'), s.rainIn ? `${s.rainIn}″` : null)}
+        ${row(T('雪深', 'Depth'), s.depthIn != null ? `${s.depthIn}″` : null)}
+        ${row(T('气温', 'Temp'), s.tempF != null ? `${s.tempF}°F (24h ${s.tempMin24F ?? '—'}–${s.tempMax24F ?? '—'})` : null)}
+        ${row(T('风 / 最大阵风', 'Wind / max gust'), s.windMph != null || s.gustMax24Mph != null ? `${s.windMph ?? '—'} / ${s.gustMax24Mph ?? '—'} mph` : null)}
       </table>
-      ${s.hourly ? `<div class="sp"><span>雪深</span>${spark(series(s.hourly, 2), 150, 30, '#2171b5')}</div><div class="sp"><span>气温</span>${spark(series(s.hourly, 1), 150, 30, '#e6550d')}</div>` : ''}
-      <a href="${esc(s.url)}" target="_blank" rel="noopener">NWAC 站点页面</a></div>`;
+      ${s.hourly ? `<div class="sp"><span>${T('雪深', 'Depth')}</span>${spark(series(s.hourly, 2), 150, 30, '#2171b5')}</div><div class="sp"><span>${T('气温', 'Temp')}</span>${spark(series(s.hourly, 1), 150, 30, '#e6550d')}</div>` : ''}
+      <a href="${esc(s.url)}" target="_blank" rel="noopener">${T('NWAC 站点页面', 'NWAC station page')}</a></div>`;
   }
 
   function drawZones(opacity) {
@@ -98,9 +99,9 @@
     for (const z of data.nwacZones || []) {
       const dg = z.danger?.[day];
       const lvl = dg ? Math.max(dg.btl || 0, dg.ntl || 0, dg.atl || 0) : 0;
-      const txt = dg && dg.ntl ? `林线以上 ${DANGER[dg.atl]} · 林线附近 ${DANGER[dg.ntl]} · 林线以下 ${DANGER[dg.btl]}` : '这一天没有评级';
+      const txt = dg && dg.ntl ? T(`林线以上 ${DANGER[dg.atl]} · 林线附近 ${DANGER[dg.ntl]} · 林线以下 ${DANGER[dg.btl]}`, `Alpine ${DANGER[dg.atl]} · Near treeline ${DANGER[dg.ntl]} · Below treeline ${DANGER[dg.btl]}`) : T('这一天没有评级', 'No rating for this day');
       L.geoJSON(z.geometry, { style: { color: '#13232f', weight: 1.2, fillColor: DHEX[lvl], fillOpacity: lvl && opacity ? opacity : opacity ? 0.06 : 0 } })
-        .bindPopup(`<div class="pop"><b>${esc(z.name)}</b><p>${esc(txt)}</p><a href="${esc(z.link)}" target="_blank" rel="noopener">NWAC 预报原文</a></div>`)
+        .bindPopup(`<div class="pop"><b>${esc(z.name)}</b><p>${esc(txt)}</p><a href="${esc(z.link)}" target="_blank" rel="noopener">${T('NWAC 预报原文', 'NWAC forecast')}</a></div>`)
         .addTo(layers.zones);
     }
   }
@@ -112,15 +113,15 @@
       const v = d.score ?? d.snow;
       const c = d.score != null ? VCOL[d.verdict] : icol(d.snow);
       const icon = L.divIcon({ className: 'zsc', iconSize: null,
-        html: `<div class="zcard" style="--c:${c}"><b>${v ?? '—'}</b><span><em>${esc(z.name)}</em><small><i style="background:${icol(d.safety)}"></i>安全 ${d.safety ?? '—'} <i style="background:${icol(d.snow)}"></i>雪况 ${d.snow ?? '—'}</small></span></div>` });
+        html: `<div class="zcard" style="--c:${c}"><b>${v ?? '—'}</b><span><em>${esc(z.name)}</em><small><i style="background:${icol(d.safety)}"></i>${T('安全', 'Safety')} ${d.safety ?? '—'} <i style="background:${icol(d.snow)}"></i>${T('雪况', 'Snow')} ${d.snow ?? '—'}</small></span></div>` });
       L.marker(z.point, { icon, title: z.name, zIndexOffset: 500 })
-        .bindPopup(`<div class="pop"><b>${esc(z.name)}</b><p>${d.score != null ? `${esc(d.verdict)} · 综合 ${d.score}` : '没有雪崩预报，只看雪况'}<br>安全 ${d.safety ?? '—'} · 雪况 ${d.snow ?? '—'}</p>${d.surface ? `<p>雪面：${esc(d.surface.label)}</p>` : ''}<a href="#${esc(z.id)}">看详情</a></div>`)
+        .bindPopup(`<div class="pop"><b>${esc(z.name)}</b><p>${d.score != null ? `${esc(window.verdict(d.verdict))} · ${T('综合', 'overall')} ${d.score}` : T('没有雪崩预报，只看雪况', 'No avalanche forecast; snow only')}<br>${T('安全', 'Safety')} ${d.safety ?? '—'} · ${T('雪况', 'Snow')} ${d.snow ?? '—'}</p>${d.surface ? `<p>${T('雪面', 'Surface')}: ${esc(window.tx(d.surface, 'label'))}</p>` : ''}<a href="#${esc(z.id)}">${T('看详情', 'Details')}</a></div>`)
         .addTo(layers.scores);
     }
     const rated = data.zones.some(z => z.days[day]?.safety != null);
-    $('legend').innerHTML = `<b>${rated ? '综合推荐' : '雪况（这一天没有雪崩预报）'}</b>` +
-      (rated ? Object.entries({ 推荐: '76+', 可以考虑: '60–75', 谨慎: '42–59', 不推荐: '<42' }).map(([k, t]) => `<span><i style="background:${VCOL[k]}"></i>${k} ${t}</span>`).join('') : '') +
-      `<b style="margin-inline-start:10px">底色：NWAC 危险</b>` + DANGER.slice(1).map((k, i) => `<span><i style="background:${DHEX[i + 1]}"></i>${k}</span>`).join('');
+    $('legend').innerHTML = `<b>${rated ? T('综合推荐', 'Overall') : T('雪况（这一天没有雪崩预报）', 'Snow (no avalanche forecast this day)')}</b>` +
+      (rated ? Object.entries({ 推荐: '70+', 可以考虑: '56–69', 谨慎: '40–55', 不推荐: '<40' }).map(([k, t]) => `<span><i style="background:${VCOL[k]}"></i>${esc(window.verdict(k))} ${t}</span>`).join('') : '') +
+      `<b style="margin-inline-start:10px">${T('底色：NWAC 危险', 'Fill: NWAC danger')}</b>` + DANGER.slice(1).map((k, i) => `<span><i style="background:${DHEX[i + 1]}"></i>${k}</span>`).join('');
   }
 
   function drawStations() {
@@ -150,8 +151,8 @@
       const warn = o.flags.some(f => ['cracking', 'collapsing'].includes(f));
       L.circleMarker([o.lat, o.lon], { radius: 6, weight: 2, color: '#fff', fillOpacity: 0.95, fillColor: bad ? '#b3261e' : warn ? '#f7941e' : '#6a51a3' })
         .bindPopup(`<div class="pop"><b>${esc(o.place || '')}</b><div class="fine">${esc(o.date)} · ${esc(o.observer || '')}</div>
-          ${o.flags.length ? `<p>${o.flags.map(f => esc(FLAG[f] || f)).join('、')}</p>` : ''}<p>${esc(o.text)}</p>
-          <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 观测</a></div>`, { maxWidth: 280 })
+          ${o.flags.length ? `<p>${o.flags.map(f => esc(FLAG[f] || f)).join(T('、', ', '))}</p>` : ''}<p>${esc(o.text)}</p>
+          <a href="https://nwac.us/observations/" target="_blank" rel="noopener">${T('NWAC 观测', 'NWAC observations')}</a></div>`, { maxWidth: 280 })
         .addTo(layers.obs);
     }
   }
@@ -161,8 +162,8 @@
     const key = rkey, r = RASTERS[key];
     const leg = $('legend');
     const m = METRICS[metric];
-    const stationLegend = `<div><b>气象站：${esc(m.label)}</b>` + m.steps.map(([, c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('') + '</div>';
-    const obsLegend = showObs ? `<div><b>观测（7 天）</b><span><i class="o" style="background:#b3261e"></i>雪崩</span><span><i class="o" style="background:#f7941e"></i>裂纹/塌陷</span><span><i class="o" style="background:#6a51a3"></i>其他</span></div>` : '';
+    const stationLegend = `<div><b>${T('气象站', 'Stations')}: ${esc(m.label)}</b>` + m.steps.map(([, c, t]) => `<span><i style="background:${c}"></i>${esc(t)}</span>`).join('') + '</div>';
+    const obsLegend = showObs ? `<div><b>${T('观测（7 天）', 'Observations (7 days)')}</b><span><i class="o" style="background:#b3261e"></i>${T('雪崩', 'avalanches')}</span><span><i class="o" style="background:#f7941e"></i>${T('裂纹/塌陷', 'cracking/collapsing')}</span><span><i class="o" style="background:#6a51a3"></i>${T('其他', 'other')}</span></div>` : '';
     leg.innerHTML = stationLegend + obsLegend;
     if (!r.svc || tab !== 'live') return;
     raster = new ArcTiles('', { svc: r.svc, layer: r.layer, opacity: 0.7, maxZoom: 14, attribution: 'NOAA/NWS' }).addTo(map);
@@ -181,7 +182,7 @@
     const base = { esri, topo, sat }[store.get('wa-base2', 'esri')] || esri;
     base.addTo(map);
     layers = { zones: L.layerGroup().addTo(map), scores: L.layerGroup(), stations: L.layerGroup(), obs: L.layerGroup() };
-    L.control.layers({ 'Esri 地形': esri, 'OpenTopoMap 地形': topo, 'Esri 卫星': sat }, null, { collapsed: true }).addTo(map);
+    L.control.layers({ [T('Esri 地形', 'Esri topo')]: esri, [T('OpenTopoMap 地形', 'OpenTopoMap')]: topo, [T('Esri 卫星', 'Esri satellite')]: sat }, null, { collapsed: true }).addTo(map);
     map.on('baselayerchange', e => store.set('wa-base2', e.layer === topo ? 'topo' : e.layer === sat ? 'sat' : 'esri'));
     map.on('click', () => map.scrollWheelZoom.enable());
   }
@@ -200,17 +201,17 @@
     if (t === 'score') {
       if (raster) { map.removeLayer(raster); raster = null; }
       drawZones(0.38); drawScores(); layers.scores.addTo(map);
-      $('mapNote').innerHTML = '每个区域显示综合推荐分（没有雪崩预报的日子显示雪况指数），下面一行是两个分项。底色是 NWAC 当天各区的最高危险等级。点标签看详情。';
+      $('mapNote').innerHTML = T('每个区域显示综合推荐分（没有雪崩预报的日子显示雪况指数），下面一行是两个分项。底色是 NWAC 当天各区的最高危险等级。点标签看详情。', 'Each area shows its overall score (the snow index on days with no avalanche forecast), with the two parts below. The fill is the highest NWAC danger in each zone that day. Tap a label for details.');
     } else {
       drawZones(0); drawStations(); drawObs();
       layers.stations.addTo(map); layers.obs.addTo(map);
       drawRaster();
-      $('mapNote').innerHTML = '底图颜色是 NOAA 的网格数据（积雪深度、雪水当量，或观测降水），比单点更能看出雪带和雨影区。数字标签是 NWAC 气象站过去 24 小时的数据，点开看走势；圆点是最近 7 天的 <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。新雪密度 = SWE ÷ 新雪，越低越粉。';
+      $('mapNote').innerHTML = T('底图颜色是 NOAA 的网格数据（积雪深度、雪水当量，或观测降水），比单点更能看出雪带和雨影区。数字标签是 NWAC 气象站过去 24 小时的数据，点开看走势；圆点是最近 7 天的 <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。新雪密度 = SWE ÷ 新雪，越低越粉。', 'The colour layer is NOAA gridded data (snow depth, SWE or observed precipitation), which shows snow belts and rain shadows better than points. Number labels are NWAC station values for the last 24 h; tap for trends. Dots are <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC observations</a> from the last 7 days. Density = SWE ÷ new snow; lower is lighter.');
     }
   }
 
   // ---- Windy ----
-  const W_OVERLAYS = [['snowAccu', '累计新雪'], ['ptype', '降水类型'], ['rain', '降水'], ['wind', '风'], ['gust', '阵风'], ['temp', '气温'], ['clouds', '云'], ['snowcover', '积雪']];
+  const W_OVERLAYS = T([['snowAccu', '累计新雪'], ['ptype', '降水类型'], ['rain', '降水'], ['wind', '风'], ['gust', '阵风'], ['temp', '气温'], ['clouds', '云'], ['snowcover', '积雪']], [['snowAccu', 'New snow'], ['ptype', 'Precip type'], ['rain', 'Precip'], ['wind', 'Wind'], ['gust', 'Gusts'], ['temp', 'Temp'], ['clouds', 'Clouds'], ['snowcover', 'Snow depth']]);
   const W_MODELS = [['ecmwf', 'ECMWF'], ['gfs', 'GFS'], ['icon', 'ICON'], ['namConus', 'NAM'], ['hrrrConus', 'HRRR']];
   let wo = store.get('wa-woverlay', 'snowAccu'), wm = store.get('wa-wmodel', 'ecmwf'), wz = store.get('wa-wzone', '');
   function windyUrl() {
@@ -230,7 +231,7 @@
     seg('wOverlay', W_OVERLAYS, wo);
     seg('wModel', W_MODELS, wm);
     const sel = $('wZone');
-    if (!sel.options.length) sel.innerHTML = `<option value="">全州</option>` + data.zones.map(z => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('');
+    if (!sel.options.length) sel.innerHTML = `<option value="">${T('全州', 'Statewide')}</option>` + data.zones.map(z => `<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('');
     sel.value = wz;
     const z = data.zones.find(x => x.id === wz);
     const [lat, lon] = z ? z.point : [47.35, -121.3];

@@ -43,6 +43,11 @@ export function parseStationPage(html, now = new Date()) {
   return { cols, rows };
 }
 
+export function densityLabelEn(pct) {
+  if (pct == null) return null;
+  return pct < 6 ? 'very light powder' : pct < 9 ? 'light' : pct < 12 ? 'average' : pct < 16 ? 'dense' : 'heavy, wet';
+}
+
 export function densityLabel(pct) {
   if (pct == null) return null;
   if (pct < 6) return '很轻的粉雪';
@@ -123,7 +128,7 @@ export function summariseStation(t) {
     snow24In, snowDerived, snowElev: elevOf(sno24 >= 0 ? sno24 : depth),
     depthIn: last(depths),
     swe24In, rainIn,
-    densityPct, density: densityLabel(densityPct),
+    densityPct, density: densityLabel(densityPct), densityEn: densityLabelEn(densityPct),
     // Compact hourly series for charts: [iso, temp, depth, pcp1, gust]
     hourly: rows.map((r, k) => [new Date(r.t).toISOString(), temps[k] ?? null, depths[k] ?? null, pcps[k] ?? null, gusts[k] ?? null]),
   };

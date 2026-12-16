@@ -123,6 +123,6 @@ test('weather brief: AFD sections and Chinese key points', () => {
   const sec = afdSections(afd);
   assert.match(sec.SYNOPSIS, /atmospheric river/);
   const pts = keyPoints(sec.SYNOPSIS);
-  assert.ok(pts.some(p => /大气河/.test(p) && /周五/.test(p)));
-  assert.ok(pts.some(p => /6,500 ft/.test(p)));
+  assert.ok(pts.some(p => /大气河/.test(p.zh) && /周五/.test(p.zh) && /Friday/.test(p.en)));
+  assert.ok(pts.some(p => /6,500 ft/.test(p.zh)));
 });

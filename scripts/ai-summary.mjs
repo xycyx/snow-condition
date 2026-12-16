@@ -82,7 +82,7 @@ export function summaryInput(data) {
       const sec = afdSections(v.text);
       return [k, { issued: v.issued, keyMessages: trim(sec['KEY MESSAGES'], 1200), synopsis: trim(sec.SYNOPSIS, 800), shortTerm: trim(sec['SHORT TERM'], 1500), longTerm: trim(sec['LONG TERM'], 1000) }];
     })),
-    dayByDayAcrossZones: data.brief?.days?.map(d => d.text),
+    regionalSummary: data.brief?.text?.en,
     zones: data.zones.map(z => ({
       zone: z.name,
       nwacZone: z.nwac?.zone,

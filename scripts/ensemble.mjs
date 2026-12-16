@@ -89,13 +89,13 @@ export function parseEnsemble(json) {
  */
 export function agreement({ lo, mid, hi, rainSplit = false }) {
   if (mid == null || lo == null || hi == null) return null;
-  if (rainSplit) return { level: 'poor', zh: '雨雪分歧' };
-  if (hi < 2) return { level: 'good', zh: '一致：基本无雪' };
+  if (rainSplit) return { level: 'poor', zh: '雨雪分歧', en: 'rain/snow split' };
+  if (hi < 2) return { level: 'good', zh: '一致：基本无雪', en: 'agree: little snow' };
   const spread = hi - lo;
   const rel = spread / Math.max(mid, 3);
-  if (spread <= 3 || rel <= 0.8) return { level: 'good', zh: '一致' };
-  if (rel <= 1.6) return { level: 'fair', zh: '有分歧' };
-  return { level: 'poor', zh: '分歧大' };
+  if (spread <= 3 || rel <= 0.8) return { level: 'good', zh: '一致', en: 'agree' };
+  if (rel <= 1.6) return { level: 'fair', zh: '有分歧', en: 'some spread' };
+  return { level: 'poor', zh: '分歧大', en: 'disagree' };
 }
 
 /** Weekly totals from ensemble days, using member-independent medians (approximate). */

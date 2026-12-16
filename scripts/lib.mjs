@@ -356,10 +356,47 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  *          obsSnow72In: number|null, obs: {name, snow24In, densityPct, rainIn}|null, pass: parsePass()|null, month }
  * Returns { score, verdict, parts:{safety,snow,weather,access}, reasons:[{t,good}], driveMin }
  */
-export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month }) {
+/** Is the zone's road open on this date? Seasonal closures (SR 20) and day-of-week gates (Paradise). */
+export function roadOpen(zone, date) {
+  if (!date) return { open: true };
+  const [y, m, d] = date.split('-').map(Number);
+  const md = m * 100 + d;
+  const wc = zone.winterClosure;
+  if (wc) {
+    const from = +wc.from.replace('-', ''), to = +wc.to.replace('-', '');
+    const inside = from > to ? md >= from || md <= to : md >= from && md <= to;
+    if (inside) return { open: false, note: wc.note, noteEn: wc.noteEn };
+  }
+  const sch = zone.roadSchedule;
+  if (sch) {
+    const wd = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
+    const hol = sch.holidays && usHoliday(y, m, d);
+    if (!sch.openDays.includes(wd) && !hol) return { open: false, note: sch.note, noteEn: sch.noteEn };
+    if (hol) return { open: true, note: `${hol[0]}：${sch.holidayNote || '假日开放'}`, noteEn: `${hol[1]}: ${sch.holidayNoteEn || 'open for the holiday'}` };
+  }
+  return { open: true };
+}
+
+/** US federal holidays that matter in ski season (Nov–Apr). → name or null */
+export function usHoliday(y, m, d) {
+  const nth = (n, wd, mon) => { const first = new Date(Date.UTC(y, mon - 1, 1)).getUTCDay(); return 1 + ((wd - first + 7) % 7) + (n - 1) * 7; };
+  const lastMon = mon => { const last = new Date(Date.UTC(y, mon, 0)); return last.getUTCDate() - ((last.getUTCDay() + 6) % 7); };
+  if (m === 11 && d === 11) return ['退伍军人节', 'Veterans Day'];
+  if (m === 11 && (d === nth(4, 4, 11) || d === nth(4, 4, 11) + 1)) return ['感恩节', 'Thanksgiving'];
+  if (m === 12 && d === 25) return ['圣诞节', 'Christmas'];
+  if (m === 1 && d === 1) return ['元旦', "New Year's Day"];
+  if (m === 1 && d === nth(3, 1, 1)) return ['MLK 纪念日', 'MLK Day'];
+  if (m === 2 && d === nth(3, 1, 2)) return ['总统日', "Presidents' Day"];
+  if (m === 5 && d === lastMon(5)) return ['阵亡将士纪念日', 'Memorial Day'];
+  return null;
+}
+
+export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null }) {
   const safetyReasons = [], snowReasons = [];
-  const sayS = (t, good) => safetyReasons.push({ t, good });
-  const sayN = (t, good) => snowReasons.push({ t, good });
+  // Every reason in Chinese (t) and English (en).
+  const sayS = (t, good, en = t) => safetyReasons.push({ t, en, good });
+  const sayN = (t, good, en = t) => snowReasons.push({ t, en, good });
+  const DE = DANGER_EN;
 
   // ---- Safety index: NWAC only. No NWAC rating → no safety index. ----
   let safety = null;
@@ -369,45 +406,50 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     const persistent = problems.filter(p => PERSISTENT.test(p.name));
     if (persistent.length) {
       safety -= 12;
-      sayS(`有${persistent.map(p => p.zh).join('、')}问题：难以预测，需保守选线`, false);
+      sayS(`有${persistent.map(p => p.zh).join('、')}问题：难以预测，需保守选线`, false, `${persistent.map(p => p.name).join(', ')}: hard to predict, choose terrain conservatively`);
     }
     const top = Math.max(btl, ntl, atl || 0);
-    if (btl < ntl) sayS(`林线以下${DANGER[btl]}，林线附近${DANGER[ntl]}：林间更稳妥`, btl <= 2);
-    else sayS(`雪崩危险：林线以下及附近均为${DANGER[ntl]}`, ntl <= 2);
-    if (atl && atl > ntl) sayS(`高山区${DANGER[atl]}，避开林线以上`, false);
-    if (top >= 4) sayS('危险等级为高或以上：不建议进入雪崩地形', false);
-    for (const p of problems.filter(p => !PERSISTENT.test(p.name)).slice(0, 2)) sayS(`雪崩问题：${p.zh}`, null);
+    if (btl < ntl) sayS(`林线以下${DANGER[btl]}，林线附近${DANGER[ntl]}：林间更稳妥`, btl <= 2, `${DE[btl]} below treeline, ${DE[ntl]} near treeline: trees are the better choice`);
+    else sayS(`雪崩危险：林线以下及附近均为${DANGER[ntl]}`, ntl <= 2, `Avalanche danger ${DE[ntl]} below and near treeline`);
+    if (atl && atl > ntl) sayS(`高山区${DANGER[atl]}，避开林线以上`, false, `${DE[atl]} in the alpine: stay below treeline`);
+    if (top >= 4) sayS('危险等级为高或以上：不建议进入雪崩地形', false, 'High danger or above: stay out of avalanche terrain');
+    for (const p of problems.filter(p => !PERSISTENT.test(p.name)).slice(0, 2)) sayS(`雪崩问题：${p.zh}`, null, `Avalanche problem: ${p.name}`);
     safety = clamp(safety, 0, 100);
   } else {
-    sayS('没有 NWAC 雪崩预报（NWAC 只发今明两天）', null);
+    sayS('没有 NWAC 雪崩预报（NWAC 只发今明两天）', null, 'No NWAC avalanche forecast (NWAC covers today and tomorrow only)');
   }
   // Weather signals that raise avalanche danger, useful for days without an NWAC rating.
   if (wx) {
-    if ((wx.snowIn ?? 0) >= 12) sayS(`预报新雪 ${wx.snowIn}″：大量新雪负荷，风暴板风险上升`, false);
-    if (wx.rainLikely) sayS('雨落在雪上：湿雪崩风险上升', false);
+    if ((wx.snowIn ?? 0) >= 12) sayS(`预报新雪 ${wx.snowIn}″：大量新雪负荷，风暴板风险上升`, false, `${wx.snowIn}″ of new snow forecast: a big load, storm slabs likely`);
+    if (wx.rainLikely) sayS('雨落在雪上：湿雪崩风险上升', false, 'Rain on snow: wet avalanches more likely');
   }
 
   // ---- Snow conditions index: surface + weather on the day + access ----
   let surf = null;
   if (surface) {
     surf = surface.score;
-    sayN(`雪面：${surface.label}`, surf >= 60 ? true : surf <= 35 ? false : null);
-    if (surface.solar && surface.solar.score < surface.shaded.score - 10) sayN(`向阳坡：${surface.solar.label}`, false);
-    for (const e of surface.evidence) sayN(e, /^NWAC 提到/.test(e) ? null : /重|雨|壳|湿|吹/.test(e) ? false : /轻/.test(e) ? true : null);
+    sayN(`雪面：${surface.label}`, surf >= 60 ? true : surf <= 35 ? false : null, `Surface: ${surface.labelEn ?? surface.label}`);
+    if (surface.solar && surface.solar.score < surface.shaded.score - 10) sayN(`向阳坡：${surface.solar.label}`, false, `Sunny aspects: ${surface.solar.labelEn ?? surface.solar.label}`);
+    for (const e of surface.evidence) {
+      const zh = e.zh ?? e;
+      sayN(zh, /^NWAC 提到/.test(zh) ? null : /重|雨|壳|湿|吹/.test(zh) ? false : /轻/.test(zh) ? true : null, e.en ?? zh);
+    }
   }
   if (wx) {
     const fc = wx.snowIn ?? 0;
     const src = wx.snowSrc === 'NWAC' && wx.snowRange ? `NWAC 预报新雪 ${wx.snowRange[0]}–${wx.snowRange[1]}″` : `预报新雪约 ${fc}″（${wx.snowSrc || 'NWS'}）`;
-    if (fc >= 1) sayN(`${src}（前一天傍晚到当天中午）`, true);
+    const SRC_EN = { NWAC: 'NWAC', NWS: 'NWS', 模型中位数: 'model median', 集合预报中位数: 'ensemble median' };
+    const srcEn = wx.snowSrc === 'NWAC' && wx.snowRange ? `NWAC forecasts ${wx.snowRange[0]}–${wx.snowRange[1]}″` : `About ${fc}″ of new snow (${SRC_EN[wx.snowSrc] || wx.snowSrc || 'NWS'})`;
+    if (fc >= 1) sayN(`${src}（前一天傍晚到当天中午）`, true, `${srcEn} (evening before to noon)`);
     if (surf == null) surf = interp(fc, [[0, 30], [2, 45], [4, 60], [6, 72], [10, 85], [16, 95]]);
     else if (surface?.accumIn != null) surf += clamp((fc - surface.accumIn) * 2, -10, 10); // trust NWAC/model blend over one model
-    if (wx.rainLikely) { surf -= 15; sayN(`多数模型（${wx.rainModels}）显示区域海拔会下雨`, false); }
+    if (wx.rainLikely) { surf -= 15; sayN(`多数模型（${wx.rainModels}）显示滑雪海拔会下雨`, false, `Most models (${wx.rainModels}) show rain at skiing elevation`); }
     if (wx.snowLevelMaxFt != null) {
       const ls = wx.snowLevelSrc === 'NWAC' ? 'NWAC ' : '';
-      if (wx.snowLevelMaxFt > zone.topFt) { surf -= 25; sayN(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false); }
-      else if (wx.snowLevelMaxFt > zone.baseFt) { surf -= 8; sayN(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false); }
+      if (wx.snowLevelMaxFt > zone.topFt) { surf -= 25; sayN(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false, `${ls}snow level up to ${wx.snowLevelMaxFt} ft, above the top of the zone: rain likely`); }
+      else if (wx.snowLevelMaxFt > zone.baseFt) { surf -= 8; sayN(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false, `${ls}snow level up to ${wx.snowLevelMaxFt} ft: wet snow or rain down low`); }
     }
-    if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { surf -= 8; sayN(`白天最高约 ${wx.tempMaxF}°F：雪面会变湿重`, false); }
+    if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { surf -= 8; sayN(`白天最高约 ${wx.tempMaxF}°F：雪面会变湿重`, false, `High of ${wx.tempMaxF}°F: the surface will get wet and heavy`); }
   }
   if (surf != null) surf = clamp(surf, 0, 100);
 
@@ -420,14 +462,15 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     const what = ridge ? 'NWAC 山脊风' : '阵风';
     if (g != null) {
       const lim = ridge ? [40, 30, 20] : [45, 35, 25];
-      if (g > lim[0]) { weather -= 45; sayN(`${what}可达 ${g} mph：风很大，山脊雪面会被吹硬`, false); }
-      else if (g > lim[1]) { weather -= 30; sayN(`${what}可达 ${g} mph`, false); }
+      const whatEn = ridge ? 'NWAC ridgetop wind' : 'Gusts';
+      if (g > lim[0]) { weather -= 45; sayN(`${what}可达 ${g} mph：风很大，山脊雪面会被吹硬`, false, `${whatEn} up to ${g} mph: very windy, ridgetop snow will be wind-packed`); }
+      else if (g > lim[1]) { weather -= 30; sayN(`${what}可达 ${g} mph`, false, `${whatEn} up to ${g} mph`); }
       else if (g > lim[2]) weather -= 12;
-      else sayN(`风不大（${what} ${g} mph 以内）`, true);
+      else sayN(`风不大（${what} ${g} mph 以内）`, true, `Light wind (${whatEn.toLowerCase()} under ${g} mph)`);
     }
     if (wx.popMax != null && wx.popMax >= 80) weather -= 12;
-    if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; sayN('全天阴天：能见度和平光可能是问题', false); }
-    else if (wx.skyAvg != null && wx.skyAvg <= 40) sayN('天气比较晴朗', true);
+    if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; sayN('全天阴天：能见度和平光可能是问题', false, 'Overcast all day: flat light and visibility may be a problem'); }
+    else if (wx.skyAvg != null && wx.skyAvg <= 40) sayN('天气比较晴朗', true, 'Mostly clear');
     weather = clamp(weather, 0, 100);
   }
 
@@ -436,21 +479,37 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   let blocked = false;
   const sc = zone.seasonalClosure;
   if (pass?.closed) {
-    if (sc) { driveMin = sc.altDriveMin; sayN(sc.note, false); }
-    else { blocked = true; sayN(`${pass.name}：封路`, false); }
-  } else if (!pass && sc && sc.months.includes(month)) {
+    if (sc) { driveMin = sc.altDriveMin; sayN(sc.note, false, sc.noteEn); }
+    else { blocked = true; sayN(`${pass.name}：封路`, false, `${pass.name}: closed`); }
+  } else if (!pass && sc && sc.months.includes(month) && !zone.winterClosure) {
     driveMin = sc.altDriveMin;
-    sayN(sc.note + '（按季节推测，未取得实时路况）', false);
+    sayN(sc.note + '（按季节推测，未取得实时路况）', false, `${sc.noteEn || sc.note} (seasonal guess, no live road data)`);
   }
-  if (pass?.chains) { access -= 15; sayN(`${pass.name}：要求雪链`, false); }
-  else if (pass?.traction) { access -= 6; sayN(`${pass.name}：建议雪地胎`, false); }
-  if (zone.accessNote) sayN(zone.accessNote, null);
+  if (pass?.chains) { access -= 15; sayN(`${pass.name}：要求雪链`, false, `${pass.name}: chains required`); }
+  else if (pass?.traction) { access -= 6; sayN(`${pass.name}：建议雪地胎`, false, `${pass.name}: traction tires advised`); }
+  const road = roadOpen(zone, date);
+  if (!road.open) { blocked = true; sayN(road.note, false, road.noteEn); }
+  else if (road.note) sayN(road.note, true, road.noteEn);
+  if (zone.accessNote) sayN(zone.accessNote, null, zone.accessNoteEn);
   access -= clamp((driveMin - 50) * 0.4, 0, 80);
   access = clamp(access, 0, 100);
 
+  // Coverage: snow depth at the zone's highest station. Thin cover means rocks, brush and open creeks.
+  let cover = null;
+  if (depthIn != null) {
+    cover = interp(depthIn, [[0, 0], [20, 5], [30, 15], [45, 50], [60, 75], [80, 90], [120, 100]]);
+    sayN(`滑雪海拔积雪约 ${Math.round(depthIn)}″（按区域最高的气象站推算）`, depthIn >= 70 ? true : depthIn < 45 ? false : null, `Snowpack about ${Math.round(depthIn)}″ at skiing elevation (from the zone's highest station)`);
+  }
+  // Low-elevation rain that doesn't reach the skiing elevation: a small note, not a penalty on the score.
+  const bb = wx?.bands;
+  if (bb?.base?.rainLikely && !bb?.ski?.rainLikely) sayN(`底部（${bb.base.ft} ft）可能下雨，滑雪海拔（${bb.ski.ft} ft）是雪`, null, `Rain possible at the base (${bb.base.ft} ft), snow at skiing elevation (${bb.ski.ft} ft)`);
+
   let snow = null;
   if (surf != null) {
-    snow = 0.65 * surf + 0.2 * (weather ?? 70) + 0.15 * access;
+    // Snowpack depth multiplies rather than adds: fresh snow on a thin base still hits rocks and stumps,
+    // so a deep base lifts everything and a thin one drags everything down.
+    const quality = 0.6 * surf + 0.2 * (weather ?? 70) + 0.2 * access;
+    snow = quality * (0.45 + 0.55 * (cover ?? 60) / 100);
     if (blocked) snow = Math.min(snow, 10);
     snow = clamp(snow, 0, 100);
   }
@@ -458,19 +517,21 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   // ---- Overall: both must be good. ----
   let score = null, verdict = safety == null ? '无雪崩预报' : '无预报';
   if (safety != null && snow != null) {
-    score = 0.55 * safety + 0.45 * snow;
+    // Safety scales the snow index rather than averaging with it: when every zone has the same NWAC
+    // rating, the ranking follows snow conditions instead of being flattened.
+    score = snow * (0.55 + 0.45 * safety / 100);
     const top = Math.max(btl, ntl);
     if (top >= 4) score = Math.min(score, 20);
     else if (top >= 3) score = Math.min(score, 54);
     if (blocked) score = Math.min(score, 10);
     score = Math.round(score);
-    verdict = score >= 76 ? '推荐' : score >= 60 ? '可以考虑' : score >= 42 ? '谨慎' : '不推荐';
+    verdict = score >= 70 ? '推荐' : score >= 56 ? '可以考虑' : score >= 40 ? '谨慎' : '不推荐';
   }
   const r = x => (x == null ? null : Math.round(x));
   return {
     score, verdict, blocked, driveMin,
     safety: r(safety), snow: r(snow),
-    parts: { safety: r(safety), snow: r(snow), surface: r(surf), weather: r(weather), access: r(access) },
+    parts: { safety: r(safety), snow: r(snow), surface: r(surf), cover: r(cover), weather: r(weather), access: r(access) },
     surface,
     safetyReasons, snowReasons,
     reasons: [...safetyReasons, ...snowReasons],
@@ -503,6 +564,29 @@ export function slrWord(r) {
   if (r < 14) return '中等';
   if (r < 17) return '轻';
   return '很轻（干粉）';
+}
+
+/** Elevations that matter for skiing: nobody skis the base. ski = about two thirds of the way up. */
+export function zoneBands(z) {
+  const r = v => Math.round(v / 100) * 100;
+  return { base: z.baseFt, ski: r(z.baseFt + 0.65 * (z.topFt - z.baseFt)), top: z.topFt };
+}
+
+/** Where a station sits in a zone's elevation range. */
+export function bandOf(z, ft) {
+  if (ft == null) return null;
+  const f = (ft - z.baseFt) / (z.topFt - z.baseFt);
+  return f < 0.3 ? '底部' : f < 0.7 ? '中部' : f <= 1.05 ? '上部' : '高山';
+}
+
+/** Per-day summary of one elevation band from the model summaries. */
+export function bandDay(list, i, ft) {
+  const d = list.map(m => m.days[i]).filter(x => x?.snowIn != null);
+  if (!d.length) return null;
+  const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? v[v.length >> 1] : null; };
+  const rains = d.map(x => x.rainIn).filter(v => v != null);
+  return { ft, snowIn: med(d.map(x => x.snowIn)), slr: med(d.map(x => x.slr)), rainIn: med(rains), rainy: rains.length ? `${rains.filter(v => v >= 0.1).length}/${rains.length}` : null,
+    rainLikely: rains.length >= 3 && rains.filter(v => v >= 0.1).length / rains.length >= 0.5, tempMaxF: med(d.map(x => x.tempMaxF)) };
 }
 
 export function blendWx({ nws, nwac, models = [], i }) {
