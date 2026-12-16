@@ -3,6 +3,8 @@
 // sun crust on solar aspects, wind-affected, wet. It is a rule of thumb, not a snowpack model, and is
 // combined with NWAC station observations, NWAC forecast wording and NWAC public observations.
 
+import { slrFromTw } from './lib.mjs';
+
 const HOUR = 3600e3;
 const r1 = v => (v == null ? null : Math.round(v * 10) / 10);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -10,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function historyUrl(lat, lon, elevM) {
   const p = new URLSearchParams({
     latitude: lat, longitude: lon, elevation: Math.round(elevM),
-    hourly: 'temperature_2m,precipitation,wind_gusts_10m,shortwave_radiation,cloud_cover',
+    hourly: 'temperature_2m,wet_bulb_temperature_2m,precipitation,wind_gusts_10m,shortwave_radiation,cloud_cover',
     temperature_unit: 'fahrenheit', precipitation_unit: 'inch', wind_speed_unit: 'mph',
     timezone: 'GMT', past_days: '7', forecast_days: '8',
   });
@@ -34,10 +36,24 @@ export function parseHistory(json) {
   return h.time.map((s, i) => {
     const tF = h.temperature_2m?.[i], p = h.precipitation?.[i] ?? 0;
     if (tF == null) return null;
-    const snowIn = p * slr(tF);
+    const twF = h.wet_bulb_temperature_2m?.[i];
+    const gust = h.wind_gusts_10m?.[i] ?? 0;
+    let snowIn, rainIn, ratio;
+    if (twF != null) {
+      // Wet bulb decides rain vs snow and how light the snow is.
+      const twC = (twF - 32) * 5 / 9;
+      const mixed = twC > 0.5 && twC <= 1;
+      ratio = slrFromTw(twC, gust);
+      rainIn = twC > 1 ? p : mixed ? p * 0.5 : 0;
+      snowIn = (p - rainIn) * (ratio || 0);
+    } else {
+      ratio = slr(tF);
+      snowIn = p * ratio;
+      rainIn = tF >= 34 ? p : tF >= 32 ? p * 0.5 : 0;
+    }
     return {
-      t: Date.parse(s + 'Z'), tF, pIn: p,
-      snowIn, rainIn: tF >= 34 ? p : tF >= 32 ? p * 0.5 : 0,
+      t: Date.parse(s + 'Z'), tF, pIn: p, slr: p >= 0.01 ? ratio : null,
+      snowIn, rainIn,
       gust: h.wind_gusts_10m?.[i] ?? null, sw: h.shortwave_radiation?.[i] ?? 0, cloud: h.cloud_cover?.[i] ?? null,
     };
   }).filter(Boolean);
@@ -186,13 +202,13 @@ export function recapDays(hrs, dayKey, fromT, toT) {
   for (const h of hrs) {
     if (h.t <= fromT || h.t > toT) continue;
     const k = dayKey(new Date(h.t - HOUR));
-    const d = by.get(k) || { date: k, snowIn: 0, rainIn: 0, tMaxF: -99, tMinF: 99, sunHrs: 0, gustMax: 0 };
-    d.snowIn += h.snowIn; d.rainIn += h.rainIn;
+    const d = by.get(k) || { date: k, snowIn: 0, rainIn: 0, snowWater: 0, tMaxF: -99, tMinF: 99, sunHrs: 0, gustMax: 0 };
+    d.snowIn += h.snowIn; d.rainIn += h.rainIn; if (h.snowIn > 0) d.snowWater += h.pIn - h.rainIn;
     d.tMaxF = Math.max(d.tMaxF, h.tF); d.tMinF = Math.min(d.tMinF, h.tF);
     if (h.sw >= 450) d.sunHrs++;
     if (h.gust != null) d.gustMax = Math.max(d.gustMax, h.gust);
     by.set(k, d);
   }
-  return [...by.values()].map(d => ({ ...d, snowIn: r1(d.snowIn), rainIn: Math.round(d.rainIn * 100) / 100,
+  return [...by.values()].map(({ snowWater, ...d }) => ({ ...d, slr: snowWater >= 0.05 ? r1(d.snowIn / snowWater) : null, snowIn: r1(d.snowIn), rainIn: Math.round(d.rainIn * 100) / 100,
     tMaxF: Math.round(d.tMaxF), tMinF: Math.round(d.tMinF), gustMax: Math.round(d.gustMax) }));
 }

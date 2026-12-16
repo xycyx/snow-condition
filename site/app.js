@@ -164,6 +164,8 @@ function zoneSummary(z, d, rank) {
       <div class="facts">
         <span><span class="k">危险</span>${esc(dangerText(d.danger))}</span>
         <span><span class="k">新雪</span>${snowTxt} ${agree(wx.agree)}</span>
+        ${(wx.slr ?? wx.ens?.slr) != null && (wx.snowIn ?? 0) >= 1 ? `<span><span class="k">雪水比</span>${slrTag(wx.slr ?? wx.ens?.slr, true)} ${esc(slrInfo(wx.slr ?? wx.ens?.slr)[2])}</span>` : ''}
+        ${wx.fzlFt ? `<span><span class="k">冻结高度</span>${esc(wx.fzlFt.mid.toLocaleString())} ft</span>` : ''}
         <span><span class="k">雪线</span>${wx.snowLevelMaxFt != null ? esc(wx.snowLevelMaxFt.toLocaleString()) + ' ft' : '—'}</span>
         <span><span class="k">${wx.windMph != null ? '山脊风' : '阵风'}</span>${num(wx.windMph ?? (Math.max(wx.gustMaxMph ?? -1, wx.modelGustMph ?? -1) < 0 ? null : Math.max(wx.gustMaxMph ?? -1, wx.modelGustMph ?? -1)), ' mph')}</span>
         <span><span class="k">车程</span>${esc(fmtDrive(d.driveMin))}</span>
@@ -215,12 +217,12 @@ function snowSection(z, d) {
   const rc = z.recap || [];
   const peak = Math.max(4, ...rc.map(r => r.snowIn));
   const recap = rc.length ? `<p class="fine" style="margin:12px 0 4px">过去 7 天（区域中部海拔，模型分析）</p>
-    <div class="recap">${rc.map(r => `<div title="${esc(r.date)}：雪 ${r.snowIn}″，雨 ${r.rainIn}″，${r.tMinF}–${r.tMaxF}°F，晴 ${r.sunHrs} 小时，阵风 ${r.gustMax} mph">
+    <div class="recap">${rc.map(r => `<div title="${esc(r.date)}：雪 ${r.snowIn}″${r.slr ? `（${Math.round(r.slr)}:1）` : ''}，雨 ${r.rainIn}″，${r.tMinF}–${r.tMaxF}°F，晴 ${r.sunHrs} 小时，阵风 ${r.gustMax} mph">
       <span class="rv">${r.snowIn >= 0.5 ? Math.round(r.snowIn) : ''}</span>
       <i class="rs" style="height:${r.snowIn / peak * 60}px"></i>${r.rainIn >= 0.05 ? `<i class="rr" title="雨 ${r.rainIn}″"></i>` : ''}
-      <span class="rt ${r.tMaxF >= 34 ? 'warm' : ''}">${r.tMaxF}°</span>
+      <span class="rt ${r.tMaxF >= 34 ? 'warm' : ''}">${r.tMaxF}°</span>${r.slr && r.snowIn >= 0.5 ? `<span class="rslr" style="--c:${slrInfo(r.slr)[1]}">${Math.round(r.slr)}:1</span>` : ''}
       <span class="rd">${esc(r.date.slice(5).replace('-', '/'))}</span>${r.sunHrs >= 3 ? '<span class="sun" title="晴">☀</span>' : ''}</div>`).join('')}</div>
-    <p class="fine">蓝柱：降雪（英寸）· 红点：下雨 · 数字：最高气温（橙色 = 高于冰点）· ☀：晴天 3 小时以上</p>` : '';
+    <p class="fine">蓝柱：降雪（英寸）· 彩色小字：雪水比 · 红点：下雨 · 数字：最高气温（橙色 = 高于冰点）· ☀：晴天 3 小时以上</p>` : '';
   const s = d.surface;
   return `<section>
     <h3>雪况 · ${d.snow ?? '—'}</h3>
@@ -251,6 +253,23 @@ function obsSection(z) {
   </section>`;
 }
 
+// Snow-to-liquid ratio: 10:1 means 10″ of snow per 1″ of water (10% density). Higher = lighter.
+const SLR_SCALE = [[8, '#c0392b', '湿重'], [11, '#e08e0b', '偏重'], [14, '#8a8f98', '中等'], [17, '#3b8bd0', '轻'], [99, '#1f4e9c', '干粉']];
+function slrInfo(r) { return r == null ? null : SLR_SCALE.find(([lim]) => r < lim); }
+function slrTag(r, small = false) {
+  const k = slrInfo(r);
+  if (!k) return '—';
+  return `<span class="slr" style="--c:${k[1]}">${Math.round(r)}:1</span>${small ? '' : `<br><span class="fine">${k[2]}</span>`}`;
+}
+function slrLegend() {
+  return `<div class="slrlegend">${SLR_SCALE.map(([lim, c, w], i) => `<span style="--c:${c}">${i ? SLR_SCALE[i - 1][0] : '<'}${i ? (lim < 99 ? '–' + lim : '+') : 8}:1 ${w}</span>`).join('')}</div>`;
+}
+function fzlCell(f, z) {
+  if (!f) return '—';
+  const cls = f.mid > z.topFt ? 'bad' : f.hi > z.baseFt ? 'warnc' : '';
+  return `<b class="${cls}">${f.mid.toLocaleString()}</b><br><span class="fine">${f.lo.toLocaleString()}–${f.hi.toLocaleString()}</span>`;
+}
+
 function wxSection(z, d) {
   // Compact: one row per day with the model consensus and how well the models agree.
   const ai = data.ai?.summary?.disagreements || [];
@@ -262,6 +281,8 @@ function wxSection(z, d) {
     return `<tr class="${i === day ? 'sel' : ''}"><td>${esc(fmtDay(x.date))}${x.safety == null ? '<br><span class="fine">无雪崩预报</span>' : ''}</td>
       <td class="n"><b>${w.snowRange ? `${w.snowRange[0]}–${w.snowRange[1]}` : num(w.snowIn)}″</b>${lo != null ? `<br><span class="fine">${lo}–${hi}″</span>` : ''}</td>
       <td>${agree(w.agree)}${why ? `<p class="aiwhy">${esc(why.why)}</p>` : w.agree?.level === 'poor' && !data.ai ? '<p class="fine">设置 AI 总结后会解释分歧</p>' : ''}</td>
+      <td class="n">${slrTag(w.slr ?? e?.slr)}</td>
+      <td class="n">${fzlCell(w.fzlFt, z)}</td>
       <td class="n">${w.snowLevelMaxFt != null ? w.snowLevelMaxFt.toLocaleString() : '—'}</td>
       <td class="n">${num(w.windMph ?? w.modelGustMph ?? w.gustMaxMph)}</td>
       <td class="n">${num(w.tempMinF)}–${num(w.tempMaxF)}</td>
@@ -269,8 +290,10 @@ function wxSection(z, d) {
   }).join('');
   return `<section class="wide"><h3>天气预报 · 模型共识</h3>
     <div class="scroll"><table class="cons">
-      <thead><tr><th>日期</th><th>新雪<br><span class="fine">前晚到中午</span></th><th>模型一致度</th><th>雪线 ft</th><th>风 mph</th><th>气温 °F</th><th>下雨概率</th></tr></thead>
+      <thead><tr><th>日期</th><th>新雪<br><span class="fine">前晚到中午</span></th><th>模型一致度</th><th>雪水比</th><th>冻结高度 ft<br><span class="fine">中位 · 范围</span></th><th>雪线 ft<br><span class="fine">NWAC / NWS</span></th><th>风 mph</th><th>气温 °F</th><th>下雨概率</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
+    ${slrLegend()}
+    <p class="fine"><b>雪水比</b>是 1 英寸水能下出几英寸雪（10:1 = 密度 10%），越高越轻越粉，Cascades 平均约 10:1。按降水时的湿球温度和风估算：0°C 左右约 7:1，−2°C 约 10:1，−6°C 约 16:1，−10°C 左右枝状晶体最轻；阵风大会把雪吹碎压实。新雪深度 = 降水 × 雪水比（Open-Meteo 原始数据固定按 7:1 算）。<b>冻结高度</b>是 0°C 的高度（GFS、ICON、HRRR，前晚到当天下午），红色 = 高过区域顶部（${esc(z.topFt.toLocaleString())} ft），橙色 = 最高时超过区域底部（${esc(z.baseFt.toLocaleString())} ft），可能下雨或湿雪。雪线一般比冻结高度低约 1000 ft。</p>
     <p class="fine">新雪优先用 NWAC 预报员数字，其次是各模型中位数，第 3 天以后用集合预报（ECMWF 51 个 + GEFS 31 个成员）中位数。小字是范围：近两天是 7 个模型的最小到最大，之后是集合预报的 10%–90%。下雨概率是集合成员中区域海拔会下雨（≥0.1″）的比例。</p>
     <details class="more"><summary>展开：NWAC 山地天气、NWS 和每个模型</summary>
       ${nwacWxBlock(z, d)}${nwsBlock(z, d)}${modelTable(z)}
@@ -337,14 +360,14 @@ function nwacStationSection(z) {
   const sp = (s, k, c) => window.bcSpark ? window.bcSpark(window.bcSeries(s.hourly, k), 90, 24, c) : '';
   const rows = st.map(s => `<tr><td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><br><span class="fine">${esc((s.snowElev || s.tempElev)?.toLocaleString() ?? '—')} ft · ${s.time ? esc(ago(s.time)) : '—'}</span></td>
     <td class="n">${num(s.snow24In, '″')}${s.snowDerived && s.snow24In != null ? '<span class="fine">*</span>' : ''}<br><span class="fine">SWE ${num(s.swe24In, '″')}</span></td>
-    <td class="n">${s.densityPct != null ? `${s.densityPct}%<br><span class="fine">${esc(s.density)}</span>` : '—'}</td>
+    <td class="n">${s.densityPct != null ? `${slrTag(100 / s.densityPct, true)}<br><span class="fine">${s.densityPct}% · ${esc(s.density)}</span>` : '—'}</td>
     <td class="n">${s.rainIn ? `<span class="bad">${s.rainIn}″</span>` : '—'}</td>
     <td class="n">${num(s.tempF, '°')}<br><span class="fine">${num(s.tempMin24F)}–${num(s.tempMax24F)}</span></td>
     <td class="n">${num(s.gustMax24Mph)}</td>
     <td>${sp(s, 2, '#2171b5')}<br>${sp(s, 1, '#e6550d')}</td></tr>`).join('');
   return `<section class="wide nst"><h3>NWAC 气象站 · 过去 24 小时</h3><div class="scroll"><table>
-    <thead><tr><th>站点</th><th>新雪</th><th>密度</th><th>降雨</th><th>气温 °F</th><th>最大阵风</th><th><span style="color:#2171b5">雪深</span> / <span style="color:#e6550d">气温</span></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="fine">密度 = SWE ÷ 新雪：6% 以下很轻，8–12% 普通，12% 以上偏重。降雨按雨量计处气温 34°F 以上的降水估算。* 没有 24 小时新雪板，用雪深变化估算，会被沉降低估。
+    <thead><tr><th>站点</th><th>新雪</th><th>雪水比<br><span class="fine">密度</span></th><th>降雨</th><th>气温 °F</th><th>最大阵风</th><th><span style="color:#2171b5">雪深</span> / <span style="color:#e6550d">气温</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="fine">雪水比 = 新雪 ÷ SWE，密度是它的倒数：6% ≈ 17:1 很轻，10% = 10:1 普通，14% ≈ 7:1 偏重。降雨按雨量计处气温 34°F 以上的降水估算。* 没有 24 小时新雪板，用雪深变化估算，会被沉降低估。
     别人现场看到的情况（裂纹、塌陷声、雪崩）：<a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。</p></section>`;
 }
 
@@ -446,6 +469,21 @@ function renderFoot() {
     `<span>${esc(k)}</span><span class="${s.fail ? 'no' : s.ok ? 'ok' : 'mute'}">${s.ok ? `成功 ${s.ok}` : ''}${s.fail ? ` 失败 ${s.fail}` : ''}${!s.ok && !s.fail ? '未启用' : ''}${s.errors.length ? ` · ${esc(s.errors[0])}` : ''}</span>`).join('')}</div>`;
 }
 
+function renderBrief() {
+  const box = $('#brief');
+  const b = data.brief, ai = data.ai?.summary?.weatherBrief;
+  if (!b && !ai) { box.hidden = true; return; }
+  box.hidden = false;
+  const src = b?.sources || {};
+  const pts = (b?.points || []).map(p => `<li><span class="fine">${esc(p.src)}</span> ${esc(p.zh)}</li>`).join('');
+  box.innerHTML = `<h2>天气一段话</h2>
+    <p>${esc(ai || b.text)}</p>
+    ${ai && b?.days?.length ? `<details class="more"><summary>逐日数字</summary><p>${esc(b.days.map(d => d.text).join(''))}</p></details>` : ''}
+    ${pts ? `<details class="more"><summary>讨论原文要点${ai ? '' : '（按关键词提取）'}</summary><ul>${pts}</ul>
+      ${src.nws?.synopsis ? `<p class="en">NWS Seattle：${esc(src.nws.synopsis)}</p>` : ''}</details>` : ''}
+    <p class="src">${ai ? `Claude 根据 NWAC 和 NWS 讨论写的 · ${esc(fmtTime(data.ai.generated))}` : '按 NWAC 山地天气和 NWS 西雅图预报讨论的关键词、以及各模型数字自动生成；设置 AI 总结后由 Claude 改写'}${src.nwac ? ` · NWAC ${esc(src.nwac.author || '')} ${esc(src.nwac.issued || '')}` : ''}${src.nws ? ` · NWS ${esc(fmtTime(src.nws.issued))}` : ''}</p>`;
+}
+
 function renderAi() {
   const box = $('#ai');
   const a = data.ai;
@@ -470,6 +508,7 @@ function renderAi() {
 
 function render() {
   renderHeader();
+  renderBrief();
   renderAi();
   renderPick();
   try { window.mapRender?.(data, day); } catch (e) { console.warn('map', e); }

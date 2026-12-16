@@ -12,6 +12,7 @@ import {
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
+import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals } from './ensemble.mjs';
 import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
@@ -295,7 +296,7 @@ const zones = cfg.zones.map(z => {
     nwacStation: z.nwacStation,
     recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, now.getTime()) : [],
     ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p50: d.snow.p50, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
-      tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS })),
+      tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS })),
     weeks: E.length ? weekTotals(E) : null,
     observations: zObs.slice(0, 10).map(o => ({ ...o, text: o.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
     nwacStations: zst.map(({ hourly, ...rest }) => ({ ...rest, hourly })),
@@ -338,6 +339,8 @@ data.nwacZones = (map?.features || []).map(f => {
   };
 });
 data.stationsMap = Object.values(nwacSt).map(({ hourly, ...rest }) => rest);
+data.brief = weatherBrief(data);
+console.log('  天气一段话：' + data.brief.text);
 
 // AI summary (reuses the previous one when inputs have not changed).
 if (process.env.ANTHROPIC_API_KEY) {

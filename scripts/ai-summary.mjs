@@ -3,6 +3,7 @@
 // summary is more than 6 hours old; otherwise the previous summary is reused.
 import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
+import { afdSections } from './brief.mjs';
 
 const MODEL = 'claude-opus-5-5';
 const MAX_AGE_H = 6;
@@ -19,13 +20,15 @@ Write in Simplified Chinese. Be concrete and short: name zones, aspects, elevati
 - Snow quality: interpret station density (under 8% light, 8–12% average, over 12% heavy/wet) and rain; say where snow is likely best and where it's wind-affected, crusty or wet.
 - "flagged" lists the zone-days where the weather models disagree a lot. Explain each of them in "disagreements" (which models say what, why it matters, what to watch). Do not discuss model agreement anywhere else.
 - "recentObservations" are recent NWAC public and professional observations near each zone (English text, not checked for accuracy). Use them for surface conditions (crusts, wind effect, powder) and signs of instability (cracking, collapsing, avalanches), and name the place and date.
+- "weatherBrief": one paragraph (4–6 sentences) that opens the page: the weather story for the coming days, based first on "nwacWeather" (the NWAC forecaster) and "nwsDiscussion" (NWS Seattle/Spokane/Pendleton forecast discussions), checked against the numbers. Cover the timing of storms and dry spells, where the most snow falls, snow quality (use the snow-to-liquid ratio "slr": under 8:1 wet and heavy, about 10:1 average for the Cascades, 15:1 and up light), the freezing level and snow level against the zones' elevations (rain risk), wind, and any warming or crust-forming spell. Name days and zones. Do not rate avalanche danger here.
 - Do not give terrain advice beyond what the NWAC problems and bands support. Remind that the final call is made in the field.`;
 
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
+  required: ['weatherBrief', 'days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
   properties: {
+    weatherBrief: { type: 'string', description: 'One paragraph in Chinese: the weather story for the next days, from the NWAC and NWS discussions' },
     days: {
       type: 'array',
       items: {
@@ -75,6 +78,11 @@ export function summaryInput(data) {
     days: data.days.slice(0, 4),
     flagged,
     nwacWeather: data.mwf ? { issued: data.mwf.issued, synopsis: trim(data.mwf.synopsis, 1500), extended: trim(data.mwf.extended, 800) } : null,
+    nwsDiscussion: Object.fromEntries(Object.entries(data.afd || {}).filter(([, v]) => v?.text).map(([k, v]) => {
+      const sec = afdSections(v.text);
+      return [k, { issued: v.issued, keyMessages: trim(sec['KEY MESSAGES'], 1200), synopsis: trim(sec.SYNOPSIS, 800), shortTerm: trim(sec['SHORT TERM'], 1500), longTerm: trim(sec['LONG TERM'], 1000) }];
+    })),
+    dayByDayAcrossZones: data.brief?.days?.map(d => d.text),
     zones: data.zones.map(z => ({
       zone: z.name,
       nwacZone: z.nwac?.zone,
@@ -97,6 +105,7 @@ export function summaryInput(data) {
         newSnowIn: d.wx?.snowIn, newSnowRange: d.wx?.snowRange, snowSource: d.wx?.snowSrc,
         models: d.wx ? { median: d.wx.modelMedianIn, min: d.wx.modelMinIn, max: d.wx.modelMaxIn, n: d.wx.modelCount, rainModels: d.wx.rainModels, agreement: d.wx.agree?.zh } : null,
         ensemble: d.wx?.ens ? { p10: d.wx.ens.snow.p10, p50: d.wx.ens.snow.p50, p90: d.wx.ens.snow.p90, chanceRainPct: d.wx.ens.pRain } : null,
+        slr: d.wx?.slr ?? d.wx?.ens?.slr ?? null, freezingLevelFt: d.wx?.fzlFt || null,
         snowLevelFt: d.wx?.snowLevelMaxFt, ridgeWindMph: d.wx?.windMph, gustMph: d.wx?.gustMaxMph, sky: d.wx?.skyAvg,
         nwacWeather: d.wx?.nwacText,
       })),
@@ -108,6 +117,7 @@ export function inputKey(data) {
   const k = {
     days: data.days,
     mwf: data.mwf?.issued || null,
+    afd: Object.values(data.afd || {}).map(v => v?.issued || null),
     nwac: data.zones.map(z => z.nwac?.published || null),
   };
   return createHash('sha256').update(JSON.stringify(k)).digest('hex').slice(0, 16);

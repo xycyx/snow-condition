@@ -106,3 +106,23 @@ test('ensemble parsing gives quantiles and probabilities', () => {
   assert.equal(d.pSnow6, 40);
   assert.equal(d.pRain, 20);
 });
+
+import { slrFromTw } from '../scripts/lib.mjs';
+import { keyPoints, afdSections } from '../scripts/brief.mjs';
+
+test('snow-to-liquid ratio: warm is heavy, cold is light, wind packs it', () => {
+  assert.equal(slrFromTw(2), 0);
+  assert.ok(slrFromTw(0) < 8);
+  assert.equal(slrFromTw(-2), 10);
+  assert.ok(slrFromTw(-8) > 16);
+  assert.ok(slrFromTw(-8, 40) < slrFromTw(-8));
+});
+
+test('weather brief: AFD sections and Chinese key points', () => {
+  const afd = '.SYNOPSIS...\nAn atmospheric river arrives Friday with snow levels rising to 6,500 feet.\n\n&&\n\n.SHORT TERM /TONIGHT/...\nDry.\n&&\n';
+  const sec = afdSections(afd);
+  assert.match(sec.SYNOPSIS, /atmospheric river/);
+  const pts = keyPoints(sec.SYNOPSIS);
+  assert.ok(pts.some(p => /大气河/.test(p) && /周五/.test(p)));
+  assert.ok(pts.some(p => /6,500 ft/.test(p)));
+});

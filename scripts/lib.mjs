@@ -477,6 +477,34 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   };
 }
 
+/**
+ * Snow-to-liquid ratio (inches of new snow per inch of water) from the wet-bulb temperature (°C)
+ * during precipitation. 0 = rain. Strong wind breaks crystals and packs the snow.
+ * Roughly: 0 °C → 7:1 (Cascade concrete), −2 → 10:1, −6 → 16:1, −10 → 19:1 (dendrites), colder → smaller crystals again.
+ */
+export function slrFromTw(tw, gustMph = 0) {
+  if (tw == null) return null;
+  if (tw > 1) return 0;
+  let r;
+  if (tw > 0) r = 6;
+  else if (tw > -2) r = 7 - tw * 1.5;
+  else if (tw > -6) r = 10 + (-tw - 2) * 1.5;
+  else if (tw > -12) r = 16 + (-tw - 6) * 0.67;
+  else r = 20 - Math.min(5, (-tw - 12) * 0.5);
+  if (gustMph > 35) r *= 0.75; else if (gustMph > 25) r *= 0.87;
+  return Math.round(r * 10) / 10;
+}
+
+/** Words for a snow-to-liquid ratio. */
+export function slrWord(r) {
+  if (r == null) return null;
+  if (r < 8) return '湿重';
+  if (r < 11) return '偏重';
+  if (r < 14) return '中等';
+  if (r < 17) return '轻';
+  return '很轻（干粉）';
+}
+
 export function blendWx({ nws, nwac, models = [], i }) {
   if (!nws && !nwac && !models.length) return null;
   const vals = [...models.map(m => m.days[i]?.snowIn), nws?.snowIn].filter(v => v != null).sort((a, b) => a - b);
@@ -486,6 +514,9 @@ export function blendWx({ nws, nwac, models = [], i }) {
   const gustMed = gusts.length ? gusts[Math.floor(gusts.length / 2)] : null;
   const rainy = rains.filter(v => v >= 0.1).length;
   const useNwac = nwac?.snow != null;
+  const slrs = models.map(m => m.days[i]?.slr).filter(v => v != null).sort((a, b) => a - b);
+  const fz = models.map(m => m.days[i]?.fzlFt).filter(Boolean);
+  const fzMid = fz.map(f => f.mid).sort((a, b) => a - b);
   return {
     ...(nws || {}),
     nwsSnowIn: nws?.snowIn ?? null,
@@ -497,6 +528,9 @@ export function blendWx({ nws, nwac, models = [], i }) {
     modelMinIn: vals.length ? vals[0] : null,
     modelMaxIn: vals.length ? vals[vals.length - 1] : null,
     modelCount: vals.length,
+    slr: slrs.length ? slrs[slrs.length >> 1] : null,
+    slrRange: slrs.length > 1 ? [slrs[0], slrs[slrs.length - 1]] : null,
+    fzlFt: fz.length ? { lo: Math.min(...fz.map(f => f.lo)), mid: fzMid[fzMid.length >> 1], hi: Math.max(...fz.map(f => f.hi)), n: fz.length } : null,
     rainModels: rains.length ? `${rainy}/${rains.length}` : null,
     rainLikely: rains.length >= 3 && rainy / rains.length >= 0.5,
     snowLevelMaxFt: nwac?.snowLevelMaxFt ?? nws?.snowLevelMaxFt ?? null,

@@ -1,6 +1,8 @@
 // Ensembles (ECMWF ENS 51 members + GEFS 31 members via Open-Meteo) for the mid and long range,
 // and an agreement measure used for every forecast shown on the page.
 
+import { slrFromTw } from './lib.mjs';
+
 const r1 = v => (v == null ? null : Math.round(v * 10) / 10);
 
 export const ENS_MODELS = ['ecmwf_ifs025', 'gfs025'];
@@ -10,6 +12,7 @@ export function ensembleUrl(lat, lon, elevM) {
     latitude: lat, longitude: lon, elevation: Math.round(elevM),
     models: ENS_MODELS.join(','),
     daily: 'snowfall_sum,precipitation_sum,rain_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max',
+    hourly: 'snowfall,wet_bulb_temperature_2m',
     timezone: 'America/Los_Angeles', forecast_days: '16',
     precipitation_unit: 'inch', temperature_unit: 'fahrenheit', wind_speed_unit: 'mph',
   });
@@ -23,16 +26,46 @@ export function quantile(sorted, q) {
 }
 
 /** → [{date, n, snow:{p10,p50,p90}, pSnow6, pRain, rainP50, tMaxP50, tMinP50, gustP50, byModel:{ecmwf, gfs}}] */
+/**
+ * Hourly snowfall per member, re-scaled from Open-Meteo's fixed 7:1 to a wet-bulb based ratio.
+ * → { [memberSuffix]: { [date]: {snow, water} } }
+ */
+export function memberDaySnow(h) {
+  const out = {};
+  if (!h?.time) return out;
+  for (const k of Object.keys(h)) {
+    if (!k.startsWith('snowfall_')) continue;
+    const suf = k.slice('snowfall'.length);
+    const sn = h[k], tw = h['wet_bulb_temperature_2m' + suf] || [];
+    const m = out[suf] = {};
+    for (let i = 0; i < h.time.length; i++) {
+      if (sn[i] == null) continue;
+      const date = h.time[i].slice(0, 10);
+      const d = m[date] || (m[date] = { snow: 0, water: 0 });
+      const water = sn[i] / 7;
+      const r = slrFromTw(tw[i] == null ? null : (tw[i] - 32) * 5 / 9); // °F → °C
+      d.water += water;
+      d.snow += water * (r == null || r === 0 ? 7 : r);
+    }
+  }
+  return out;
+}
+
 export function parseEnsemble(json) {
   const d = json?.daily;
   if (!d?.time) return [];
+  const mem = memberDaySnow(json.hourly);
+  const memKeys = Object.keys(mem);
   // Keys look like snowfall_sum_ecmwf_ifs025_ensemble (control) and snowfall_sum_member07_ecmwf_ifs025_ensemble.
   const keys = v => Object.keys(d).filter(k => k.startsWith(v + '_'));
   const col = (v, i) => keys(v).map(k => d[k][i]).filter(x => x != null);
   const colModel = (v, i, m) => Object.keys(d).filter(k => k.startsWith(v + '_') && k.includes(m)).map(k => d[k][i]).filter(x => x != null);
   return d.time.map((date, i) => {
-    const s = col('snowfall_sum', i).sort((a, b) => a - b);
+    const adj = memKeys.map(k => [k, mem[k][date]]).filter(([, v]) => v);
+    const s = (adj.length ? adj.map(([, v]) => v.snow) : col('snowfall_sum', i)).sort((a, b) => a - b);
     if (!s.length) return null;
+    const slrs = adj.filter(([, v]) => v.water >= 0.05).map(([, v]) => v.snow / v.water).sort((a, b) => a - b);
+    const adjMed = m => { const a = adj.filter(([k]) => k.includes(m)).map(([, v]) => v.snow).sort((x, y) => x - y); return a.length ? quantile(a, 0.5) : null; };
     const rain = col('rain_sum', i);
     const med = (v, m) => { const a = (m ? colModel(v, i, m) : col(v, i)).sort((x, y) => x - y); return quantile(a, 0.5); };
     return {
@@ -44,7 +77,8 @@ export function parseEnsemble(json) {
       tMaxP50: Math.round(med('temperature_2m_max')),
       tMinP50: Math.round(med('temperature_2m_min')),
       gustP50: Math.round(med('wind_gusts_10m_max')),
-      byModel: { ECMWF: r1(med('snowfall_sum', 'ecmwf')), GEFS: r1(med('snowfall_sum', 'gefs')) },
+      slr: slrs.length >= 5 ? r1(quantile(slrs, 0.5)) : null,
+      byModel: adj.length ? { ECMWF: r1(adjMed('ecmwf')), GEFS: r1(adjMed('gefs')) } : { ECMWF: r1(med('snowfall_sum', 'ecmwf')), GEFS: r1(med('snowfall_sum', 'gefs')) },
     };
   }).filter(Boolean);
 }

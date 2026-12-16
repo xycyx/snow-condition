@@ -1,5 +1,5 @@
 // Numerical weather models: Open-Meteo (ECMWF IFS/AIFS, GFS, ICON, HRDPS, HRRR, NBM) and the Windy Point Forecast API.
-import { sumOver, valuesOver, max, conv } from './lib.mjs';
+import { sumOver, valuesOver, max, conv, slrFromTw } from './lib.mjs';
 
 const HOUR = 3600e3;
 
@@ -16,7 +16,7 @@ export const OPEN_METEO_MODELS = [
 export function openMeteoUrl(lat, lon, elevM) {
   const p = new URLSearchParams({
     latitude: lat, longitude: lon, elevation: Math.round(elevM),
-    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m',
+    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,freezing_level_height',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
     timezone: 'GMT', past_days: '1', forecast_days: '9',
   });
@@ -35,11 +35,23 @@ export function parseOpenMeteo(json) {
   };
   const out = {};
   for (const m of OPEN_METEO_MODELS) {
-    const snow = series(`snowfall_${m.id}`, v => v / 2.54); // cm → in
-    if (!snow) continue;
+    // Open-Meteo snowfall is water × 7 (a fixed 7:1). Turn it back into water and apply a
+    // snow-to-liquid ratio from the wet-bulb temperature and wind instead.
+    const water = series(`snowfall_${m.id}`, v => v / 0.7 / 25.4); // cm of 7:1 snow → inches of water
+    if (!water) continue;
+    const tw = h[`wet_bulb_temperature_2m_${m.id}`] || [];
+    const gu = h[`wind_gusts_10m_${m.id}`] || [];
+    const idx = new Map(t.map((x, i) => [x, i]));
+    const snow = water.map(p => {
+      const i = idx.get(p.end);
+      const r = slrFromTw(tw[i], gu[i] != null ? conv.kmhToMph(gu[i]) : 0);
+      return { ...p, value: p.value * (r == null ? 7 : r || 7) };
+    });
+    const fz = series(`freezing_level_height_${m.id}`, v => v * 3.28084);
     out[m.id] = {
       label: m.label, note: m.note, source: 'Open-Meteo',
-      snow,
+      snow, water,
+      fzl: fz || [],
       precip: series(`precipitation_${m.id}`, conv.mmToIn) || [],
       gust: series(`wind_gusts_10m_${m.id}`, conv.kmhToMph) || [],
       temp: series(`temperature_2m_${m.id}`, conv.cToF) || [],
@@ -130,8 +142,12 @@ export function summariseModel(m, wins, now) {
         if (tt.length && max(tt) > 33.5) rainIn += p.value;
       }
     }
+    const waterIn = covered && m.water ? sumOver(m.water, w.accum) : null;
+    const fz = covered && m.fzl?.length ? valuesOver(m.fzl, [w.accum[0], w.tour[1]]).sort((a, b) => a - b) : [];
     return {
       snowIn: r1(snowIn),
+      slr: waterIn >= 0.05 ? r1(snowIn / waterIn) : null,
+      fzlFt: fz.length ? { lo: Math.round(fz[0] / 100) * 100, mid: Math.round(fz[fz.length >> 1] / 100) * 100, hi: Math.round(fz[fz.length - 1] / 100) * 100 } : null,
       rainIn: r1(rainIn),
       gustMaxMph: covered ? Math.round(max(valuesOver(m.gust, w.tour)) ?? NaN) || null : null,
       tempMaxF: covered ? Math.round(max(valuesOver(m.temp, w.tour)) ?? NaN) || null : null,
