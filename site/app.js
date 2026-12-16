@@ -310,7 +310,7 @@ function snowSection(z, d) {
       ${s.solar ? `<p class="surf">${esc(tx(s.solar, 'label'))}</p>` : ''}</div></div>` : '';
   return `<section>
     <h3>${T('雪况', 'Snow')} · ${d.snow ?? '—'}</h3>
-    <div class="meters">${meter(T('雪面', 'Surface'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, z.depthIn != null ? `~${z.depthIn}″` : '')}${meter(T('天气', 'Weather'), p.weather)}${meter(T('交通', 'Access'), p.access)}</div>
+    <div class="meters">${meter(T('雪面', 'Surface'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, z.depthIn != null ? `~${z.depthIn}″` : '')}${meter(T('天气', 'Weather'), p.weather)}</div>
     ${s && day > 0 ? `<p class="fine">${T('这一天的雪面是按预报推算的。', 'Surface for this day is projected from the forecast.')}</p>` : ''}
     ${s ? `<p class="surf">${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
     ${rs}
@@ -533,7 +533,7 @@ function renderAfd() {
 
 const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', 'NWAC 用户观测': 'NWAC observations', 'AI 总结': 'AI summary' };
 function renderFoot() {
-  $('#weights').innerHTML = [[T('雪面', 'Surface'), 70], [T('天气', 'Weather'), 15], [T('交通', 'Access'), 15]]
+  $('#weights').innerHTML = [[T('雪面', 'Surface'), 80], [T('天气', 'Weather'), 20]]
     .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('');
   const err = e => (EN ? String(e).replace(/^未设置 (\S+)/, '$1 not set') : e);
   $('#status').innerHTML = `<div class="st">${Object.entries(data.status).map(([k, s]) =>

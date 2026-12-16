@@ -354,7 +354,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  * Score one zone for one day.
  * input: { zone, danger:{btl,ntl,atl}|null, problems:[], wx: summariseGrid() | null,
  *          obsSnow72In: number|null, obs: {name, snow24In, densityPct, rainIn}|null, pass: parsePass()|null, month }
- * Returns { score, verdict, parts:{safety,snow,weather,access}, reasons:[{t,good}], driveMin }
+ * Returns { score, verdict, parts:{safety,snow,surface,cover,weather}, reasons:[{t,good}], driveMin }
  */
 /** Is the zone's road open on this date? Seasonal closures (SR 20) and day-of-week gates (Paradise). */
 export function roadOpen(zone, date) {
@@ -426,7 +426,8 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     if (wx.rainLikely) sayS('雨落在雪上：湿雪崩风险上升', false, 'Rain on snow: wet avalanches more likely');
   }
 
-  // ---- Snow conditions index: surface + weather on the day + access ----
+  // ---- Snow conditions index: surface + weather on the day, times snowpack depth. Drive time is shown
+  // but not scored: how far to go is the user's call. ----
   let surf = null;
   if (surface) {
     surf = surface.score;
@@ -483,7 +484,6 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   }
 
   let driveMin = zone.driveMin;
-  let access = 100;
   let blocked = false;
   const sc = zone.seasonalClosure;
   if (pass?.closed) {
@@ -493,14 +493,12 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     driveMin = sc.altDriveMin;
     sayN(sc.note + '（按季节推测，未取得实时路况）', false, `${sc.noteEn || sc.note} (seasonal guess, no live road data)`);
   }
-  if (pass?.chains) { access -= 15; sayN(`${pass.name}：要求雪链`, false, `${pass.name}: chains required`); }
-  else if (pass?.traction) { access -= 6; sayN(`${pass.name}：建议雪地胎`, false, `${pass.name}: traction tires advised`); }
+  if (pass?.chains) { sayN(`${pass.name}：要求雪链`, false, `${pass.name}: chains required`); }
+  else if (pass?.traction) { sayN(`${pass.name}：建议雪地胎`, null, `${pass.name}: traction tires advised`); }
   const road = roadOpen(zone, date);
   if (!road.open) { blocked = true; sayN(road.note, false, road.noteEn); }
   else if (road.note) sayN(road.note, true, road.noteEn);
   if (zone.accessNote) sayN(zone.accessNote, null, zone.accessNoteEn);
-  access -= clamp((driveMin - 50) * 0.4, 0, 80);
-  access = clamp(access, 0, 100);
 
   // Coverage: snow depth at the zone's highest station. Thin cover means rocks, brush and open creeks.
   let cover = null;
@@ -520,7 +518,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   if (surf != null) {
     // Snowpack depth multiplies rather than adds: fresh snow on a thin base still hits rocks and stumps,
     // so a deep base lifts everything and a thin one drags everything down.
-    const quality = 0.7 * surf + 0.15 * (weather ?? 70) + 0.15 * access;
+    const quality = 0.8 * surf + 0.2 * (weather ?? 70);
     snow = quality * (0.4 + 0.6 * (cover ?? 70) / 100);
     snow = clamp(snow, 0, 100);
   }
@@ -543,7 +541,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   return {
     score, verdict, blocked, driveMin,
     safety: r(safety), snow: r(snow),
-    parts: { safety: r(safety), snow: r(snow), surface: r(surf), cover: r(cover), weather: r(weather), access: r(access) },
+    parts: { safety: r(safety), snow: r(snow), surface: r(surf), cover: r(cover), weather: r(weather) },
     surface,
     safetyReasons, snowReasons,
     reasons: [...safetyReasons, ...snowReasons],
