@@ -3,3 +3,4 @@ node_modules/
 *.png.tmp
 site/data/station-hist.json
 site/cams/
+.http-cache/

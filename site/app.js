@@ -747,7 +747,7 @@ function renderAfd() {
     `<details><summary>${esc(names[k] || k)} · ${esc(fmtTime(v.issued))}</summary><pre>${esc(v.text)}</pre></details>`).join('');
 }
 
-const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary' };
+const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary', '测试构建（缓存数据）': 'Test build (cached data)', '摄像头（雪场/NPS 页面）': 'Webcams (ski area / NPS pages)', '摄像头（直链）': 'Webcams (direct links)' };
 function renderFoot() {
   $('#weights').innerHTML = [[T('雪面', 'Surface'), 80], [T('天气', 'Weather'), 20]]
     .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('')

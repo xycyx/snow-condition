@@ -19,6 +19,10 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      # Hourly and manual runs fetch fresh data. Push builds test the site and pipeline on cached responses
+      # (up to 12 h old) and skip the scrapers; put [refresh] in the commit message to fetch anyway.
+      REFRESH: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -28,7 +32,16 @@ jobs:
       - run: npm ci
       - name: Unit tests
         run: node --test test/*.test.mjs
+      - name: Restore cached API responses and webcam stills
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            .http-cache
+            site/cams
+          key: http-${{ github.run_id }}
+          restore-keys: http-
       - name: NWAC public observations (headless browser on nwac.us)
+        if: env.REFRESH == 'true'
         continue-on-error: true
         timeout-minutes: 6
         run: |
@@ -36,6 +49,7 @@ jobs:
           npx playwright install --with-deps chromium
           node scripts/nwac-obs.mjs "$RUNNER_TEMP/obs.json"
       - name: Ski-area and NPS webcams (headless browser on their official webcam pages)
+        if: env.REFRESH == 'true'
         continue-on-error: true
         timeout-minutes: 14
         run: |
@@ -48,9 +62,19 @@ jobs:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OBS_FILE: ${{ runner.temp }}/obs.json
-          CAMS_FILE: ${{ runner.temp }}/cams.json
+          OBS_FILE: ${{ env.REFRESH == 'true' && format('{0}/obs.json', runner.temp) || '' }}
+          CAMS_FILE: ${{ env.REFRESH == 'true' && format('{0}/cams.json', runner.temp) || '' }}
+          HTTP_CACHE_DIR: .http-cache
+          HTTP_CACHE_MAX_AGE_H: ${{ env.REFRESH != 'true' && '12' || '' }}
         run: node scripts/build-data.mjs
+      - name: Save API responses and webcam stills for test builds
+        if: env.REFRESH == 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            .http-cache
+            site/cams
+          key: http-${{ github.run_id }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

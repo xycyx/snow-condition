@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // Fetches NWAC, NWS, WSDOT and Synoptic data, scores each zone, writes site/data/latest.json.
 // Env: WSDOT_ACCESS_CODE (optional), SYNOPTIC_TOKEN (optional), GITHUB_REPOSITORY (for User-Agent).
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, stat } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { existsSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
@@ -36,7 +38,36 @@ function note(src, ok, msg) {
   if (ok) s.ok++; else { s.fail++; if (s.errors.length < 5) s.errors.push(msg); }
 }
 
-async function get(url, { json = true, tries = 3, headers = {}, body } = {}) {
+// Response cache. Hourly runs fetch fresh and save every response (HTTP_CACHE_DIR, kept by actions/cache);
+// runs that only test the site or the pipeline (push builds) set HTTP_CACHE_MAX_AGE_H and reuse responses
+// younger than that, so they still parse and score everything without calling the weather APIs again.
+const CACHE_DIR = process.env.HTTP_CACHE_DIR;
+const CACHE_MAX_MS = Number(process.env.HTTP_CACHE_MAX_AGE_H || 0) * 3600e3;
+const cacheStats = { hit: 0, miss: 0 };
+if (CACHE_DIR) { // drop responses older than 2 days (URLs with dates in them would pile up)
+  const { readdir, rm } = await import('node:fs/promises');
+  for (const f of await readdir(CACHE_DIR).catch(() => [])) {
+    const fp = join(CACHE_DIR, f);
+    if (Date.now() - (await stat(fp)).mtimeMs > 48 * 3600e3) await rm(fp).catch(() => {});
+  }
+}
+const cacheFile = (url, body) => join(CACHE_DIR, createHash('sha1').update(url + (body ? JSON.stringify(body) : '')).digest('hex') + '.json');
+
+async function get(url, opts = {}) {
+  if (!CACHE_DIR || opts.noCache) return getLive(url, opts);
+  const f = cacheFile(url, opts.body);
+  if (CACHE_MAX_MS) {
+    try {
+      if (Date.now() - (await stat(f)).mtimeMs < CACHE_MAX_MS) { cacheStats.hit++; return JSON.parse(await readFile(f, 'utf8')).v; }
+    } catch {}
+    cacheStats.miss++;
+  }
+  const v = await getLive(url, opts);
+  await mkdir(CACHE_DIR, { recursive: true }).then(() => writeFile(f, JSON.stringify({ v }))).catch(() => {});
+  return v;
+}
+
+async function getLive(url, { json = true, tries = 3, headers = {}, body } = {}) {
   let err;
   for (let i = 0; i < tries; i++) {
     try {
@@ -73,7 +104,7 @@ const month = pacificDate(now).m;
 const repo = process.env.GITHUB_REPOSITORY;
 const previous = repo ? await (async () => {
   const [owner, name] = repo.split('/');
-  try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/latest.json`, { tries: 1 }); } catch { return null; }
+  try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/latest.json`, { tries: 1, noCache: true }); } catch { return null; }
 })() : null;
 
 // ---- NWAC ----
@@ -181,7 +212,7 @@ const histFile = join(dirname(out), 'station-hist.json');
 const prevHist = await (async () => {
   if (repo) {
     const [owner, name] = repo.split('/');
-    try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/station-hist.json`, { tries: 1 }); } catch { return {}; }
+    try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/station-hist.json`, { tries: 1, noCache: true }); } catch { return {}; }
   }
   try { return JSON.parse(await readFile(histFile, 'utf8')); } catch { return {}; }
 })();
@@ -242,7 +273,8 @@ for (const z of cfg.zones) {
 const ensX = {};
 const prevX = id => previous?.zones?.find(p => p.id === id)?.ensX || null;
 const ageX = id => { const f = prevX(id)?.fetched; return f ? now - Date.parse(f) : Infinity; };
-const dueX = cfg.zones.filter(z => ageX(z.id) > 4 * 3600e3).sort((a, b) => ageX(b.id) - ageX(a.id)).slice(0, 2).map(z => z.id);
+// Test builds (cached responses) don't spend quota on this.
+const dueX = CACHE_MAX_MS ? [] : cfg.zones.filter(z => ageX(z.id) > 4 * 3600e3).sort((a, b) => ageX(b.id) - ageX(a.id)).slice(0, 2).map(z => z.id);
 for (const z of cfg.zones) {
   ensX[z.id] = prevX(z.id);
   if (!dueX.includes(z.id)) continue;
@@ -304,7 +336,7 @@ if (process.env.CAMS_FILE) {
   });
 }
 if (!foundCams && previous?.zones) {
-  const zones = Object.fromEntries(previous.zones.map(z => [z.id, (z.cams || []).filter(c => c.src === 'page' && !c.shot)]));
+  const zones = Object.fromEntries(previous.zones.map(z => [z.id, (z.cams || []).filter(c => c.src === 'page' && (!c.shot || existsSync(join(root, 'site', c.img))))]));
   if (Object.values(zones).flat().length) foundCams = { zones, reused: true };
 }
 const extraByZone = {};
@@ -520,6 +552,10 @@ if (process.env.ANTHROPIC_API_KEY) {
 data.status = status;
 
 await mkdir(dirname(out), { recursive: true });
+if (CACHE_MAX_MS) {
+  status['测试构建（缓存数据）'] = { ok: cacheStats.hit, fail: 0, errors: [`沿用 ${CACHE_MAX_MS / 3600e3} 小时内缓存的响应 ${cacheStats.hit} 个，没有缓存、重新请求 ${cacheStats.miss} 个`] };
+  console.log(`HTTP cache: ${cacheStats.hit} hits, ${cacheStats.miss} live fetches`);
+}
 await writeFile(out, JSON.stringify(data));
 await writeFile(histFile, JSON.stringify(stationHist));
 console.log(`wrote ${out}`);
