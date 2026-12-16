@@ -38,7 +38,7 @@ function note(src, ok, msg) {
   if (ok) s.ok++; else { s.fail++; if (s.errors.length < 5) s.errors.push(msg); }
 }
 
-// Response cache. Hourly runs fetch fresh and save every response (HTTP_CACHE_DIR, kept by actions/cache);
+// Response cache. Scheduled runs (every 6 h) fetch fresh and save every response (HTTP_CACHE_DIR, kept by actions/cache);
 // runs that only test the site or the pipeline (push builds) set HTTP_CACHE_MAX_AGE_H and reuse responses
 // younger than that, so they still parse and score everything without calling the weather APIs again.
 const CACHE_DIR = process.env.HTTP_CACHE_DIR;
@@ -268,16 +268,17 @@ for (const z of cfg.zones) {
 }
 
 // ECMWF ensemble ridge wind and snow level: a heavy request (51 members × 8 variables ≈ 45 of Open-Meteo's
-// weighted calls) for data that changes a few times a day. Refresh at most 2 zones per run, stalest first
-// (older than 4 h), with a minute's pause on the per-minute limit; reuse the last values otherwise.
+// weighted calls). Runs are 6 h apart, so refresh every zone each run, 20 s apart to stay under the
+// per-minute limit, with a minute's pause and one retry on a 429; reuse the last values if it still fails.
 const ensX = {};
 const prevX = id => previous?.zones?.find(p => p.id === id)?.ensX || null;
 const ageX = id => { const f = prevX(id)?.fetched; return f ? now - Date.parse(f) : Infinity; };
 // Test builds (cached responses) don't spend quota on this.
-const dueX = CACHE_MAX_MS ? [] : cfg.zones.filter(z => ageX(z.id) > 4 * 3600e3).sort((a, b) => ageX(b.id) - ageX(a.id)).slice(0, 2).map(z => z.id);
+const dueX = CACHE_MAX_MS ? [] : cfg.zones.filter(z => ageX(z.id) > 3 * 3600e3).map(z => z.id);
 for (const z of cfg.zones) {
   ensX[z.id] = prevX(z.id);
   if (!dueX.includes(z.id)) continue;
+  if (dueX.indexOf(z.id) > 0) await new Promise(r => setTimeout(r, 20000));
   const B = zoneBands(z), url = ensExtrasUrl(z.point[0], z.point[1], B.ski / 3.28084);
   const fetchX = async () => parseEnsExtras(await get(url, { tries: 1 }), { elevFt: B.ski, topFt: B.top });
   let days = await fetchX().catch(e => e);

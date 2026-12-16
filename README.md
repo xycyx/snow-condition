@@ -1,6 +1,6 @@
 # 华盛顿州野雪看板
 
-一个只给自己用的网页（可以添加到手机主屏幕，离线也能看上一次的数据）。它每小时汇总以下数据，给华盛顿州各个野雪区域算两个独立的指数（**安全**和**雪况**），再合成一个总分排序：
+一个只给自己用的网页（可以添加到手机主屏幕，离线也能看上一次的数据）。它每 6 小时汇总以下数据，给华盛顿州各个野雪区域算两个独立的指数（**安全**和**雪况**），再合成一个总分排序：
 
 - NWAC 雪崩预报（avalanche.org API）：三个海拔带的危险等级、雪崩问题、bottom line
 - NWAC 山地天气预报（预报员人工预报：各站点新雪范围、雪线、山脊风、天气概述）。NWAC 没有公开 API，程序从 nwac.us/weather/forecast 网页里解析表格；NWAC 改版时这部分可能需要更新 `scripts/nwac-weather.mjs`
@@ -25,7 +25,7 @@
 
 ## 怎么运行
 
-- 不需要服务器：GitHub Actions 每小时运行 `scripts/build-data.mjs` 抓取数据，生成 `site/data/latest.json`，然后把 `site/` 发布到 GitHub Pages。
+- 不需要服务器：GitHub Actions 每 6 小时运行 `scripts/build-data.mjs` 抓取数据，生成 `site/data/latest.json`，然后把 `site/` 发布到 GitHub Pages。
 - 浏览器直接加载摄像头图片，不经过 Actions。
 
 ### 第一次设置
@@ -90,7 +90,7 @@ crontab -e
 | `subEn` / `accessNoteEn` / `links[].labelEn` | 英文版页面用的文字 |
 | `camCenter` / `camRadiusKm` | 选择附近 WSDOT 摄像头的中心点和半径 |
 | `extraCams` | 摄像头直链（雪场、NPS 等），排在 WSDOT 前面：`[{"title": "Paradise", "titleEn": "Paradise", "img": "https://…jpg", "link": "https://…"}]`。每次构建都先请求一次，只显示返回图片的；页面每 5 分钟加 `?t=` 刷新，带签名的图片设 `"noBust": true` |
-| `camPages` | 官方摄像头页面。每小时 `scripts/webcams.mjs` 用无头浏览器（GitHub runner 自带的 Chrome）像普通访客一样打开：页面上的摄像头图片直接引用；只有直播视频的，截一张图存到 `site/cams/`（随网站部署，不进 git）；播放器允许别的网站嵌入的，卡片上有 ▶ 按钮，点了在页面里播放直播，不允许的就链接到官方页面。视频没播起来的（比如 YouTube 对数据中心 IP 要求登录验证）不截图，只留 ▶。这一步失败时沿用上次找到的图片地址 |
+| `camPages` | 官方摄像头页面。每次定时运行 `scripts/webcams.mjs` 用无头浏览器（GitHub runner 自带的 Chrome）像普通访客一样打开：页面上的摄像头图片直接引用；只有直播视频的，截一张图存到 `site/cams/`（随网站部署，不进 git）；播放器允许别的网站嵌入的，卡片上有 ▶ 按钮，点了在页面里播放直播，不允许的就链接到官方页面。视频没播起来的（比如 YouTube 对数据中心 IP 要求登录验证）不截图，只留 ▶。这一步失败时沿用上次找到的图片地址 |
 | `stations` | 可选：固定的 Synoptic 站点 ID 列表；留空时自动选附近 12 英里内的站点 |
 | `links` | 雪场等额外链接 |
 
@@ -114,7 +114,7 @@ crontab -e
 
 **首页天气总结**：不调用 AI，按规则从各模型、集合预报和 NWAC / NWS 讨论里提取：未来一周哪几天有雪、各区多少、雪水比是先重后轻（right-side up）还是反过来、冻结高度最高到哪、哪天风大、哪天最好，以及第二周的集合预报趋势。
 
-**气象站风暴累计**：NWAC 站点页面只给 24 小时，所以每小时把数据存进 `site/data/station-hist.json`（随网页部署，保留 14 天），从中算出本轮风暴以来的新雪、雪水当量和雪水比，以及最近一次雨壳/融冻壳之上的新雪。刚开始记录时数据不够长，数字前标 ≥。
+**气象站风暴累计**：NWAC 站点页面只给 24 小时，所以每次运行（6 小时一次，窗口有重叠）把数据存进 `site/data/station-hist.json`（随网页部署，保留 14 天），从中算出本轮风暴以来的新雪、雪水当量和雪水比，以及最近一次雨壳/融冻壳之上的新雪。刚开始记录时数据不够长，数字前标 ≥。
 
 **SNOTEL**：地图“实况”里加了 NRCS SNOTEL 站（方块标签），只取正在上报的站（36 小时没数据就不显示），离 NWAC 站 6 km 以内的不显示，评分仍然只用 NWAC 站。数据来自 USDA AWDB 接口，不需要 key。
 
@@ -140,4 +140,4 @@ crontab -e
 
 
 ### 测试构建不重新拉天气
-每小时定时运行和手动运行（Run workflow）会重新拉所有数据，并把 API 响应和直播截图存进 GitHub Actions 缓存。push 触发的构建只用来测网页和管线：用 12 小时内缓存的响应重新解析、打分，跳过 NWAC 观测和摄像头抓取。想在 push 时强制刷新，在 commit message 里写 `[refresh]`。手动运行时把 refresh 勾掉，也只用缓存。
+每 6 小时的定时运行和手动运行（Run workflow）会重新拉所有数据，并把 API 响应和直播截图存进 GitHub Actions 缓存。push 触发的构建只用来测网页和管线：用 18 小时内缓存的响应重新解析、打分，跳过 NWAC 观测和摄像头抓取。想在 push 时强制刷新，在 commit message 里写 `[refresh]`。手动运行时把 refresh 勾掉，也只用缓存。

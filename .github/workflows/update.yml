@@ -2,7 +2,7 @@ name: Update data and deploy
 
 on:
   schedule:
-    - cron: '17 * * * *'   # hourly (UTC); GitHub may delay scheduled runs
+    - cron: '17 1,7,13,19 * * *'   # every 6 hours (UTC; 5:17/11:17 am and pm Pacific in winter); GitHub may delay scheduled runs
   workflow_dispatch:
     inputs:
       refresh:
@@ -25,8 +25,8 @@ jobs:
   build:
     runs-on: ubuntu-latest
     env:
-      # Hourly and manual runs fetch fresh data. Push builds test the site and pipeline on cached responses
-      # (up to 12 h old) and skip the scrapers; put [refresh] in the commit message to fetch anyway.
+      # Scheduled (every 6 h) and manual runs fetch fresh data. Push builds test the site and pipeline on cached responses
+      # (up to 18 h old) and skip the scrapers; put [refresh] in the commit message to fetch anyway.
       REFRESH: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh) || contains(github.event.head_commit.message, '[refresh]') }}
     steps:
       - uses: actions/checkout@v4
@@ -70,7 +70,7 @@ jobs:
           OBS_FILE: ${{ env.REFRESH == 'true' && format('{0}/obs.json', runner.temp) || '' }}
           CAMS_FILE: ${{ env.REFRESH == 'true' && format('{0}/cams.json', runner.temp) || '' }}
           HTTP_CACHE_DIR: .http-cache
-          HTTP_CACHE_MAX_AGE_H: ${{ env.REFRESH != 'true' && '12' || '' }}
+          HTTP_CACHE_MAX_AGE_H: ${{ env.REFRESH != 'true' && '18' || '' }}
         run: node scripts/build-data.mjs
       - name: Save API responses and webcam stills for test builds
         if: env.REFRESH == 'true'

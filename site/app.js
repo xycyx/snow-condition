@@ -90,13 +90,13 @@ function renderHeader() {
     return `<button role="tab" data-day="${i}" aria-selected="${i === day}" class="${rated ? '' : 'norate'}" title="${rated ? T('有 NWAC 雪崩预报', 'NWAC avalanche forecast available') : T('只有天气和雪况，没有雪崩预报', 'Weather and snow only, no avalanche forecast')}"><span>${i === 0 && d === today ? T('今天', 'Today') : WEEK[wdOf(d)]}</span><small>${m}/${dd}</small></button>`;
   }).join('');
   for (const b of document.querySelectorAll('#sort button')) b.setAttribute('aria-pressed', String(b.dataset.sort === sort));
-  const stale = Date.now() - Date.parse(data.generated) > 3 * 3600e3;
+  const stale = Date.now() - Date.parse(data.generated) > 9 * 3600e3; // runs every 6 h
   const off = $('#offline');
   if (!navigator.onLine || stale) {
     off.hidden = false;
     off.textContent = !navigator.onLine
       ? T(`离线模式：显示的是 ${fmtTime(data.generated)} 缓存的数据。`, `Offline: showing data cached at ${fmtTime(data.generated)}.`)
-      : T(`数据已经 ${age} 没有更新，可能是自动更新暂停了。`, `Data is ${age} old; the hourly update may be paused.`);
+      : T(`数据已经 ${age} 没有更新，可能是自动更新暂停了。`, `Data is ${age} old; the 6-hourly update may be paused.`);
   } else off.hidden = true;
 }
 
@@ -663,7 +663,7 @@ function camSection(z) {
   const t = Math.floor(Date.now() / 300000); // a fresh image every 5 minutes
   const src = c => c.noBust ? c.img : `${c.img}${c.img.includes('?') ? '&' : '?'}t=${t}`;
   const fail = `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'camfail',textContent:'${T('图片加载失败，点开原页面', 'Image failed to load; open the source')}'}))"`;
-  const tag = c => c.km != null ? ` · ${esc(c.km)} km` : c.shot ? ` · ${T('直播截图（每小时）', 'live-stream still (hourly)')}` : c.src === 'extra' ? ` · ${T('直链', 'direct')}` : c.src === 'page' ? ` · ${T('官方页面', 'official page')}` : '';
+  const tag = c => c.km != null ? ` · ${esc(c.km)} km` : c.shot ? ` · ${T('直播截图（每 6 小时）', 'live-stream still (every 6 h)')}` : c.src === 'extra' ? ` · ${T('直链', 'direct')}` : c.src === 'page' ? ` · ${T('官方页面', 'official page')}` : '';
   // Live players: a ▶ button loads the player in place when the provider allows embedding; else a link to the page.
   const liveBtn = c => !c.live ? '' : c.embed
     ? `<button class="camlive" data-live="${esc(c.live)}" title="${T('在这里播放直播', 'Play the live stream here')}">▶ ${T('直播', 'Live')}</button>`
@@ -676,7 +676,7 @@ function camSection(z) {
     ${figs ? `<div class="cams">${figs}</div>` : ''}
     ${!wsdot ? `<p class="fine">${T('附近没有 WSDOT 公路摄像头（或没有设置 WSDOT access code）。', 'No WSDOT highway cameras nearby (or no WSDOT access code).')}</p>` : ''}
     ${(z.camPages || []).length ? `<p class="fine">${T('官方摄像头页面：', 'Official webcam pages: ')}${z.camPages.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' · ')}</p>` : ''}
-    <p class="fine">${T('雪场 / NPS 摄像头每小时自动从官方摄像头页面找（config/zones.json 的 camPages）；只有直播视频的，每小时截一张图，能嵌入的点 ▶ 直接看直播。其余是 WSDOT 公路摄像头。', 'Ski-area / NPS cameras are found hourly on their official webcam pages (camPages in config/zones.json); live-video-only cameras get an hourly still, and ▶ plays the stream here where the provider allows it. The rest are WSDOT highway cameras.')}</p>
+    <p class="fine">${T('雪场 / NPS 摄像头每 6 小时自动从官方摄像头页面找（config/zones.json 的 camPages）；只有直播视频的，每次截一张图，能嵌入的点 ▶ 直接看直播。其余是 WSDOT 公路摄像头。', 'Ski-area / NPS cameras are found every 6 hours on their official webcam pages (camPages in config/zones.json); live-video-only cameras get a fresh still each time, and ▶ plays the stream here where the provider allows it. The rest are WSDOT highway cameras.')}</p>
     <div class="links" style="margin-top:10px">${z.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(tx(l, 'label'))}</a>`).join('')}</div></section>`;
 }
 
