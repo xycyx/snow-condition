@@ -4,7 +4,7 @@
 
 - NWAC 雪崩预报（avalanche.org API）：三个海拔带的危险等级、雪崩问题、bottom line
 - NWAC 山地天气预报（预报员人工预报：各站点新雪范围、雪线、山脊风、天气概述）。NWAC 没有公开 API，程序从 nwac.us/weather/forecast 网页里解析表格；NWAC 改版时这部分可能需要更新 `scripts/nwac-weather.mjs`
-- 数值模型对比：ECMWF IFS、ECMWF AIFS、GFS、ICON、HRDPS、HRRR、NBM（来自 Open-Meteo，免费，非商业用途），加上 Windy Point Forecast API 的模型（默认 NAM 3 km，在 `config/zones.json` 的 `windyModels` 里改）
+- 数值模型对比：ECMWF IFS、ECMWF AIFS、GFS、ICON、HRDPS、HRRR、NBM（来自 Open-Meteo，免费，非商业用途），可选加上 Windy Point Forecast API 的模型（在 `config/zones.json` 的 `windyModels` 里填，比如 `["gfs", "hrrrConus"]`；默认关闭，因为测试版 key 的数据是打乱的。2026-12 测试时 Windy 的 `namConus` 一直返回 HTTP 500）
 - NWS 天气（api.weather.gov）：新雪、雪线、阵风、云量、未来 72 小时降雪、预报员讨论
 - WSDOT 山口路况和公路摄像头（需要免费的 access code）
 - 气象站：NWAC 等站点的气温、风、雪深变化（通过 Synoptic Data，需要免费 token）

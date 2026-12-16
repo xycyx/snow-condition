@@ -242,9 +242,5 @@
       ]
     }
   ],
-  "windyModels": [
-    "namConus",
-    "gfs",
-    "hrrrConus"
-  ]
+  "windyModels": []
 }
