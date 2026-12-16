@@ -2,15 +2,18 @@
 // Ski-area and park webcams. Most of these pages build their camera images with scripts, so the image
 // addresses aren't fixed: this opens each official webcam page (config/zones.json → camPages) in a
 // headless browser, as a visitor would, and keeps the large camera images the page shows. Direct image
-// addresses in extraCams are checked separately by build-data.mjs.
+// addresses in extraCams are checked here too. Live-video players get an hourly screenshot (site/cams/) and,
+// where the player allows other sites to embed it, a live button on the dashboard.
 // Usage: node scripts/webcams.mjs out.json
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || 'cams.json';
+// Screenshots of live players go into the site itself (deployed each run, not committed).
+const shotDir = process.env.CAM_SHOT_DIR || join(root, 'site/cams');
 const require = createRequire(import.meta.url);
 
 // What a camera image looks like: big, and named or captioned like one; not a logo, banner or placeholder.
@@ -44,11 +47,57 @@ export function pickCamImages(imgs, pageUrl, limit = 8) {
     .map(i => ({ img: i.src, title: camTitle(i, pageUrl), link: pageUrl }));
 }
 
+// Live-camera players embedded on the official pages (video, no still image to link to).
+const LIVE = /camstreamer\.com\/embed|player\.brownrice\.com\/embed|verkada\.com\/.*embed|youtube(-nocookie)?\.com\/embed|ipcamlive\.com|rtsp\.me\/embed|angelcam\.com|earthcam\.com\/.*embed|livestream|\/embed\/.*cam/i;
+const ADS = /demdex|adsrvr|doubleclick|flashtalking|googletag|facebook|shim\.html|sitecontext|recaptcha|accessoticketing/i;
+export const isLivePlayer = src => LIVE.test(src || '') && !ADS.test(src || '');
+
+/** Can another site (github.io) put this player in an iframe? Reads X-Frame-Options / CSP frame-ancestors. */
+export function embeddable(headers) {
+  const xfo = (headers['x-frame-options'] || '').toLowerCase();
+  if (/deny|sameorigin/.test(xfo)) return false;
+  const fa = /frame-ancestors([^;]*)/i.exec(headers['content-security-policy'] || '');
+  if (!fa) return true;
+  const v = fa[1].trim();
+  return v === '*' || /(^|\s)(\*|https:|https:\/\/\*\.github\.io|https:\/\/xycyx\.github\.io)(\s|$)/.test(v);
+}
+
+/** Screenshot a live player; returns {file, std} or null. Shrinks to ≤ 960 px wide JPEG via a canvas. */
+async function shootPlayer(browser, page, sel, file) {
+  const el = page.locator('iframe').nth(sel);
+  await el.scrollIntoViewIfNeeded().catch(() => {});
+  // Let the stream start: wait for a playing <video> inside the player (up to 15 s), then a moment more.
+  const frame = await (await el.elementHandle())?.contentFrame();
+  if (frame) {
+    await frame.evaluate(() => { const v = document.querySelector('video'); if (v) { v.muted = true; v.play?.().catch(() => {}); } }).catch(() => {});
+    await frame.waitForFunction(() => { const v = document.querySelector('video'); return !v || v.readyState >= 2; }, null, { timeout: 15000 }).catch(() => {});
+  }
+  await page.waitForTimeout(2500);
+  const png = await el.screenshot({ type: 'png', timeout: 15000 }).catch(() => null);
+  if (!png) return null;
+  const conv = await browser.newPage();
+  try {
+    const r = await conv.evaluate(async b64 => {
+      const im = new Image(); im.src = 'data:image/png;base64,' + b64; await im.decode();
+      const k = Math.min(1, 960 / im.width), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+      const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
+      const d = g.getImageData(0, 0, c.width, c.height).data; let m = 0, m2 = 0, n = 0;
+      for (let i = 0; i < d.length; i += 16) { const y = (d[i] + d[i + 1] + d[i + 2]) / 3; m += y; m2 += y * y; n++; }
+      m /= n; return { jpg: c.toDataURL('image/jpeg', 0.75).split(',')[1], std: Math.sqrt(Math.max(0, m2 / n - m * m)), w: c.width, h: c.height };
+    }, png.toString('base64'));
+    // Near-uniform frame = black player, spinner or error screen: not worth showing.
+    if (r.std < 12) return { file: null, std: r.std };
+    await writeFile(file, Buffer.from(r.jpg, 'base64'));
+    return { file, std: r.std, w: r.w, h: r.h };
+  } finally { await conv.close(); }
+}
+
 async function scan(page, url) {
   await page.goto(url, { waitUntil: 'networkidle', timeout: 45000 }).catch(() => page.waitForTimeout(5000));
   // Lazy-loaded images: scroll through the page once.
   for (let y = 0; y < 6; y++) { await page.mouse.wheel(0, 1500); await page.waitForTimeout(700); }
-  const imgs = [], iframes = [], links = [];
+  const imgs = [], iframes = [], links = [], live = [];
   for (const f of page.frames()) {
     const r = await f.evaluate(() => ({
       imgs: [
@@ -58,11 +107,20 @@ async function scan(page, url) {
         ...[...document.querySelectorAll('video[poster]')].map(v => ({ src: new URL(v.poster, location.href).href, w: v.clientWidth, h: v.clientHeight, alt: v.title || v.getAttribute('aria-label') || '', title: 'live' })),
       ],
       iframes: [...document.querySelectorAll('iframe')].map(f => f.src).filter(Boolean),
+      live: [...document.querySelectorAll('iframe')].map((f, k) => {
+        const r = f.getBoundingClientRect();
+        const box = f.closest('figure,li,article,section,div');
+        let title = f.title || '';
+        for (let el = f, up = 0; el && up < 5 && !title; el = el.parentElement, up++)
+          title = el.querySelector?.('h2,h3,h4,h5,figcaption,.title,[class*=title],[class*=name]')?.textContent?.trim() || '';
+        return { src: f.src, k, w: Math.round(r.width), h: Math.round(r.height), title: title.replace(/\s+/g, ' ').slice(0, 60) };
+      }),
       links: [...document.querySelectorAll('a[href]')].map(a => ({ href: a.href, text: a.textContent.trim().slice(0, 60) })),
-    })).catch(() => ({ imgs: [], iframes: [], links: [] }));
+    })).catch(() => ({ imgs: [], iframes: [], links: [], live: [] }));
     imgs.push(...r.imgs); iframes.push(...r.iframes); links.push(...r.links);
+    if (f === page.mainFrame()) live.push(...(r.live || []));
   }
-  return { imgs, iframes, links };
+  return { imgs, iframes, links, live };
 }
 
 function logPage(id, url, cams, imgs, iframes) {
@@ -76,13 +134,15 @@ function logPage(id, url, cams, imgs, iframes) {
 async function main() {
   const cfg = JSON.parse(await readFile(join(root, 'config/zones.json'), 'utf8'));
   const { chromium } = require('playwright');
-  const browser = await chromium.launch();
+  // Google Chrome (preinstalled on GitHub's Ubuntu runners) plays H.264 live streams; Playwright's Chromium can't.
+  const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
+  await mkdir(shotDir, { recursive: true });
   const result = {}, checked = {};
   for (const z of cfg.zones) {
     for (const url of z.camPages || []) {
       const page = await browser.newPage({ viewport: { width: 1400, height: 1800 } });
       try {
-        const { imgs, iframes, links } = await scan(page, url);
+        const { imgs, iframes, links, live } = await scan(page, url);
         let cams = pickCamImages(imgs, url);
         logPage(z.id, url, cams, imgs, iframes);
         // Nothing on the page itself: follow a few of its own links that look like camera pages.
@@ -97,6 +157,21 @@ async function main() {
             logPage(z.id, n, c, r.imgs, r.iframes);
             cams.push(...c);
           }
+        }
+        // Live players: attach to a still of the same camera if there is one, else screenshot the player.
+        const players = live.filter(l => isLivePlayer(l.src) && l.w >= 240 && l.h >= 135);
+        for (const [n, l] of players.entries()) {
+          if (cams.length >= 8) break;
+          let embed = false;
+          try { embed = embeddable((await page.request.get(l.src, { timeout: 15000 })).headers()); } catch {}
+          const slug = (new URL(l.src).pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
+          const still = slug.length > 4 && cams.find(c => c.img.toLowerCase().includes(slug));
+          if (still) { Object.assign(still, { live: l.src, embed }); console.log(`   live ${slug} → still, embed ${embed}`); continue; }
+          const file = join(shotDir, `${z.id}-${n + 1}.jpg`);
+          const shot = await shootPlayer(browser, page, l.k, file).catch(e => (console.log(`   shot failed: ${e.message}`), null));
+          console.log(`   live ${l.src.slice(0, 90)} "${l.title}" → shot ${shot?.file ? 'ok' : 'blank/none'} (std ${shot?.std?.toFixed(1) ?? '-'}), embed ${embed}`);
+          if (shot?.file || embed) cams.push({ img: shot?.file ? `cams/${z.id}-${n + 1}.jpg` : null, shot: !!shot?.file,
+            title: l.title || `${new URL(url).hostname.replace(/^www\./, '')} ${n + 1}`, link: url, live: l.src, embed });
         }
         (result[z.id] ||= []).push(...cams);
       } catch (e) {

@@ -37,7 +37,7 @@ jobs:
           node scripts/nwac-obs.mjs "$RUNNER_TEMP/obs.json"
       - name: Ski-area and NPS webcams (headless browser on their official webcam pages)
         continue-on-error: true
-        timeout-minutes: 8
+        timeout-minutes: 14
         run: |
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium

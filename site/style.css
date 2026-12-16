@@ -106,6 +106,9 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .cams{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
 .cams figure{margin:0}
 .cams img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;background:var(--line);display:block}
+.cams .camimg{position:relative}
+.cams iframe{width:100%;aspect-ratio:4/3;border:0;border-radius:8px;background:#000;display:block}
+.camlive{position:absolute;right:6px;bottom:6px;font:600 12px/1 system-ui,sans-serif;padding:5px 8px;border-radius:6px;border:0;background:rgba(200,30,30,.88);color:#fff;cursor:pointer;text-decoration:none}
 .cams figcaption{font-size:13px;color:var(--mute);margin-top:3px}
 .links{display:flex;flex-wrap:wrap;gap:8px}
 .links a{border:1px solid var(--line);border-radius:999px;padding:8px 14px;text-decoration:none;font-size:14px;min-height:40px;display:inline-flex;align-items:center}

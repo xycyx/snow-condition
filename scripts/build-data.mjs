@@ -286,7 +286,7 @@ if (process.env.CAMS_FILE) {
   });
 }
 if (!foundCams && previous?.zones) {
-  const zones = Object.fromEntries(previous.zones.map(z => [z.id, (z.cams || []).filter(c => c.src === 'page')]));
+  const zones = Object.fromEntries(previous.zones.map(z => [z.id, (z.cams || []).filter(c => c.src === 'page' && !c.shot)]));
   if (Object.values(zones).flat().length) foundCams = { zones, reused: true };
 }
 const extraByZone = {};
@@ -302,15 +302,23 @@ for (const z of cfg.zones) {
   }
   const seen = new Set(list.map(c => c.img.split('?')[0]));
   for (const c of foundCams?.zones?.[z.id] || []) {
-    const k = (c.img || '').split('?')[0];
-    if (!/^https:\/\//.test(c.img || '') || seen.has(k)) continue;
+    const live = /^https:\/\//.test(c.live || '') ? { live: c.live, embed: !!c.embed } : {};
+    // Screenshot of a live player (site/cams/, made this run) or a live player with nothing to show but the button.
+    if (c.shot || !c.img) {
+      if (!c.shot && !live.live) continue;
+      list.push({ title: c.title, titleEn: c.titleEn || c.title, img: c.shot && /^cams\/[\w-]+\.jpg$/.test(c.img) ? c.img : null,
+        shot: !!c.shot, link: c.link || null, noBust: false, src: 'page', km: null, ...live });
+      continue;
+    }
+    const k = c.img.split('?')[0];
+    if (!/^https:\/\//.test(c.img) || seen.has(k)) continue;
     seen.add(k);
     // The page's own cache-buster (?1797… or ?v=1797…) is frozen at scrape time: drop it and let the site refresh it.
     const plain = /\?(v=)?\d+$/.test(c.img);
     list.push({ title: c.title, titleEn: c.titleEn || c.title, img: plain ? c.img.replace(/\?(v=)?\d+$/, '') : c.img,
-      link: c.link || null, noBust: !plain && /\?/.test(c.img), src: 'page', km: null });
+      link: c.link || null, noBust: !plain && /\?/.test(c.img), src: 'page', km: null, ...live });
   }
-  extraByZone[z.id] = list.slice(0, 8);
+  extraByZone[z.id] = list.slice(0, 10);
 }
 
 // ---- assemble ----

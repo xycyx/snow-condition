@@ -649,17 +649,33 @@ function roadSection(z, d) {
     <p class="fine">${T(`车程是从 ${esc(data.origin.name)} 出发、正常路况下的估计。`, `Drive time from ${esc(data.origin.name)} in normal conditions.`)} <a href="https://wsdot.com/travel/real-time/mountainpasses" target="_blank" rel="noopener">${T('WSDOT 山口路况', 'WSDOT mountain passes')}</a></p></section>`;
 }
 
+// ▶ on a camera: swap the still for the provider's live player (loaded only on click: video is heavy).
+document.addEventListener('click', e => {
+  const b = e.target.closest('button.camlive');
+  if (!b || !/^https:\/\//.test(b.dataset.live || '')) return;
+  const box = b.closest('.camimg');
+  box.innerHTML = `<iframe src="${esc(b.dataset.live)}" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="no-referrer-when-downgrade" loading="lazy"></iframe>`;
+});
+
 function camSection(z) {
   const cams = z.cams || [];
   const t = Math.floor(Date.now() / 300000); // a fresh image every 5 minutes
   const src = c => c.noBust ? c.img : `${c.img}${c.img.includes('?') ? '&' : '?'}t=${t}`;
-  const figs = cams.map(c => `<figure><a href="${esc(c.link || c.img)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(src(c))}" alt="${esc(tx(c, 'title'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'camfail',textContent:'${T('图片加载失败，点开原页面', 'Image failed to load; open the source')}'}))"></a><figcaption>${esc(tx(c, 'title'))}${c.km != null ? ` · ${esc(c.km)} km` : c.src === 'extra' ? ` · ${T('直链', 'direct')}` : c.src === 'page' ? ` · ${T('官方页面', 'official page')}` : ''}</figcaption></figure>`).join('');
+  const fail = `onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'camfail',textContent:'${T('图片加载失败，点开原页面', 'Image failed to load; open the source')}'}))"`;
+  const tag = c => c.km != null ? ` · ${esc(c.km)} km` : c.shot ? ` · ${T('直播截图（每小时）', 'live-stream still (hourly)')}` : c.src === 'extra' ? ` · ${T('直链', 'direct')}` : c.src === 'page' ? ` · ${T('官方页面', 'official page')}` : '';
+  // Live players: a ▶ button loads the player in place when the provider allows embedding; else a link to the page.
+  const liveBtn = c => !c.live ? '' : c.embed
+    ? `<button class="camlive" data-live="${esc(c.live)}" title="${T('在这里播放直播', 'Play the live stream here')}">▶ ${T('直播', 'Live')}</button>`
+    : `<a class="camlive" href="${esc(c.link || c.live)}" target="_blank" rel="noopener">▶ ${T('直播（官方页面）', 'Live (official page)')}</a>`;
+  const figs = cams.map(c => `<figure><div class="camimg">${c.img
+      ? `<a href="${esc(c.link || c.img)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(src(c))}" alt="${esc(tx(c, 'title'))}" ${fail}></a>`
+      : `<span class="camfail">${T('直播，没有截图', 'Live only, no still')}</span>`}${liveBtn(c)}</div><figcaption>${esc(tx(c, 'title'))}${tag(c)}</figcaption></figure>`).join('');
   const wsdot = cams.some(c => !c.src);
   return `<section class="wide"><h3>${T('摄像头和链接', 'Cameras and links')}</h3>
     ${figs ? `<div class="cams">${figs}</div>` : ''}
     ${!wsdot ? `<p class="fine">${T('附近没有 WSDOT 公路摄像头（或没有设置 WSDOT access code）。', 'No WSDOT highway cameras nearby (or no WSDOT access code).')}</p>` : ''}
-    ${(z.camPages || []).length ? `<p class="fine">${T('官方摄像头页面（有些是实时视频，不能截图）：', 'Official webcam pages (some are live video, no still image): ')}${z.camPages.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' · ')}</p>` : ''}
-    <p class="fine">${T('雪场 / NPS 摄像头每小时自动从官方摄像头页面找（config/zones.json 的 camPages），加上 extraCams 里检查过能打开的直链；其余是 WSDOT 公路摄像头。', 'Ski-area / NPS cameras are found hourly on their official webcam pages (camPages in config/zones.json), plus direct links in extraCams that answered with an image; the rest are WSDOT highway cameras.')}</p>
+    ${(z.camPages || []).length ? `<p class="fine">${T('官方摄像头页面：', 'Official webcam pages: ')}${z.camPages.map(u => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(new URL(u).hostname.replace(/^www\./, ''))}</a>`).join(' · ')}</p>` : ''}
+    <p class="fine">${T('雪场 / NPS 摄像头每小时自动从官方摄像头页面找（config/zones.json 的 camPages）；只有直播视频的，每小时截一张图，能嵌入的点 ▶ 直接看直播。其余是 WSDOT 公路摄像头。', 'Ski-area / NPS cameras are found hourly on their official webcam pages (camPages in config/zones.json); live-video-only cameras get an hourly still, and ▶ plays the stream here where the provider allows it. The rest are WSDOT highway cameras.')}</p>
     <div class="links" style="margin-top:10px">${z.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(tx(l, 'label'))}</a>`).join('')}</div></section>`;
 }
 

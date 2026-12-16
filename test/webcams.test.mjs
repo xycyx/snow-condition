@@ -33,3 +33,14 @@ test('pickCamImages drops placeholders and scenic marketing photos', () => {
   ], 'https://x.com/');
   assert.equal(got.length, 0);
 });
+
+test('live players and embedding headers', async () => {
+  const { isLivePlayer, embeddable } = await import('../scripts/webcams.mjs');
+  assert.ok(isLivePlayer('https://camstreamer.com/embed/abc?x=1'));
+  assert.ok(isLivePlayer('https://player.brownrice.com/embed/stevenspasssnowstake'));
+  assert.ok(!isLivePlayer('https://vailresorts.demdex.net/dest5.html'));
+  assert.equal(embeddable({}), true);
+  assert.equal(embeddable({ 'x-frame-options': 'SAMEORIGIN' }), false);
+  assert.equal(embeddable({ 'content-security-policy': "default-src 'self'; frame-ancestors 'self'" }), false);
+  assert.equal(embeddable({ 'content-security-policy': 'frame-ancestors *' }), true);
+});
