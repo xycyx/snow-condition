@@ -15,7 +15,6 @@ const VARS = ['wind_speed_10m', 'wind_gusts_10m', 'wind_speed_850hPa', 'wind_dir
 const FT850 = 4800, FT700 = 9900;
 const ASP = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
 const ASP_ZH = { N: '北', NE: '东北', E: '东', SE: '东南', S: '南', SW: '西南', W: '西', NW: '西北' };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const interp = (x, pts) => {
   if (x <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) { const [a, fa] = pts[i - 1], [b, fb] = pts[i]; return fa + (fb - fa) * (x - a) / (b - a); }
@@ -92,14 +91,15 @@ export function flowType(deg, mph, zoneId = '') {
   return { k: 'north', zh: '西北风/北风：锋后冷空气，常有阵雪和普吉特湾汇聚带（PSCZ），雪轻', en: 'Northwesterly / northerly: post-frontal cold air, showers and the Puget Sound Convergence Zone, light snow' };
 }
 
-// Penalty tiers (points off the snow index) by sustained wind (mph) in each band. Wind at the skiing
-// elevation matters most; ridge wind matters less (you can stay off the ridge) and base wind least.
-export const WIND_TIERS = {
-  base: [[10, 0], [20, 3], [30, 8], [40, 12]],
-  ski: [[10, 0], [15, 3], [20, 8], [30, 16], [40, 25], [50, 32]],
-  top: [[15, 0], [25, 3], [35, 8], [45, 13], [60, 18]],
+// Wind penalty on the snow index: fixed steps on the touring-hours sustained wind, one table for the
+// skiing elevation (what you ski in) and a gentler one for the ridges (wind crust, scoured and loaded
+// slopes; you can stay off them). The penalty is the LARGER of the two, not their sum; storm days halve it
+// (deep new snow in the trees still skis). Base-area wind is shown but not scored.
+export const WIND_STEPS = {
+  ski: [[10, 0], [15, 3], [20, 6], [30, 12], [40, 20], [Infinity, 30]], // [below mph, points]
+  top: [[20, 0], [30, 3], [40, 6], [50, 10], [Infinity, 15]],
 };
-export const WIND_CAP = 40;
+export const stepOf = (mph, steps) => mph == null ? null : steps.find(([lim]) => mph < lim)[1];
 
 /** Wind for one day's touring hours (plus the night before for the flow that brought the snow). */
 export function windDay(rows, win, B, { nwacHi = null, nwacDir = null, zoneId = '' } = {}) {
@@ -132,23 +132,15 @@ export function windDay(rows, win, B, { nwacHi = null, nwacDir = null, zoneId = 
   };
 }
 
-/**
- * Points off the snow index: tiered by band, scored on the band's typical touring-hours wind (the mean
- * plus a third of the way to the peak). Storm days count 60 % (deep snow in the trees still skis).
- */
+/** → { total, ski: {mph, pts}, top: {mph, pts}, from: 'ski'|'top'|null, raw, storm } */
 export function windPenalty(w, { storm = false } = {}) {
   if (!w?.bands) return null;
-  const by = {};
-  let total = 0;
-  for (const k of ['base', 'ski', 'top']) {
-    const b = w.bands[k];
-    if (!b || b.mph == null) { by[k] = null; continue; }
-    const eff = b.mph + (b.max != null ? (b.max - b.mph) / 3 : 0);
-    by[k] = Math.round(interp(eff, WIND_TIERS[k]) * 10) / 10;
-    total += by[k];
-  }
-  total = clamp(total, 0, WIND_CAP) * (storm ? 0.6 : 1);
-  return { total: Math.round(total), by, storm };
+  const ski = { mph: w.bands.ski?.mph ?? null }, top = { mph: w.bands.top?.mph ?? null };
+  ski.pts = stepOf(ski.mph, WIND_STEPS.ski); top.pts = stepOf(top.mph, WIND_STEPS.top);
+  if (ski.pts == null && top.pts == null) return null;
+  const raw = Math.max(ski.pts ?? 0, top.pts ?? 0);
+  const from = raw === 0 ? null : (ski.pts ?? 0) >= (top.pts ?? 0) ? 'ski' : 'top';
+  return { total: storm ? Math.round(raw / 2) : raw, raw, ski, top, from, storm };
 }
 
 export { ASP_ZH };

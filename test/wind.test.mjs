@@ -40,13 +40,16 @@ test('wind: easterly flow, shear against westerlies aloft, NWAC ridge forecast w
   assert.deepEqual(leeAspects(0), ['SE', 'S', 'SW']);
 });
 
-test('wind penalty: tiered by band, capped, eased on storm days', () => {
-  const calm = windPenalty({ bands: { base: { mph: 5, max: 8 }, ski: { mph: 8, max: 10 }, top: { mph: 12, max: 15 } } });
-  assert.equal(calm.total, 0);
-  const gale = windPenalty({ bands: { base: { mph: 35, max: 45 }, ski: { mph: 45, max: 60 }, top: { mph: 60, max: 80 } } });
-  assert.equal(gale.total, 40);
-  assert.ok(gale.by.ski > gale.by.top && gale.by.top > gale.by.base);
-  assert.equal(windPenalty(gale.by && { bands: { base: { mph: 35, max: 45 }, ski: { mph: 45, max: 60 }, top: { mph: 60, max: 80 } } }, { storm: true }).total, 24);
+test('wind penalty: fixed steps, the larger of skiing elevation and ridge, halved on storm days', () => {
+  const B = (ski, top) => ({ bands: { base: { mph: 5 }, ski: { mph: ski }, top: { mph: top } } });
+  assert.equal(windPenalty(B(8, 15)).total, 0);
+  assert.equal(windPenalty(B(8, 15)).from, null);
+  const p = windPenalty(B(22, 35));            // ski 20–30 → 12, ridge 30–40 → 6
+  assert.deepEqual([p.ski.pts, p.top.pts, p.total, p.from], [12, 6, 12, 'ski']);
+  const r = windPenalty(B(12, 55));            // ski 10–15 → 3, ridge 50+ → 15
+  assert.deepEqual([r.total, r.from], [15, 'top']);
+  assert.equal(windPenalty(B(45, 60)).total, 30);
+  assert.equal(windPenalty(B(45, 60), { storm: true }).total, 15);
 });
 
 test('wind penalty comes off the snow index', () => {

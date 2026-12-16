@@ -524,10 +524,12 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
       const sk = w.bands.ski, tp = w.bands.top;
       const desc = `滑雪海拔风约 ${sk?.mph ?? '—'}${sk?.max != null ? `（最大 ${sk.max}）` : ''} mph，山脊约 ${tp?.mph ?? '—'}${tp?.max != null ? `（最大 ${tp.max}）` : ''} mph`;
       const descEn = `Wind about ${sk?.mph ?? '—'}${sk?.max != null ? ` (peak ${sk.max})` : ''} mph at skiing elevation, ${tp?.mph ?? '—'}${tp?.max != null ? ` (peak ${tp.max})` : ''} mph on the ridges`;
-      const st = storm && wind.total ? '；下雪天按 60% 计' : '', stEn = storm && wind.total ? '; counted at 60% on a storm day' : '';
-      if (wind.total >= 15) sayN(`${desc}：风大，扣 ${wind.total} 分，迎风面吹硬、背风面堆积${st}`, false, `${descEn}: windy, −${wind.total}; wind-packed windward, loaded lee${stEn}`);
-      else if (wind.total >= 5) sayN(`${desc}：有风，扣 ${wind.total} 分${st}`, false, `${descEn}: breezy, −${wind.total}${stEn}`);
-      else sayN(`${desc}：风不大${wind.total ? `，扣 ${wind.total} 分` : ''}`, true, `${descEn}: light${wind.total ? `, −${wind.total}` : ''}`);
+      const why = wind.from === 'top' ? '山脊风' : '滑雪海拔风', whyEn = wind.from === 'top' ? 'ridge wind' : 'skiing-elevation wind';
+      const st = storm && wind.raw ? `（按${why}扣 ${wind.raw}，下雪天减半）` : wind.raw ? `（按${why}）` : '';
+      const stEn = storm && wind.raw ? ` (${whyEn} −${wind.raw}, halved on a storm day)` : wind.raw ? ` (${whyEn})` : '';
+      if (wind.total >= 12) sayN(`${desc}：风大，扣 ${wind.total} 分${st}，迎风面吹硬、背风面堆积`, false, `${descEn}: windy, −${wind.total}${stEn}; wind-packed windward, loaded lee`);
+      else if (wind.total >= 3) sayN(`${desc}：有风，扣 ${wind.total} 分${st}`, false, `${descEn}: breezy, −${wind.total}${stEn}`);
+      else sayN(`${desc}：风不大${wind.total ? `，扣 ${wind.total} 分${st}` : ''}`, true, `${descEn}: light${wind.total ? `, −${wind.total}${stEn}` : ''}`);
     }
   }
 

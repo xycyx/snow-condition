@@ -400,24 +400,41 @@ function pit(z) {
 const compass = d => d == null ? null : ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'][Math.round(((d % 360) + 360) % 360 / 45) % 8];
 const DIRZ = { N: '北', NE: '东北', E: '东', SE: '东南', S: '南', SW: '西南', W: '西', NW: '西北' };
 const dirTxt = d => (d ? (EN ? d : DIRZ[d] || d) : '—');
+// Wind penalty steps, same as scripts/wind.mjs WIND_STEPS (below mph → points).
+const WSTEPS = { ski: [[10, 0], [15, 3], [20, 6], [30, 12], [40, 20], [1e9, 30]], top: [[20, 0], [30, 3], [40, 6], [50, 10], [1e9, 15]] };
+const stepTxt = k => WSTEPS[k].map(([lim, p], i) => `${i ? WSTEPS[k][i - 1][0] : '<'}${i ? (lim < 1e9 ? '–' + lim : '+') : lim}: ${p ? '−' + p : 0}`).join(' · ');
+
 function windBlock(d) {
   const w = d.wx?.wind, pen = d.windPen;
   if (!w?.bands) return '';
+  const ptsCell = k => {
+    if (k === 'base') return `<span class="fine">${T('不计分', 'not scored')}</span>`;
+    const p = pen?.[k]?.pts;
+    if (p == null) return '—';
+    const decides = pen.from === k;
+    return `<span class="${p >= 12 ? 'bad' : p ? 'warnc' : ''}" style="${decides ? 'font-weight:700' : 'opacity:.7'}">${p ? '−' + p : '0'}</span>${decides ? ' ◀' : ''}`;
+  };
   const row = (k, lbl) => {
     const b = w.bands[k];
     if (!b) return '';
-    const p = pen?.by?.[k];
-    return `<tr class="${k === 'ski' ? 'sel' : ''}"><td>${lbl} <span class="fine">${b.ft ? ftx(b.ft) + ' ft' : ''}</span></td><td class="n">${b.mph ?? '—'}</td><td class="n">${b.max ?? '—'}</td><td class="n">${b.gust ?? '—'}</td><td class="n">${p ? `<span class="${p >= 8 ? 'bad' : 'warnc'}">−${Math.round(p)}</span>` : '0'}</td></tr>`;
+    return `<tr class="${k === 'ski' ? 'sel' : ''}"><td>${lbl} <span class="fine">${b.ft ? ftx(b.ft) + ' ft' : ''}</span></td><td class="n">${b.mph ?? '—'}</td><td class="n">${b.max ?? '—'}</td><td class="n">${b.gust ?? '—'}</td><td class="n">${ptsCell(k)}</td></tr>`;
   };
   const f = w.flow;
   const arrow = deg => deg == null ? '' : `<svg width="22" height="22" viewBox="-11 -11 22 22" class="warr" aria-hidden="true"><g transform="rotate(${deg + 180})"><path d="M0,-8 L4,4 L0,1 L-4,4Z" fill="currentColor"/></g></svg>`;
-  return `<p class="fine" style="margin:12px 0 4px">${T('风（出行时段 7–16 点；持续风 mph，括号为最大）', 'Wind (touring hours 7–16; sustained mph and peak)')}</p>
+  // One line that adds up: which band set the penalty, and the storm-day halving.
+  const why = !pen ? '' : !pen.raw
+    ? T('风不扣分：滑雪海拔和山脊的持续风都在不扣分的范围。', 'No wind penalty: sustained wind at the skiing elevation and on the ridges is below the first step.')
+    : T(`风扣 <b>${pen.total}</b> 分 = 滑雪海拔 −${pen.ski.pts ?? 0} 和山脊 −${pen.top.pts ?? 0} 里较大的那个（不相加）${pen.storm ? `，下雪天减半：${pen.raw} → ${pen.total}` : ''}。`,
+        `Wind penalty <b>−${pen.total}</b> = the larger of skiing elevation −${pen.ski.pts ?? 0} and ridge −${pen.top.pts ?? 0} (not added)${pen.storm ? `, halved on a storm day: ${pen.raw} → ${pen.total}` : ''}.`);
+  return `<p class="fine" style="margin:12px 0 4px">${T('风（出行时段 7–16 点，mph）', 'Wind (touring hours 7 am–4 pm, mph)')}</p>
     ${f ? `<p class="surf">${arrow(f.deg)} <b>${T(`${dirTxt(f.dir)}风`, `${dirTxt(f.dir)} flow`)}</b>${f.mph != null ? ` ${f.mph} mph` : ''} <span class="fine">${T('（约 5,000 ft 的低层气流）', '(low-level flow, ~5,000 ft)')}</span><br>${esc(EN ? f.en : f.zh)}</p>` : ''}
     ${w.shear && w.aloft ? `<p class="fine">${T(`高空（约 10,000 ft）是${dirTxt(w.aloft.dir)}风 ${w.aloft.mph} mph，和低层方向相反：山口风和逆温常见，低处冷、高处暖`, `Aloft (~10,000 ft) the wind is ${dirTxt(w.aloft.dir)} at ${w.aloft.mph} mph, opposite the low-level flow: gap winds and inversions are common, cold low and mild high`)}</p>` : ''}
     ${w.lee?.length ? `<p class="fine">${T(`山脊风来自${dirTxt(w.ridgeDir)}（${w.ridgeDirSrc === 'NWAC' ? 'NWAC 预报' : '模型'}）：背风坡 <b>${w.lee.map(dirTxt).join('、')}</b> 容易堆积风板，迎风坡吹硬或吹秃`, `Ridge wind from the ${dirTxt(w.ridgeDir)} (${w.ridgeDirSrc === 'NWAC' ? 'NWAC forecast' : 'models'}): lee aspects <b>${w.lee.join(', ')}</b> load with wind slab; windward slopes get packed or scoured`)}</p>` : ''}
-    <div class="scroll"><table class="bands"><thead><tr><th></th><th>${T('持续', 'Sustained')}</th><th>${T('最大', 'Peak')}</th><th>${T('阵风', 'Gust')}</th><th>${T('扣分', 'Penalty')}</th></tr></thead>
+    <div class="scroll"><table class="bands"><thead><tr><th></th><th>${T('持续（平均）', 'Sustained (mean)')}</th><th>${T('持续最大', 'Sustained max')}</th><th>${T('阵风', 'Gust')}</th><th>${T('扣分', 'Points')}</th></tr></thead>
     <tbody>${row('top', T('山脊', 'Ridge'))}${row('ski', T('滑雪海拔', 'Skiing'))}${row('base', T('底部', 'Base'))}</tbody></table></div>
-    <p class="fine">${T(`底部用模型 10 m 风；山脊用 850/700 hPa 自由大气风插值到顶部高度 × 0.8${w.bands.top?.src === 'NWAC' ? '（这一天用 NWAC 山脊风预报）' : ''}；滑雪海拔取两者平均。${pen?.storm ? '下雪天风扣分按 60%。' : ''}`, `Base: model 10 m wind. Ridge: free-air wind (850/700 hPa) at the top elevation × 0.8${w.bands.top?.src === 'NWAC' ? ' (NWAC ridgeline forecast this day)' : ''}. Skiing elevation: the average of the two.${pen?.storm ? ' Storm day: wind penalty at 60 %.' : ''}`)}</p>`;
+    ${why ? `<p class="surf">${why}</p>` : ''}
+    <p class="fine">${T(`按出行时段的平均持续风分档：滑雪海拔 ${stepTxt('ski')}；山脊（可以躲开，扣得轻）${stepTxt('top')}。`, `Steps on the touring-hours mean sustained wind: skiing elevation ${stepTxt('ski')}; ridge (you can stay off it, so lighter) ${stepTxt('top')}.`)}
+      ${T(`风速来源：底部是模型 10 m 风；山脊是 850/700 hPa 自由大气风插值到顶部高度 × 0.8${w.bands.top?.src === 'NWAC' ? '（这一天用 NWAC 山脊风预报）' : ''}；滑雪海拔取两者平均。`, `Sources: base = model 10 m wind; ridge = free-air wind (850/700 hPa) at the top elevation × 0.8${w.bands.top?.src === 'NWAC' ? ' (NWAC ridgeline forecast this day)' : ''}; skiing elevation = the average of the two.`)}</p>`;
 }
 
 function bandTable(z, d) {
@@ -445,7 +462,7 @@ function snowSection(z, d) {
   const rs = roses(s);
   return `<section>
     <h3>${T('雪况', 'Snow')} · ${d.snow ?? '—'}</h3>
-    <div class="meters">${meter(T('雪面', 'Surface'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, z.depthIn != null ? `~${z.depthIn}″` : '')}${meter(T('天气', 'Weather'), p.weather)}${p.wind != null ? meter(T('风（扣分）', 'Wind (penalty)'), 100 + p.wind * 2.5, p.wind ? `${p.wind}` : T('不扣', 'none')) : ''}</div>
+    <div class="meters">${meter(T('雪面', 'Surface'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, z.depthIn != null ? `~${z.depthIn}″` : '')}${meter(T('天气', 'Weather'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? T('从前三项算出的分数里直接减去', 'taken straight off the score from the three above') : T('风不大，不扣', 'light wind, nothing off')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
     ${s && day > 0 ? `<p class="fine">${T('这一天的雪面是按预报推算的。', 'Surface for this day is projected from the forecast.')}</p>` : ''}
     ${s ? `<p class="surf">${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
     ${rs}
@@ -751,7 +768,7 @@ const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'N
 function renderFoot() {
   $('#weights').innerHTML = [[T('雪面', 'Surface'), 80], [T('天气', 'Weather'), 20]]
     .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('')
-    + `<p class="fine">${T('再减去风的扣分：底部 / 滑雪海拔 / 山脊分档扣，滑雪海拔最重，合计最多 40 分，下雪天按 60%。', 'Minus a wind penalty, tiered by band (base / skiing elevation / ridge, the skiing elevation weighs most), at most 40, 60 % on storm days.')}</p>`;
+    + `<p class="fine">${T('再减去风扣分：按出行时段的平均持续风分档，滑雪海拔 10/15/20/30/40 mph 起扣 3/6/12/20/30 分，山脊 20/30/40/50 mph 起扣 3/6/10/15 分，取两者较大的一个，不相加；下雪天减半。', 'Minus a wind penalty in steps on the touring-hours mean sustained wind: skiing elevation from 10/15/20/30/40 mph → 3/6/12/20/30, ridge from 20/30/40/50 mph → 3/6/10/15; the larger of the two counts (not the sum); halved on storm days.')}</p>`;
   const err = e => (EN ? String(e).replace(/^未设置 (\S+)/, '$1 not set') : e);
   $('#status').innerHTML = `<div class="st">${Object.entries(data.status).map(([k, s]) =>
     `<span>${esc(EN ? STATUS_EN[k] || k : k)}</span><span class="${s.fail ? 'no' : s.ok ? 'ok' : 'mute'}">${s.ok ? T(`成功 ${s.ok}`, `ok ${s.ok}`) : ''}${s.fail ? T(` 失败 ${s.fail}`, ` failed ${s.fail}`) : ''}${!s.ok && !s.fail ? T('未启用', 'off') : ''}${s.errors.length ? ` · ${esc(err(s.errors[0]))}` : ''}</span>`).join('')}</div>`;
