@@ -281,7 +281,7 @@ if (process.env.CAMS_FILE) {
   foundCams = await safe('摄像头（雪场/NPS 页面）', async () => {
     const o = JSON.parse(await readFile(process.env.CAMS_FILE, 'utf8'));
     const n = Object.values(o.zones || {}).flat().length;
-    if (!n) throw new Error('页面上没找到摄像头图片');
+    if (!n && !Object.keys(o.checked || {}).length) throw new Error('页面上没找到摄像头图片');
     return o;
   });
 }
@@ -294,7 +294,8 @@ for (const z of cfg.zones) {
   const list = [];
   for (const c of z.extraCams || []) {
     if (!/^https:\/\//.test(c.img || '')) continue;
-    const r = await isImage(c.img);
+    // Prefer the browser step's check (some sites refuse plain scripted requests); else fetch it here.
+    const r = foundCams?.checked?.[c.img] ?? await isImage(c.img);
     note('摄像头（直链）', r === true, `${z.id} ${c.img}: ${r}`);
     if (r === true) list.push({ title: c.title, titleEn: c.titleEn || c.title, img: c.img,
       link: /^https:\/\//.test(c.link || '') ? c.link : null, noBust: !!c.noBust, src: 'extra', km: null });

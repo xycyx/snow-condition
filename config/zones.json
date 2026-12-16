@@ -243,20 +243,7 @@
         }
       ],
       "accessNoteEn": "The Longmire–Paradise road can open any day in winter (daily access resumed in 2025–26), but each morning the park decides whether to open the gate based on avalanche danger, road conditions and staffing: usually about 9 am, no uphill travel after 3 pm, and late or no opening after heavy snow or high avalanche danger. Chains required in winter. Check NPS road status or @MountRainierNPS before you go",
-      "extraCams": [
-        {
-          "title": "天堂游客中心（NPS）",
-          "titleEn": "Paradise visitor center (NPS)",
-          "img": "https://www.nps.gov/webcams-mora/gh.jpg",
-          "link": "https://www.nps.gov/mora/learn/photosmultimedia/webcams.htm"
-        },
-        {
-          "title": "天堂 → 雷尼尔（NPS）",
-          "titleEn": "Paradise toward Rainier (NPS)",
-          "img": "https://www.nps.gov/webcams-mora/muir.jpg",
-          "link": "https://www.nps.gov/mora/learn/photosmultimedia/webcams.htm"
-        }
-      ],
+      "extraCams": [],
       "camPages": [
         "https://www.nps.gov/mora/learn/photosmultimedia/webcams.htm"
       ]

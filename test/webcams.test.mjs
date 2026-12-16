@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickCamImages } from '../scripts/webcams.mjs';
+import { pickCamImages, camTitle } from '../scripts/webcams.mjs';
 
 test('pickCamImages keeps large camera images, drops logos, thumbnails and duplicates', () => {
   const got = pickCamImages([
@@ -15,4 +15,21 @@ test('pickCamImages keeps large camera images, drops logos, thumbnails and dupli
   assert.deepEqual(got.map(c => c.img), ['https://x.com/cams/summit.jpg', 'https://x.com/a.jpg']);
   assert.equal(got[1].title, 'Base area live cam');
   assert.equal(got[0].link, 'https://x.com/webcams');
+});
+
+test('camTitle names cameras from alt text or the file name', () => {
+  const u = 'https://skiwhitepass.com/mountain-cams';
+  assert.equal(camTitle({ src: 'https://skiwhitepass.com/webcam-posters/whitepasshighcamp.jpg?v=1', alt: 'Live camera snapshot' }, u), 'highcamp');
+  assert.equal(camTitle({ src: 'https://streamer8.brownrice.com/cam-images/stevenspasssnowstake.jpg', alt: '' }, 'https://www.stevenspass.com/x'), 'snowstake');
+  assert.equal(camTitle({ src: 'https://backend.roundshot.com/cams/abc/default', alt: 'Shared image' }, u), 'Roundshot 360°');
+  assert.equal(camTitle({ src: 'https://www.nps.gov/webcams-mora/gh.jpg', alt: 'Visitor Center' }, u), 'Visitor Center');
+});
+
+test('pickCamImages drops placeholders and scenic marketing photos', () => {
+  const got = pickCamImages([
+    { src: 'https://www.stevenspass.com/Assets/images/components/webcam/webcam-offline.jpg', w: 1280, h: 720, alt: '' },
+    { src: 'https://live4.brownrice.com/images/live.svg', w: 1280, h: 720, alt: '' },
+    { src: 'https://cdn.sanity.io/images/x/summit/a.jpg', w: 1536, h: 768, alt: 'view of alpental lower mountain' },
+  ], 'https://x.com/');
+  assert.equal(got.length, 0);
 });
