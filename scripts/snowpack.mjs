@@ -14,7 +14,7 @@ export function historyUrl(lat, lon, elevM) {
     latitude: lat, longitude: lon, elevation: Math.round(elevM),
     hourly: 'temperature_2m,wet_bulb_temperature_2m,dew_point_2m,direct_normal_irradiance,diffuse_radiation,precipitation,wind_gusts_10m,shortwave_radiation,cloud_cover',
     temperature_unit: 'fahrenheit', precipitation_unit: 'inch', wind_speed_unit: 'mph',
-    timezone: 'GMT', past_days: '7', forecast_days: '8',
+    timezone: 'GMT', past_days: '14', forecast_days: '8',
   });
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }
@@ -214,7 +214,7 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
     ? Math.round(0.6 * Math.max(...aspects.map(x => x.score)) + 0.4 * aspects.reduce((s, x) => s + x.score, 0) / aspects.length)
     : Math.round(0.7 * score + 0.3 * clamp(solar.score, 0, 100));
   return {
-    label, labelEn: en, score: total, shaded: { label, labelEn: en, score }, solar, aspects: aspects?.map(({ a, meltFh, state, zh, en, score }) => ({ a, meltFh, state, zh, en, score })) ?? null,
+    label, labelEn: en, score: total, shaded: { label, labelEn: en, score }, solar, aspects: aspects?.map(({ a, meltFh, tEffMaxF, sunKWh, state, zh, en, score }) => ({ a, meltFh, tEffMaxF, sunKWh, state, zh, en, score })) ?? null,
     crust, newIn: r1(newIn), snow24In: r1(snow24), snow72In: r1(snow72),
     lastEvent: event ? { type: event.type, t: new Date(event.t).toISOString(), frozen: event.frozen } : null,
     evidence: ev,
@@ -248,19 +248,24 @@ export function sunPosition(lat, lon, t) {
 
 const esat = c => 6.112 * Math.exp(17.67 * c / (c + 243.5));
 
+/** Shortwave absorbed (W/m², hour mean) by a slope (deg) facing `aspect` (deg). */
+export function absorbedSW(h, lat, lon, slope, aspect, albedo) {
+  const s = slope * Math.PI / 180, a = aspect * Math.PI / 180;
+  const { el, az } = sunPosition(lat, lon, h.t - HOUR / 2);
+  if (el <= 0) return 0;
+  const svf = Math.cos(s / 2) ** 2;
+  const cosI = Math.cos(s) * Math.sin(el) + Math.sin(s) * Math.cos(el) * Math.cos(az - a);
+  const dni = h.dni ?? (h.sw != null ? h.sw * 0.7 / Math.max(0.1, Math.sin(el)) : 0);
+  const dif = h.dif ?? (h.sw != null ? h.sw * 0.3 : 0);
+  return (Math.max(0, cosI) * dni + dif * svf) * (1 - albedo);
+}
+
 /** Effective surface temperature (°F) for one hour on a slope (deg) facing `aspect` (deg). */
 export function effTempF(h, lat, lon, slope, aspect, albedo) {
   const tw = h.twF ?? h.tF;
-  const s = slope * Math.PI / 180, a = aspect * Math.PI / 180;
-  const { el, az } = sunPosition(lat, lon, h.t - HOUR / 2);
+  const s = slope * Math.PI / 180;
   const svf = Math.cos(s / 2) ** 2;
-  let sw = 0;
-  if (el > 0) {
-    const cosI = Math.cos(s) * Math.sin(el) + Math.sin(s) * Math.cos(el) * Math.cos(az - a);
-    const dni = h.dni ?? (h.sw != null ? h.sw * 0.7 / Math.max(0.1, Math.sin(el)) : 0);
-    const dif = h.dif ?? (h.sw != null ? h.sw * 0.3 : 0);
-    sw = (Math.max(0, cosI) * dni + dif * svf) * (1 - albedo);
-  }
+  const sw = absorbedSW(h, lat, lon, slope, aspect, albedo);
   const c = (h.cloud ?? 50) / 100;
   const ta = (h.tF - 32) * 5 / 9 + 273.15;
   const ea = esat(((h.dewF ?? h.tF - 4) - 32) * 5 / 9);
@@ -278,8 +283,14 @@ export function aspectSurface(hrs, T, { lat, lon, slope = 35, lastSnowT = null, 
   const fresh = lastSnowT != null && T - lastSnowT < 2 * 864e5;
   const albedo = fresh ? 0.85 : 0.75;
   const spring = month >= 3 && month <= 6;
+  // Continuous measures for the colour map, so aspects differ even when every one is still "dry":
+  // warmest effective surface temperature in the last 24 h, and sunshine absorbed since the last snowfall.
+  const D = hrs.filter(h => h.t <= T && h.t > T - 24 * HOUR);
+  const S = hrs.filter(h => h.t <= T && h.t > Math.max(T - 7 * 864e5, lastSnowT ?? -Infinity));
   return ASPECTS.map(([a, deg]) => {
     let seg = 0, maxSeg = 0, freezeAfter = 0, wetNow = false;
+    const tEffMaxF = D.length ? Math.round(Math.max(...D.map(h => effTempF(h, lat, lon, slope, deg, albedo)))) : null;
+    const sunKWh = Math.round(S.reduce((s, h) => s + absorbedSW(h, lat, lon, slope, deg, albedo), 0) / 100) / 10;
     for (const h of H) {
       const te = effTempF(h, lat, lon, slope, deg, albedo);
       if (te > 32) { seg += te - 32; freezeAfter = 0; }
@@ -294,7 +305,7 @@ export function aspectSurface(hrs, T, { lat, lon, slope = 35, lastSnowT = null, 
     else if (wetNow) { state = 'wet'; zh = '晒化，湿软'; en = 'sun-softened, wet'; score = spring ? 55 : 30; }
     else if (refrozen) { state = 'crust'; [zh, en] = spring ? ['融冻：早上硬，晒软后玉米雪', 'melt-freeze: firm early, corn later'] : ['日照壳', 'sun crust']; score = spring ? 55 : 20; }
     else { state = 'moist'; zh = '晒过，湿重'; en = 'sun-affected, heavy'; score = 32; }
-    return { a, deg, meltFh: Math.round(maxSeg), state, zh, en, score };
+    return { a, deg, meltFh: Math.round(maxSeg), tEffMaxF, sunKWh, state, zh, en, score };
   });
 }
 

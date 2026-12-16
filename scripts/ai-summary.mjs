@@ -8,7 +8,7 @@ import { afdSections } from './brief.mjs';
 const MODEL = 'claude-opus-5-5';
 const MAX_AGE_H = 6;
 
-const SYSTEM = `You help an experienced backcountry skier in Washington State decide where to ski. They drive from Mercer Island and care most about two things: an easy, clear choice, and safety.
+export const SYSTEM = `You help an experienced backcountry skier in Washington State decide where to ski. They drive from Mercer Island and care most about two things: an easy, clear choice, and safety.
 
 The dashboard rates two things separately: SAFETY (from the NWAC avalanche forecast only) and SNOW CONDITIONS (the snow surface — fresh powder, thin snow over a crust, rain crust, melt-freeze, sun crust, wind-affected — plus weather on the day and snowpack depth; drive time is shown but not scored). Keep them separate in your writing too: a day with no new snow is not automatically bad (cold settled snow can ski well) and a day with new snow on a rain crust can be poor.
 
@@ -20,10 +20,11 @@ Write in Simplified Chinese. Be concrete and short: name zones, aspects, elevati
 - Snow quality: interpret station density (under 8% light, 8–12% average, over 12% heavy/wet) and rain; say where snow is likely best and where it's wind-affected, crusty or wet.
 - "flagged" lists the zone-days where the weather models disagree a lot. Explain each of them in "disagreements" (which models say what, why it matters, what to watch). Do not discuss model agreement anywhere else.
 - "recentObservations" are recent NWAC public and professional observations near each zone (English text, not checked for accuracy). Use them for surface conditions (crusts, wind effect, powder) and signs of instability (cracking, collapsing, avalanches), and name the place and date.
+- "modelSnowpack" is the dashboard's own layering sketch from model weather (sheltered slope at the skiing elevation): use it only as a hint and say it is modelled; observations and NWAC win. Compare observation elevations ("elevFtEstimated", avalanche "elevFt") with the zone's elevations before applying them.
 - "weatherBrief": one paragraph (4–6 sentences) that opens the page: the weather story for the coming days, based first on "nwacWeather" (the NWAC forecaster) and "nwsDiscussion" (NWS Seattle/Spokane/Pendleton forecast discussions), checked against the numbers. Cover the timing of storms and dry spells, where the most snow falls, snow quality (use the snow-to-liquid ratio "slr": under 8:1 wet and heavy, about 10:1 average for the Cascades, 15:1 and up light), the freezing level and snow level against the zones' elevations (rain risk), wind, and any warming or crust-forming spell. Name days and zones. Do not rate avalanche danger here.
 - Do not give terrain advice beyond what the NWAC problems and bands support. Remind that the final call is made in the field.`;
 
-const SCHEMA = {
+export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
   required: ['weatherBrief', 'days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
@@ -96,8 +97,16 @@ export function summaryInput(data) {
         tempF: s.tempF, tempRange24F: [s.tempMin24F, s.tempMax24F], gustMax24Mph: s.gustMax24Mph, depthIn: s.depthIn,
       })),
       recentObservations: (z.observations || []).filter(o => (o.km ?? 99) <= 25).slice(0, 4).map(o => ({
-        date: o.date, place: o.place, observer: o.observer, flags: o.flags, text: trim(o.text, 350) })),
+        date: o.date, place: o.place, elevFtEstimated: o.elevFt ?? null, observer: o.observer, flags: o.flags,
+        avalanches: (o.avs || []).map(a => ({ aspect: a.aspect, elevFt: a.elevFt, size: a.size, problem: a.problem, trigger: a.trigger })),
+        photoCaptions: (o.photos || []).map(p => p?.caption).filter(Boolean).slice(0, 3), text: trim(o.text, 350) })),
       past7Days: z.recap,
+      // Layering the dashboard estimates from two weeks of model weather (a sketch, not a pit).
+      modelSnowpack: z.snowpack ? {
+        layersTopDown: z.snowpack.layers.slice(0, 5).map(l => l.kind === 'crust' ? { crust: l.type, date: l.t.slice(0, 10) }
+          : { from: l.from.slice(0, 10), freshIn: l.freshIn, nowIn: l.thickIn, densityPct: l.densityPct, flags: l.flags }),
+        olderSnowIn: z.snowpack.oldIn, concerns: z.snowpack.concerns.map(c => c.en),
+      } : null,
       byDay: z.days.slice(0, 4).map(d => ({
         date: d.date, overall: d.score, verdict: d.verdict, safetyIndex: d.safety, snowIndex: d.snow, driveMin: d.driveMin,
         danger: d.danger,

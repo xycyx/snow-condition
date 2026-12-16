@@ -1,5 +1,5 @@
 // Offline support: app shell cached on install; data and webcam images network-first with cache fallback.
-const V = 'wa-bc-v7';
+const V = 'wa-bc-v8';
 const SHELL = ['./', 'index.html', 'style.css', 'i18n.js', 'app.js', 'map.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
@@ -33,6 +33,8 @@ self.addEventListener('fetch', e => {
   // Map tiles: cache what was viewed so the map still works offline in the car.
   if (/tile\.opentopomap\.org|arcgisonline\.com/.test(url.host)) return e.respondWith(networkFirst(req));
   // Webcam images: keep the last copy of each camera (query string ignored) for offline viewing.
+  // Observation photos: not cached (opaque cross-origin images take a lot of storage quota).
+  if (/avalanche-org-media/.test(url.host)) return;
   if (req.destination === 'image') {
     const key = url.origin + url.pathname;
     return e.respondWith(networkFirst(req, key));

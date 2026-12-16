@@ -11,10 +11,10 @@
 - 集合预报（Open-Meteo Ensemble API：ECMWF 51 个成员、GEFS 31 个成员，16 天）：每天的新雪 p10/p50/p90、≥6″ 概率、下雨概率。用来判断模型是否一致，以及做中长期（8–16 天）展望
 - 雪水比和冻结高度：Open-Meteo 的降雪是按固定 7:1 算的，这里改成先换回降水量，再按每小时的湿球温度和阵风估算雪水比（0°C 约 7:1、−2°C 约 10:1、−6°C 约 16:1、−10°C 左右最轻，风大会压实），新雪深度 = 降水 × 雪水比。确定性模型、集合预报和过去 7 天都这样算。冻结高度来自 GFS、ICON、HRRR，和区域的海拔比较，判断会不会下雨
 - 首页“天气一段话”：从 NWAC 山地天气概述和 NWS 西雅图预报讨论里按关键词提取要点（锋面、汇聚带、大气河、雪线升降、逆温、风……），加上逐日新雪、雪水比、冻结高度，自动拼成一段中文。设置了 ANTHROPIC_API_KEY 后由 Claude 读讨论原文重写
-- 雪面推算：取过去 7 天逐小时的气温、降水、日照、阵风（Open-Meteo），推算现在的雪面是新雪、沉降旧雪、雨壳、融冻壳还是风吹雪；再用 NWAC 气象站、NWAC 预报文字和附近观测里提到的 crust / breakable / wind slab 等修正
+- 雪面推算：取过去 14 天逐小时的气温、降水、日照、阵风（Open-Meteo），推算现在的雪面是新雪、沉降旧雪、雨壳、融冻壳还是风吹雪；再用 NWAC 气象站、NWAC 预报文字和附近观测里提到的 crust / breakable / wind slab 等修正
 - 地图：第一个标签页是“总评分”，NWAC 雪崩区按危险等级上色，每个区域标出总分和安全 / 雪况指数；“实况”标签页叠加 NOAA 图层（NOHRSC 雪深、SWE，RFC 24 小时 / 3 天 / 7 天降水，带图例）、气象站数值和最近 7 天的用户观测；还有一个标签页嵌入 Windy 地图（ECMWF、GFS、ICON、NAM、HRRR；新雪累计、降水类型、风、阵风、气温等），点预报不准的时候看图更清楚
-- AI 总结（可选）：用 Claude 读当天所有数据，写一段中文建议，并且只对模型分歧大的区域和日期解释原因。模型一致时直接看集合预报表就行。输入没变化时沿用上一次的结果，最多 6 小时重新生成一次
-- NWAC 用户观测（observations）：avalanche.org 的观测接口只接受来自 nwac.us 网页的请求，所以 Actions 里用无头浏览器（Playwright）像普通访客一样打开 nwac.us/observations，翻前几页，记下页面收到的观测列表（`scripts/nwac-obs.mjs`）。这一步失败时沿用上一次的结果
+- AI 总结（可选）：读当天所有数据，写一段中文建议，并且只对模型分歧大的区域和日期解释原因。两种来源：GitHub 上设置 `ANTHROPIC_API_KEY`（按量付费），或者**在自己电脑上用已登录的 Claude Code / Copilot CLI 生成后推送**（不需要 API key，见下面“本地 AI 总结”）。输入没变化时沿用上一次的结果
+- NWAC 用户观测（observations）：avalanche.org 的观测接口只接受来自 nwac.us 网页的请求，所以 Actions 里用无头浏览器（Playwright）像普通访客一样打开 nwac.us/observations，翻前几页，记下页面收到的观测列表（`scripts/nwac-obs.mjs`）。这一步失败时沿用上一次的结果。观测本身没有海拔，按坐标用 Open-Meteo 的地形高程估算；雪崩记录里的坡向、海拔、规模、触发方式照原样显示。照片（含说明）直接从 avalanche.org 的图床加载，详情页按“近一周、离得近、海拔接近滑雪海拔、有雪崩/裂纹/塌陷、专业观测”挑出重点照片；NWAC 预报附带的照片放在雪崩部分
 - 气象站（可选）：通过 Synoptic Data 的其他站点（需要免费 token）
 
 区域（由北到南）：Mt Baker、Washington Pass、Stevens Pass、Snoqualmie Pass、Blewett Pass、Crystal、Mt Rainier Paradise、White Pass、Hurricane Ridge。出发地是 Mercer Island。
@@ -48,6 +48,29 @@ node scripts/build-data.mjs          # 生成 site/data/latest.json（可设置 
 cd site && python3 -m http.server    # 打开 http://localhost:8000
 ```
 
+### 本地 AI 总结（不需要 API key）
+
+用你电脑上已经登录的 Claude Code（`claude`）生成 AI 总结，推送到仓库，网站下一次构建时显示（12 小时内有效）。消耗的是你的 Claude 订阅额度，每次输入大约几万 token。
+
+```bash
+cd wa-backcountry && git pull
+node scripts/local-summary.mjs            # 下载网站最新数据 → claude -p → 写 ai/summary.json → commit + push
+node scripts/local-summary.mjs --no-push  # 只生成，不推送
+node scripts/local-summary.mjs --force    # 输入没变也重新生成
+CLAUDE_MODEL=opus node scripts/local-summary.mjs   # 指定模型
+```
+
+想用别的命令行工具（比如 GitHub Copilot CLI）：`AI_CMD` 里的命令从标准输入读提示词，把回答打印到标准输出，例如 `AI_CMD='copilot -p "$(cat)"' AI_LABEL='Copilot' node scripts/local-summary.mjs`（没有在这里测试过，回答必须是一个 JSON 对象）。
+
+定时运行（macOS / Linux 的 cron，每天 6:40 和 18:40；NWAC 傍晚发布预报）：
+
+```bash
+crontab -e
+40 6,18 * * * cd $HOME/wa-backcountry && PATH=/usr/local/bin:/opt/homebrew/bin:$PATH node scripts/local-summary.mjs >> $HOME/wa-ai.log 2>&1
+```
+
+电脑需要开着并且联网；`claude` 需要事先登录过一次。
+
 ## 改配置
 
 所有区域都在 `config/zones.json`：
@@ -79,7 +102,7 @@ cd site && python3 -m http.server    # 打开 http://localhost:8000
 - 雪面：回看过去 7 天逐小时的气温、雨雪、风、日照，判断雨壳、融冻壳、风吹雪和新雪厚度。坡向日照模型（参考朋友的 Ullr's Secret）：8 个坡向、35° 坡，分别算直射、散射和夜间长波辐射，得到每个坡向的有效温度；上次下雪后某坡向累计超过冰点 15 °F·小时，那个坡向就不再是粉雪。雪面分 = 0.6 × 最好的坡向 + 0.4 × 各坡向平均
 - 积雪深度：取区域里最高的 NWAC 站，站点低于滑雪海拔时每 1000 ft 加 10″（薄雪最多加 40%/1000 ft）。按阈值算：低于 30″（`DEPTH_THIN`）底子太薄，乘 0.6 以下；30–60″ 逐步回升；60″（`DEPTH_OK`）以上就不再影响
 - 天气：山脊风、云量、降水。下雪天（≥4″ 且不下雨）不因阴天和降水扣分，粉雪天本来就是阴天
-- 未来几天的积雪深度 = 今天实测 + 之前各天预报新雪 × 0.45（压实）
+- 未来几天的积雪深度 = 今天实测 − 近期新雪的继续沉降 + 预报新雪按分层模型沉降后剩下的厚度
 - 车程不计分，页面上照常显示，远近由你自己决定；雪链要求只作提示。封路或闸门关闭的日子显示为灰色并标 🚧
 
 **排名只看雪况**，安全指数不混进分数，放在旁边（雪崩危险用数字显示：林线以上/附近/以下，例如 3/2/2）。评语：80 以上“雪很好”，65–79“雪不错”，50–64“一般”，更低“差”。路不通的区域照样算分，显示为灰色并标 🚧。右上的图始终是安全 × 雪况的二维图。
@@ -89,6 +112,10 @@ cd site && python3 -m http.server    # 打开 http://localhost:8000
 **气象站风暴累计**：NWAC 站点页面只给 24 小时，所以每小时把数据存进 `site/data/station-hist.json`（随网页部署，保留 14 天），从中算出本轮风暴以来的新雪、雪水当量和雪水比，以及最近一次雨壳/融冻壳之上的新雪。刚开始记录时数据不够长，数字前标 ≥。
 
 **SNOTEL**：地图“实况”里加了 NRCS SNOTEL 站（方块标签），只取正在上报的站（36 小时没数据就不显示），离 NWAC 站 6 km 以内的不显示，评分仍然只用 NWAC 站。数据来自 USDA AWDB 接口，不需要 key。
+
+**积雪分层（估算）**（`scripts/layers.mjs`）：把过去两周加预报的逐小时模型天气（滑雪海拔、避风缓坡）重放一遍，每场雪一层，初始密度按雪水比；每小时按温度和上覆雪的重量沉降（密度向平衡值靠拢：dρ/dt = k(ρ_eq − ρ)，k = 0.010/h × e^(0.08·T°C)，湿雪 ×3；ρ_eq = 220 + 1.2 × 上覆雪水当量 mm，最多 420 kg/m³），7% 的新雪一天后约 10%、两天约 13%。下雨或连续 4 小时 ≥34°F 之后再冻上就是一层壳；晴朗无风、湿度高的夜晚长表面霜，连续晴冷的夜晚长近表面多面体，被下一场雪埋住就标为可能的弱层；下雪时或之后一天内阵风 ≥40 mph 超过 3 小时标“风影响”。详情页画成雪坑那样的分层图，并列出“几英寸深处有雨壳 / 可能的表面霜”之类。这只是草图，挖坑和 NWAC 为准。
+
+**坡向图**：两个连续色标——24 小时内各坡向的最高“有效雪面温度”（湿球温度 + 坡面日照 + 夜空长波辐射换算成温度），和上次下雪后各坡向吸收的日照（kWh/m²）。阴冷天各坡向都还是干雪，但数值仍然不一样；已经湿了或结壳的坡向加粗黑边。
 
 **中英文**：右上角按钮切换，记在浏览器里。
 

@@ -16,6 +16,7 @@ import { fetchSnotel } from './snotel.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
+import { snowpackAt, depthChange } from './layers.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals } from './ensemble.mjs';
 import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
 
@@ -250,6 +251,16 @@ if (!observations && previous?.observations) {
   status['NWAC 用户观测'].errors.push(`沿用 ${previous.observations.fetched} 抓取的观测`);
 }
 
+// Observations carry coordinates but no elevation: look it up (Open-Meteo, 90 m terrain model).
+if (observations?.items?.length) {
+  const need = observations.items.filter(o => o.lat != null && o.elevFt == null);
+  for (let i = 0; i < need.length; i += 100) {
+    const b = need.slice(i, i + 100);
+    const j = await safe('NWAC 用户观测', () => get(`https://api.open-meteo.com/v1/elevation?latitude=${b.map(o => o.lat.toFixed(4)).join(',')}&longitude=${b.map(o => o.lon.toFixed(4)).join(',')}`));
+    (j?.elevation || []).forEach((m, k) => { if (m != null && b[k]) b[k].elevFt = Math.round(m * 3.28084 / 10) * 10; });
+  }
+}
+
 // ---- assemble ----
 // NWAC publishes in the evening for the next day: map "current"/"tomorrow" by the forecast's own dates.
 function dangerFor(prod, date) {
@@ -278,6 +289,20 @@ const zones = cfg.zones.map(z => {
   const zObs = (observations?.items || []).filter(o => o.zone?.toLowerCase() === nk || (o.lat != null && km([o.lat, o.lon], z.point) <= 25))
     .map(o => ({ ...o, km: o.lat != null ? Math.round(km([o.lat, o.lon], z.point)) : null }))
     .sort((a, b) => ((a.km ?? 99) <= 25) === ((b.km ?? 99) <= 25) ? (b.date || '').localeCompare(a.date || '') : (a.km ?? 99) <= 25 ? -1 : 1);
+  // Photos worth a look: recent, close, at about the skiing elevation, showing instability, from pros.
+  const FLAG_W = { caught: 5, triggered: 4, avalanches: 3, cracking: 2, collapsing: 2 };
+  const photos = zObs.filter(o => o.photos?.length && (o.km ?? 99) <= 40 && now.getTime() - Date.parse(o.date + 'T12:00:00Z') < 8 * 864e5)
+    .map(o => {
+      const elevFt = o.avs?.find(a => a.elevFt)?.elevFt ?? o.elevFt ?? null;
+      const age = (now.getTime() - Date.parse(o.date + 'T12:00:00Z')) / 864e5;
+      const w = o.flags.reduce((s, f) => s + (FLAG_W[f] || 0), 0) + (o.observer === 'professional' || o.observer === 'forecaster' ? 1.5 : 0)
+        + (elevFt != null && Math.abs(elevFt - zoneBands(z).ski) <= 1500 ? 1.5 : 0) - 0.4 * age - (o.km ?? 30) / 20;
+      return { o, w, elevFt };
+    })
+    .sort((a, b) => b.w - a.w)
+    .flatMap(({ o, elevFt }, rank) => o.photos.filter(p => typeof p === 'object').slice(0, rank < 2 ? 2 : 1)
+      .map(p => ({ ...p, date: o.date, place: o.place, km: o.km, elevFt, flags: o.flags, observer: o.observer, id: o.id })))
+    .slice(0, 6);
   const obsText = zObs.filter(o => (o.km ?? 99) <= 25 && now.getTime() - Date.parse(o.date + 'T12:00:00Z') < 4 * 864e5).map(o => o.text).join(' ');
 
   const B = zoneBands(z);
@@ -290,9 +315,10 @@ const zones = cfg.zones.map(z => {
   // (15″ at 3100 ft is not 30″ at 4600 ft).
   const dKft = depthStFt && depthStFt < B.ski ? (B.ski - depthStFt) / 1000 : 0;
   const depthIn = depthSt ? Math.round(depthSt.depthIn + Math.min(10 * dKft, 0.4 * dKft * depthSt.depthIn)) : null;
-  // Future days: today's measured depth plus the forecast snow before that day, settled to ~45%.
+  // Future days: today's measured depth, minus the settling of the recent snow, plus the forecast snow
+  // before that day settled the way the layer model settles it (scripts/layers.mjs).
   const newSnow = [];
-  let settled = 0;
+  let fcSnow = 0;
   const scored = days.map((win, i) => {
     const danger = dangerFor(prod, win.date);
     const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
@@ -310,8 +336,8 @@ const zones = cfg.zones.map(z => {
         : e ? agreement({ lo: e.snow.p10, mid: e.snow.p50, hi: e.snow.p90, rainSplit: e.pRain >= 30 && e.pRain <= 70 }) : null;
       if (wx.snowIn == null && e) { wx.snowIn = e.snow.p50; wx.snowSrc = '集合预报中位数'; }
     }
-    if (i >= 1 && wx && !wx.rainLikely) settled += 0.45 * (wx.snowIn ?? 0);
-    newSnow[i] = Math.round(settled);
+    if (i >= 1 && wx && !wx.rainLikely) fcSnow += wx.snowIn ?? 0;
+    newSnow[i] = i >= 1 && H.length ? Math.round(depthChange(H, now.getTime(), win.accum[1], fcSnow)) : i >= 1 ? Math.round(0.45 * fcSnow) : 0;
     // NWAC wording only describes the days it covers.
     const hints = surfaceHints([i <= 1 ? `${prod?.bottomLine || ''} ${prod?.discussion || ''}` : '', i === 0 ? obsText : ''].join(' '));
     const surface = H.length ? surfaceAt(H, win.accum[1], { obs: i === 0 ? obs : null, month, hints, now: now.getTime(), lat: z.point[0], lon: z.point[1] }) : null;
@@ -321,7 +347,7 @@ const zones = cfg.zones.map(z => {
       danger,
       wx,
       ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month, date: win.date,
-        depthIn: depthIn == null ? null : depthIn + (newSnow[i] || 0), depthNewIn: newSnow[i] || 0 }),
+        depthIn: depthIn == null ? null : Math.max(0, depthIn + (newSnow[i] || 0)), depthNewIn: newSnow[i] || 0 }),
     };
   });
 
@@ -330,7 +356,7 @@ const zones = cfg.zones.map(z => {
     nwac: nz ? {
       zone: nz.name, link: nz.link, offSeason: nz.offSeason,
       published: prod?.published, expires: prod?.expires, author: prod?.author,
-      bottomLine: prod?.bottomLine, discussion: prod?.discussion, problems: prod?.problems || [],
+      bottomLine: prod?.bottomLine, discussion: prod?.discussion, problems: prod?.problems || [], media: prod?.media || [],
       travelAdvice: stripHtml(nz.travelAdvice),
     } : null,
     nws: w ? { office: w.office, gridElevFt: w.gridElevFt, periods: w.periods, outlook: w.outlook, updated: w.updated } : null,
@@ -338,11 +364,13 @@ const zones = cfg.zones.map(z => {
     models: (models[z.id] || []).map(m => ({ label: m.label, note: m.note, source: m.source, next48In: m.next48In, next72In: m.next72In,
       days: m.days })),
     nwacStation: z.nwacStation,
+    snowpack: H.length ? snowpackAt(H, now.getTime(), { depthIn }) : null,
     recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, now.getTime()) : [],
     ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p50: d.snow.p50, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
       tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS })),
     weeks: E.length ? weekTotals(E) : null,
     observations: zObs.slice(0, 10).map(o => ({ ...o, text: o.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
+    photos,
     nwacStations: zst.map(({ hourly, ...rest }) => ({ ...rest, band: bandOf(z, rest.snowElev || rest.tempElev), hourly }))
       .sort((a, b) => (b.snowElev || b.tempElev || 0) - (a.snowElev || a.tempElev || 0)),
     bands: B, depthIn, depthStation: depthSt ? { name: depthSt.name, ft: depthStFt, depthIn: depthSt.depthIn } : null,
@@ -390,14 +418,23 @@ console.log(`  SNOTEL：${data.snotel.length} 个在线站点（NWAC 站附近�
 data.brief = weatherBrief(data);
 console.log('  天气总结：' + data.brief.headline.zh + '｜' + data.brief.text.zh + '\n  ' + data.brief.text.en);
 
-// AI summary (reuses the previous one when inputs have not changed).
+// AI summary: with ANTHROPIC_API_KEY, from the API (reuses the previous one when inputs have not changed);
+// otherwise the one written on the owner's computer by scripts/local-summary.mjs (ai/summary.json in the
+// repository), while it is less than 12 hours old.
+let local = null;
+try { local = JSON.parse(await readFile(join(root, 'ai/summary.json'), 'utf8')); } catch {}
+const localAgeH = local?.generated ? (Date.now() - Date.parse(local.generated)) / 36e5 : Infinity;
 if (process.env.ANTHROPIC_API_KEY) {
   data.ai = await safe('AI 总结', () => aiSummary(data, previous));
   if (!data.ai && previous?.ai) data.ai = { ...previous.ai, stale: true };
+} else if (local?.summary && localAgeH < 12) {
+  data.ai = local;
+  status['AI 总结'] = { ok: 1, fail: 0, errors: [`本地生成于 ${local.generated}（${local.model || '本地'}）`] };
+  console.log(`  AI 总结：用本地生成的（${local.generated}）`);
 } else {
-  status['AI 总结'] = { ok: 0, fail: 0, errors: ['未设置 ANTHROPIC_API_KEY'] };
-  data.status = status;
+  status['AI 总结'] = { ok: 0, fail: 0, errors: [local?.summary ? `本地总结已过期（${local.generated}）` : '没有 AI 总结：未设置 ANTHROPIC_API_KEY，也没有 ai/summary.json'] };
 }
+data.status = status;
 
 await mkdir(dirname(out), { recursive: true });
 await writeFile(out, JSON.stringify(data));

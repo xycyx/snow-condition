@@ -39,8 +39,16 @@ export function compactObs(o) {
     cracking: clean(ins.cracking_description) || null,
     collapsing: clean(ins.collapsing_description) || null,
     avalanches: (o.avalanches || []).length,
+    // Each reported avalanche has its own aspect and elevation (ft); the observation itself has neither.
+    avs: (o.avalanches || []).slice(0, 4).map(a => ({
+      aspect: a.aspect || null, elevFt: a.elevation ?? null, problem: a.avalanche_problem || null,
+      trigger: a.trigger || null, size: a.d_size || null, comments: clean(a.comments).slice(0, 240) || null,
+    })),
     text: text.slice(0, 900),
-    photos: (o.media || []).map(m => m?.url?.medium || m?.url?.large).filter(Boolean).slice(0, 2),
+    photos: [...(o.media || []), ...(o.avalanches || []).flatMap(a => a.media || []), ...(adv.snowpack_media || [])]
+      .filter(m => (m?.type || 'image') === 'image' && (m?.url?.medium || m?.url?.large))
+      .slice(0, 4)
+      .map(m => ({ src: m.url.medium || m.url.large, full: m.url.large || m.url.original || m.url.medium, caption: clean(m.caption).slice(0, 200) || null })),
   };
 }
 

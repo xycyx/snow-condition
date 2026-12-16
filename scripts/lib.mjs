@@ -199,6 +199,8 @@ export function parseNwacProduct(p) {
     days: byDay,
     problems,
     bottomLine: stripHtml(p.bottom_line),
+    media: (p.media || []).filter(m => m?.type === 'image' && (m.url?.medium || m.url?.large)).slice(0, 4)
+      .map(m => ({ src: m.url.medium || m.url.large, full: m.url.large || m.url.original || m.url.medium, caption: stripHtml(m.caption).slice(0, 240) || null })),
     discussion: stripHtml(p.hazard_discussion).slice(0, 3000),
   };
 }
@@ -507,8 +509,8 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     // base hardly matters.
     cover = interp(depthIn, [[0, 0], [15, 10], [DEPTH_THIN, 35], [45, 75], [DEPTH_OK, 100]]);
     const thin = depthIn < DEPTH_THIN, ok = depthIn >= DEPTH_OK;
-    sayN(`${depthNewIn >= 1 ? `加上预报新雪（压实后约 ${Math.round(depthNewIn)}″），` : ''}滑雪海拔积雪约 ${Math.round(depthIn)}″${thin ? `：低于 ${DEPTH_THIN}″，底子太薄，石头树桩多` : ok ? `：超过 ${DEPTH_OK}″，底子够了` : `：${DEPTH_THIN}–${DEPTH_OK}″ 之间，基本能滑但还偏薄`}`, ok ? true : thin ? false : null,
-      `${depthNewIn >= 1 ? `With forecast snow (about ${Math.round(depthNewIn)}″ after settling), s` : 'S'}nowpack about ${Math.round(depthIn)}″ at skiing elevation${thin ? `: under ${DEPTH_THIN}″, too thin, rocks and stumps` : ok ? `: over ${DEPTH_OK}″, base is fine` : `: ${DEPTH_THIN}–${DEPTH_OK}″, skiable but still thin`}`);
+    sayN(`${depthNewIn >= 1 ? `加上预报新雪并扣除沉降（净增约 ${Math.round(depthNewIn)}″），` : depthNewIn <= -1 ? `近期新雪沉降约 ${-Math.round(depthNewIn)}″，` : ''}滑雪海拔积雪约 ${Math.round(depthIn)}″${thin ? `：低于 ${DEPTH_THIN}″，底子太薄，石头树桩多` : ok ? `：超过 ${DEPTH_OK}″，底子够了` : `：${DEPTH_THIN}–${DEPTH_OK}″ 之间，基本能滑但还偏薄`}`, ok ? true : thin ? false : null,
+      `${depthNewIn >= 1 ? `With forecast snow, net of settling (+${Math.round(depthNewIn)}″), s` : depthNewIn <= -1 ? `After ${-Math.round(depthNewIn)}″ of settling, s` : 'S'}nowpack about ${Math.round(depthIn)}″ at skiing elevation${thin ? `: under ${DEPTH_THIN}″, too thin, rocks and stumps` : ok ? `: over ${DEPTH_OK}″, base is fine` : `: ${DEPTH_THIN}–${DEPTH_OK}″, skiable but still thin`}`);
   }
   // Low-elevation rain that doesn't reach the skiing elevation: a small note, not a penalty on the score.
   const bb = wx?.bands;
