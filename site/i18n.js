@@ -9,8 +9,10 @@
   window.T = (zh, en) => (EN ? en : zh);
   /** Pick the English twin of a server field when there is one: tx(obj, 'label') → obj.labelEn or obj.label. */
   window.tx = (o, k) => (o == null ? '' : EN ? (o[k + 'En'] ?? o.en ?? o[k]) : o[k]);
-  window.VERDICT_EN = { 推荐: 'Go', 可以考虑: 'Maybe', 谨慎: 'Caution', 不推荐: 'Avoid', 路不通: 'Road closed', 无雪崩预报: 'No avalanche rating', 无预报: 'No forecast' };
-  window.verdict = v => (EN ? window.VERDICT_EN[v] || v : v);
+  // Verdicts describe the snow only (safety is shown separately). Keys are the data values.
+  window.VERDICT_ZH = { 推荐: '雪很好', 可以考虑: '雪不错', 谨慎: '一般', 不推荐: '差', 路不通: '路不通', 无预报: '无预报' };
+  window.VERDICT_EN = { 推荐: 'Great snow', 可以考虑: 'Good snow', 谨慎: 'Fair', 不推荐: 'Poor', 路不通: 'Road closed', 无预报: 'No forecast' };
+  window.verdict = v => (EN ? window.VERDICT_EN : window.VERDICT_ZH)[v] || v;
   document.documentElement.lang = EN ? 'en' : 'zh-CN';
   // Static text: elements carry the English version in data-en.
   const apply = () => {

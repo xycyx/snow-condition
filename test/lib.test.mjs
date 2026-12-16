@@ -68,23 +68,20 @@ test('Synoptic time series → latest values and snow depth change', () => {
   assert.equal(r[0].elevFt, 3010);
 });
 
-test('scoring: high danger caps the verdict, good day is recommended', () => {
+test('scoring: the score is the snow index; danger is reported beside it, not mixed in', () => {
   const zone = { baseFt: 3000, topFt: 5500, driveMin: 50 };
   const wx = { snowIn: 8, snowLevelMaxFt: 1500, gustMaxMph: 20, skyAvg: 50, popMax: 40, tempMaxF: 25 };
   const good = scoreZone({ zone, danger: { btl: 1, ntl: 2, atl: 2 }, wx, month: 12, depthIn: 90 });
-  assert.equal(good.verdict, '推荐');
-  const bad = scoreZone({ zone, danger: { btl: 3, ntl: 4, atl: 4 }, wx, month: 12 });
-  assert.equal(bad.verdict, '不推荐');
-  assert.ok(bad.score <= 20);
-  const mid = scoreZone({ zone, danger: { btl: 2, ntl: 3, atl: 3 }, wx, month: 12 });
-  assert.ok(mid.score <= 54);
+  assert.equal(good.score, good.snow);
+  const bad = scoreZone({ zone, danger: { btl: 3, ntl: 4, atl: 4 }, wx, month: 12, depthIn: 90 });
+  assert.equal(bad.score, good.score);
+  assert.ok(bad.safety < good.safety);
   const none = scoreZone({ zone, danger: { btl: -1, ntl: -1, atl: -1 }, wx, month: 12 });
-  assert.equal(none.score, null);
-  const rain = scoreZone({ zone, danger: { btl: 1, ntl: 2, atl: 2 }, wx: { ...wx, snowLevelMaxFt: 7000 }, month: 12 });
+  assert.equal(none.safety, null);
+  assert.ok(none.score > 0, 'scored without an avalanche rating');
+  const rain = scoreZone({ zone, danger: { btl: 1, ntl: 2, atl: 2 }, wx: { ...wx, snowLevelMaxFt: 7000 }, month: 12, depthIn: 90 });
   assert.ok(rain.parts.surface < good.parts.surface - 20);
   assert.ok(rain.snow < good.snow);
-  assert.equal(none.verdict, "无雪崩预报");
-  assert.ok(none.snow > 0, "snow index exists without an avalanche rating");
 });
 
 test('closed pass with a seasonal alternative lengthens the drive', () => {

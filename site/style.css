@@ -311,3 +311,23 @@ tr.lowst td{opacity:.6}
 .legend svg{vertical-align:-3px}
 .closed-note a{display:inline;padding:0;color:inherit}
 .stn.nil span{padding:0;width:8px;height:8px;font-size:0;line-height:0;border-radius:50%;background:#fff !important;opacity:.8}
+.dnum{display:inline-flex;gap:2px;vertical-align:-2px}
+.dnum i{display:inline-grid;place-items:center;width:17px;height:17px;border-radius:4px;font:700 12px/1 Barlow,system-ui,sans-serif;font-style:normal;border:1px solid rgba(0,0,0,.25)}
+.dnum.big i{width:22px;height:22px;font-size:14px}
+.zcard .dg{display:inline-grid;place-items:center;width:13px;height:13px;border-radius:3px;margin:0 1px;font:700 10px/1 Barlow,sans-serif;font-style:normal;border:1px solid rgba(0,0,0,.25)}
+.zcard small i.dg:first-child{margin-left:2px}
+.zcard.closed{border-style:dashed}
+.zcard.closed b{background:repeating-linear-gradient(135deg,#9aa6b0 0 4px,#b8c2cc 4px 8px);color:#fff}
+.zone.isclosed .score b{color:var(--mute)}
+.rank2 a.closed span:first-child,.scatter a.closed text{fill:var(--mute);color:var(--mute)}
+.prob .probtop{display:flex;gap:12px;align-items:flex-start}
+.prose{flex:none}
+.prose path.on{fill:#1f4e9c}
+.prose path.off{fill:light-dark(#e4e9ee,#26343f)}
+.like{display:inline-flex;gap:2px;vertical-align:-1px;margin:0 4px}
+.like i{width:10px;height:10px;border-radius:2px;background:light-dark(#e4e9ee,#26343f)}
+.like i.on{background:#1f4e9c}
+table.cons{min-width:720px}
+table.cons td:first-child,table.cons th{white-space:nowrap}
+.nst table{min-width:760px}
+.nst td:first-child{white-space:normal;min-width:9em}

@@ -523,20 +523,10 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     snow = clamp(snow, 0, 100);
   }
 
-  // ---- Overall: both must be good. ----
-  let score = null, verdict = blocked ? '路不通' : safety == null ? '无雪崩预报' : '无预报';
-  // A closed road is not a bad day: the zone keeps its snow index for reference but has no overall
-  // score and drops out of the ranking.
-  if (!blocked && safety != null && snow != null) {
-    // Safety scales the snow index rather than averaging with it: when every zone has the same NWAC
-    // rating, the ranking follows snow conditions instead of being flattened.
-    score = snow * (0.55 + 0.45 * safety / 100);
-    const top = Math.max(btl, ntl);
-    if (top >= 4) score = Math.min(score, 20);
-    else if (top >= 3) score = Math.min(score, 54);
-    score = Math.round(score);
-    verdict = score >= 70 ? '推荐' : score >= 56 ? '可以考虑' : score >= 40 ? '谨慎' : '不推荐';
-  }
+  // ---- Score = snow conditions only. Safety is reported beside it, never mixed in: how much
+  // avalanche risk to accept and where to go is the skier's decision. ----
+  let score = snow == null ? null : Math.round(snow);
+  let verdict = blocked ? '路不通' : score == null ? '无预报' : score >= 80 ? '推荐' : score >= 65 ? '可以考虑' : score >= 50 ? '谨慎' : '不推荐';
   const r = x => (x == null ? null : Math.round(x));
   return {
     score, verdict, blocked, driveMin,

@@ -1,3 +1,4 @@
+import { stormStats } from './storm.mjs';
 // NRCS SNOTEL stations (USDA AWDB REST API, no key). Map supplement only: NWAC stations stay the
 // source for zone scores, and a SNOTEL site within a few km of an NWAC station is dropped.
 const API = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1';
@@ -32,7 +33,18 @@ export function parseSnotelStation(meta, data, now = Date.now()) {
   const byT = k => new Map((el[k] || []).map(p => [p[0], p[1]]));
   const T = byT('TOBS'), D = byT('SNWD');
   const id = meta.stationId;
+  // Storm and crust from the 10-day series; SWE-pillow increments stand in for hourly precipitation.
+  const W = byT('WTEQ');
+  let prevW = null;
+  const hist = [...new Set(Object.values(el).flat().map(p => p[0]))].sort((a, b) => a - b).map(t => {
+    const w = W.get(t);
+    const pcp = w != null && prevW != null ? Math.max(0, Math.round((w - prevW) * 100) / 100) : null;
+    if (w != null) prevW = w;
+    return [t, T.get(t) ?? null, D.get(t) ?? null, pcp];
+  });
+  const storm = stormStats(hist, now);
   return {
+    storm,
     source: 'SNOTEL', slug: `snotel-${id}`, name: meta.name, lat: meta.latitude, lon: meta.longitude,
     snowElev: Math.round(meta.elevation), time: new Date(last).toISOString(),
     depthIn: depth, snow24In, snowDerived: true, swe24In, densityPct, sweIn: swe,
@@ -51,13 +63,19 @@ export async function fetchSnotel(get, nwacStations = [], { minKm = 6, now = Dat
   const keep = metas.filter(m => m.latitude && !nwacStations.some(s => s.lat != null && km([m.latitude, m.longitude], [s.lat, s.lon]) < minKm));
   const day = ms => new Date(ms - 8 * 3600e3).toISOString().slice(0, 10);
   const out = [];
-  for (let i = 0; i < keep.length; i += 25) {
-    const chunk = keep.slice(i, i + 25);
-    const rows = await get(`${API}/data?stationTriplets=${chunk.map(m => m.stationTriplet).join(',')}&elements=SNWD,WTEQ,TOBS&duration=HOURLY&beginDate=${day(now - 3 * 864e5)}&endDate=${day(now + 864e5)}&periodRef=END`);
+  // Ten days of hourly data is slow to serve: small batches, and one failed batch doesn't lose the rest.
+  let failed = 0;
+  for (let i = 0; i < keep.length; i += 8) {
+    const chunk = keep.slice(i, i + 8);
+    let rows;
+    try {
+      rows = await get(`${API}/data?stationTriplets=${chunk.map(m => m.stationTriplet).join(',')}&elements=SNWD,WTEQ,TOBS&duration=HOURLY&beginDate=${day(now - 10 * 864e5)}&endDate=${day(now + 864e5)}&periodRef=END`);
+    } catch (e) { failed++; continue; }
     for (const m of chunk) {
       const s = parseSnotelStation(m, rows.find(r => r.stationTriplet === m.stationTriplet), now);
       if (s) out.push(s);
     }
   }
+  if (!out.length && failed) throw new Error(`SNOTEL: all ${failed} batches failed`);
   return out;
 }

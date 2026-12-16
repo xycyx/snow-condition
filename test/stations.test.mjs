@@ -142,3 +142,22 @@ test('SNOTEL: 24 h depth/SWE change, and silent stations are dropped', async () 
   assert.equal(s.densityPct, 10);
   assert.equal(parseSnotelStation(meta, data, lastMs + 48 * 3600e3), null);
 });
+
+test('storm stats: snow since the storm began, its ratio, and snow above a rain crust', async () => {
+  const { stormStats, mergeHistory } = await import('../scripts/storm.mjs');
+  const H = 3600e3, t0 = Date.parse('2026-12-10T00:00:00Z');
+  const rows = [];
+  // 24 h of rain at 36 °F (crust), 24 h dry and cold, then 24 h of snow: 12″ from 0.8″ of water.
+  for (let i = 0; i < 72; i++) {
+    const rain = i < 24, snow = i >= 48;
+    rows.push([t0 + i * H, rain ? 36 : 25, 40 + (snow ? (i - 47) * 0.5 : 0), rain ? 0.05 : snow ? 0.8 / 24 : 0]);
+  }
+  const s = stormStats(rows, t0 + 72 * H);
+  assert.equal(s.stormSnowIn, 12);
+  assert.ok(s.stormSlr > 12 && s.stormSlr < 18, `slr ${s.stormSlr}`);
+  assert.equal(s.ongoing, true);
+  assert.equal(s.crustKind, 'rain');
+  assert.equal(s.aboveCrustIn, 12);
+  const m = mergeHistory(rows.slice(0, 40), rows.slice(30), t0 + 72 * H);
+  assert.equal(m.length, 72);
+});

@@ -1,3 +1,4 @@
 site/data/latest.json
 node_modules/
 *.png.tmp
+site/data/station-hist.json

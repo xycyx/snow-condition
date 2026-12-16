@@ -1,0 +1,96 @@
+// Station storm statistics from an hourly history: snow since the last storm began, its water and
+// snow-to-liquid ratio, and how much snow sits above the last rain or melt crust.
+// Rows: [tMs, tempF, depthIn, pcpIn] (pcp = hourly precipitation, or null when there is no gauge).
+
+const H = 3600e3;
+const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
+
+/** Merge an old and a new history (dedupe by hour), keep the last `days` days. */
+export function mergeHistory(old = [], add = [], now = Date.now(), days = 14) {
+  const m = new Map();
+  for (const r of [...old, ...add]) if (r && r[0]) m.set(Math.round(r[0] / H) * H, [Math.round(r[0] / H) * H, ...r.slice(1)]);
+  return [...m.values()].filter(r => r[0] >= now - days * 864e5).sort((a, b) => a[0] - b[0]);
+}
+
+export function stormStats(rows, now = Date.now()) {
+  if (!rows?.length) return null;
+  const n = rows.length;
+  // Depth sensors spike: smooth with a 3-hour median.
+  const d = rows.map((_, i) => median([rows[i - 1]?.[2], rows[i][2], rows[i + 1]?.[2]]));
+  const hasPcp = rows.some(r => r[3] != null);
+  const snowHour = i => {
+    const t = rows[i][1];
+    const rise = i >= 3 && d[i] != null && d[i - 3] != null && d[i] - d[i - 3] >= 0.6;
+    const wet = hasPcp && rows[i][3] >= 0.02 && (t == null || t <= 33);
+    return rise || wet;
+  };
+  const snowIdx = [];
+  for (let i = 0; i < n; i++) if (snowHour(i)) snowIdx.push(i);
+  const out = { hours: Math.round((rows[n - 1][0] - rows[0][0]) / H) + 1 };
+  const depthNow = median(d.slice(-3));
+
+  if (snowIdx.length) {
+    // Storms: snow hours joined while the gaps are under 24 h. Take the latest one that amounted
+    // to something (2″ or more of depth, or 0.25″ of water); flurries don't count as a storm.
+    const clusters = [];
+    for (const i of snowIdx) {
+      const c = clusters.at(-1);
+      if (c && rows[i][0] - rows[c[1]][0] < 24 * H) c[1] = i; else clusters.push([i, i]);
+    }
+    const sizeOf = ([a, b]) => {
+      const pre = d.slice(Math.max(0, a - 6), a + 1).filter(v => v != null);
+      const pk = d.slice(a, Math.min(n, b + 12)).filter(v => v != null);
+      const snow = pre.length && pk.length ? Math.max(...pk) - Math.min(...pre) : 0;
+      const swe = hasPcp ? rows.slice(a, b + 1).reduce((s, r) => s + (r[3] > 0 && (r[1] == null || r[1] <= 33) ? r[3] : 0), 0) : 0;
+      return { snow, swe };
+    };
+    let pick = null;
+    for (let c = clusters.length - 1; c >= 0 && !pick; c--) { const z = sizeOf(clusters[c]); if (z.snow >= 2 || z.swe >= 0.25) pick = clusters[c]; }
+    if (!pick) return finishCrust(out);
+    const [S, L] = pick;
+    const before = d.slice(Math.max(0, S - 6), S + 1).filter(v => v != null);
+    const base = before.length ? Math.min(...before) : null;
+    const peak = Math.max(...d.slice(S, n).filter(v => v != null), -Infinity);
+    const startsAtEdge = S < 3; // storm began before our history: totals are a lower bound
+    out.stormStart = new Date(rows[S][0]).toISOString();
+    out.stormEnd = new Date(rows[L][0]).toISOString();
+    out.ongoing = now - rows[L][0] < 4 * H;
+    out.partial = startsAtEdge;
+    if (base != null && depthNow != null) {
+      out.stormSnowIn = Math.max(0, Math.round(depthNow - base));
+      out.stormPeakIn = Number.isFinite(peak) ? Math.max(0, Math.round(peak - base)) : null;
+    }
+    if (hasPcp) {
+      const swe = rows.slice(S, L + 1).reduce((s, r) => s + (r[3] > 0 && (r[1] == null || r[1] <= 33) ? r[3] : 0), 0);
+      out.stormSweIn = Math.round(swe * 100) / 100;
+      const snow = out.stormPeakIn;
+      if (snow >= 3 && swe >= 0.2) {
+        const slr = snow / swe;
+        if (slr >= 4 && slr <= 30) out.stormSlr = Math.round(slr * 10) / 10;
+      }
+    }
+  }
+
+  return finishCrust(out);
+
+  function finishCrust(out) {
+  // The last crust: rain at the gauge, or three or more hours above 34 °F.
+  let crust = -1, kind = null, warm = 0, lastRain = -99;
+  for (let i = 0; i < n; i++) {
+    const t = rows[i][1];
+    const rain = hasPcp && rows[i][3] >= 0.02 && t != null && t >= 34;
+    warm = t != null && t >= 34 ? warm + 1 : 0;
+    if (rain) { crust = i; kind = 'rain'; lastRain = i; }
+    else if (warm >= 3) { crust = i; kind = i - lastRain <= 6 ? 'rain' : 'melt'; }
+  }
+  if (crust >= 0) {
+    // The crust forms when it cools again: measure from the first hour back below freezing.
+    let j = crust;
+    while (j < n - 1 && (rows[j][1] ?? 0) > 32) j++;
+    out.crustAt = new Date(rows[j][0]).toISOString();
+    out.crustKind = kind;
+    if (d[j] != null && depthNow != null) out.aboveCrustIn = Math.max(0, Math.round(depthNow - d[j]));
+  }
+  return out;
+  }
+}

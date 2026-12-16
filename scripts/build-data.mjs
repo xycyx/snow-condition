@@ -13,6 +13,7 @@ import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
+import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals } from './ensemble.mjs';
@@ -170,6 +171,23 @@ for (const st of cfg.nwacStationPages || []) {
   });
   if (r) nwacSt[st.slug] = { slug: st.slug, name: st.name, lat: st.lat, lon: st.lon, url: `https://nwac.us/weather/stations/${st.slug}`, ...r };
   await new Promise(res => setTimeout(res, 300)); // be gentle with nwac.us
+}
+
+// Station pages show only 24 hours. Keep a rolling 14-day history (in the deployed site) so each
+// station can report the snow since the last storm began and the snow above the last crust.
+const histFile = join(dirname(out), 'station-hist.json');
+const prevHist = await (async () => {
+  if (repo) {
+    const [owner, name] = repo.split('/');
+    try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/station-hist.json`, { tries: 1 }); } catch { return {}; }
+  }
+  try { return JSON.parse(await readFile(histFile, 'utf8')); } catch { return {}; }
+})();
+const stationHist = {};
+for (const s of Object.values(nwacSt)) {
+  const rows = (s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3]]);
+  stationHist[s.slug] = mergeHistory(prevHist[s.slug], rows, now.getTime());
+  s.storm = stormStats(stationHist[s.slug], now.getTime());
 }
 
 // ---- Models: Open-Meteo (ECMWF etc.) and Windy ----
@@ -383,6 +401,7 @@ if (process.env.ANTHROPIC_API_KEY) {
 
 await mkdir(dirname(out), { recursive: true });
 await writeFile(out, JSON.stringify(data));
+await writeFile(histFile, JSON.stringify(stationHist));
 console.log(`wrote ${out}`);
 for (const [k, v] of Object.entries(status)) console.log(`  ${k}: ok ${v.ok}, fail ${v.fail}${v.errors.length ? ' — ' + v.errors.join('; ') : ''}`);
 for (const z of zones.slice(2, 5)) {
