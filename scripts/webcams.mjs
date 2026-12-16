@@ -78,6 +78,10 @@ async function shootPlayer(browser, page, sel, file) {
     }
   }
   const video = frame ? await frame.evaluate(() => { const v = document.querySelector('video'); return v ? `video rs${v.readyState} ns${v.networkState} err${v.error?.code || 0} ${v.paused ? 'paused' : 'playing'} t${v.currentTime.toFixed(1)} ${v.videoWidth}x${v.videoHeight} src ${(v.currentSrc || v.src || '').slice(0, 70)} poster ${(v.poster || '').slice(0, 90)} | ${document.body?.innerText?.replace(/\s+/g, ' ').slice(0, 60)}` : `no video; ${document.body?.innerText?.replace(/\s+/g, ' ').slice(0, 60)}`; }).catch(e => 'eval ' + e.message.slice(0, 40)) : 'no frame';
+  // A player whose video never started shows a play screen, an error or a bot check (YouTube asks data-centre
+  // visitors to sign in): that is not the camera's picture, so no still. The ▶ button still works for a real visitor.
+  if (frame && await frame.evaluate(() => { const v = document.querySelector('video'); return !!v && v.readyState < 2; }).catch(() => false))
+    return { file: null, std: 0, video, hash: '-' };
   await page.waitForTimeout(2500);
   const png = await el.screenshot({ type: 'png', timeout: 15000 }).catch(() => null);
   if (!png) return null;

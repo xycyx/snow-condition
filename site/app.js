@@ -669,7 +669,7 @@ function camSection(z) {
     : `<a class="camlive" href="${esc(c.link || c.live)}" target="_blank" rel="noopener">▶ ${T('直播（官方页面）', 'Live (official page)')}</a>`;
   const figs = cams.map(c => `<figure><div class="camimg">${c.img
       ? `<a href="${esc(c.link || c.img)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(src(c))}" alt="${esc(tx(c, 'title'))}" ${fail}></a>`
-      : `<span class="camfail">${T('直播，没有截图', 'Live only, no still')}</span>`}${liveBtn(c)}</div><figcaption>${esc(tx(c, 'title'))}${tag(c)}</figcaption></figure>`).join('');
+      : `<span class="camfail">${T('只有直播，点 ▶ 播放', 'Live stream only: press ▶')}</span>`}${liveBtn(c)}</div><figcaption>${esc(tx(c, 'title'))}${tag(c)}</figcaption></figure>`).join('');
   const wsdot = cams.some(c => !c.src);
   return `<section class="wide"><h3>${T('摄像头和链接', 'Cameras and links')}</h3>
     ${figs ? `<div class="cams">${figs}</div>` : ''}
