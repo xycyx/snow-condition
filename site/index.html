@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>华盛顿州野雪</title>
+<meta name="description" content="华盛顿州野雪每日看板：NWAC 雪崩预报、NWS 天气、WSDOT 山口路况、气象站和摄像头，按安全性和雪况给各区域排序。">
+<meta name="theme-color" content="#13232f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap">
+    <div class="brand">
+      <h1>华盛顿州野雪</h1>
+      <p id="meta">正在加载数据…</p>
+    </div>
+    <div class="ctl">
+      <div class="seg" id="days" role="tablist" aria-label="选择日期"></div>
+      <div class="seg" id="sort" aria-label="排序">
+        <button data-sort="score" aria-pressed="true">按推荐</button>
+        <button data-sort="geo" aria-pressed="false">由北到南</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+<div class="warn"><div class="wrap">排序只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。</div></div>
+
+<main class="wrap">
+  <div id="offline" class="offline" hidden></div>
+  <section id="pick" class="pick" aria-live="polite"></section>
+  <section id="list" class="list"></section>
+  <section id="afd" class="afd"></section>
+  <footer class="foot">
+    <h2>评分怎么算</h2>
+    <div class="rows" id="weights"></div>
+    <p>安全分按 NWAC 林线以下（60%）和林线附近（40%）的危险等级计算；有持久弱层再扣分。林线附近为“显著”时总分最多 54（谨慎），任何一层为“高”及以上时最多 20（不推荐）。雪况看前一天 16 点到当天中午的预报降雪、气象站 72 小时雪深变化，以及雪线是否高过区域。天气看白天阵风、云量和降水概率。路况和车程从 Mercer Island 出发计算，车程是正常路况下的估计。76 分以上为“推荐”，60–75 “可以考虑”，42–59 “谨慎”，更低为“不推荐”。</p>
+    <h2>数据来源</h2>
+    <div id="status"></div>
+    <p class="fine">NWAC / avalanche.org · NWS api.weather.gov · WSDOT Traveler Information API · Synoptic Data（NWAC 等气象站）。数据每小时由 GitHub Actions 更新一次。</p>
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

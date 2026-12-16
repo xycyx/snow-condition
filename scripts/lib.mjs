@@ -1,0 +1,455 @@
+// Pure helpers: time windows, NWS grid parsing, WSDOT / Synoptic / NWAC parsing, scoring.
+// No network here so everything is unit-testable.
+
+export const TZ = 'America/Los_Angeles';
+const HOUR = 3600e3;
+
+// ---------- time ----------
+
+/** UTC offset of Pacific time at `date`, in hours (e.g. -8). */
+export function pacificOffset(date) {
+  const s = new Intl.DateTimeFormat('en-US', { timeZone: TZ, timeZoneName: 'shortOffset' })
+    .formatToParts(date).find(p => p.type === 'timeZoneName').value; // "GMT-8"
+  const m = s.match(/GMT([+-]\d+)(?::(\d+))?/);
+  return m ? Number(m[1]) : -8;
+}
+
+/** Pacific calendar date {y,m,d} of `date`. */
+export function pacificDate(date) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', {
+    timeZone: TZ, year: 'numeric', month: 'numeric', day: 'numeric'
+  }).formatToParts(date).map(x => [x.type, x.value]));
+  return { y: +p.year, m: +p.month, d: +p.day };
+}
+
+/** Pacific hour (0-23) of `date`. */
+export function pacificHour(date) {
+  return +new Intl.DateTimeFormat('en-US', { timeZone: TZ, hour: 'numeric', hourCycle: 'h23' }).format(date);
+}
+
+/** Pacific date string YYYY-MM-DD of `date` (+ `addDays`). */
+export function pacificDay(date, addDays = 0) {
+  const { y, m, d } = pacificDate(date);
+  return new Date(Date.UTC(y, m - 1, d + addDays)).toISOString().slice(0, 10);
+}
+
+/** UTC ms of Pacific local time y-m-d hh:00 (day may overflow; Date handles it). */
+export function pacificTime(y, m, d, hh) {
+  const guess = Date.UTC(y, m - 1, d, hh);
+  return guess - pacificOffset(new Date(guess)) * HOUR;
+}
+
+/**
+ * Windows for day `i` (0 = today, 1 = tomorrow), Pacific time.
+ * tour:  07:00–16:00 that day (when you are out skiing)
+ * accum: 16:00 the day before → 12:00 that day (snow that falls before/while you ski)
+ */
+export function dayWindows(now, i) {
+  const { y, m, d } = pacificDate(now);
+  const day = d + i;
+  return {
+    date: new Date(pacificTime(y, m, day, 12)).toISOString().slice(0, 10),
+    tour: [pacificTime(y, m, day, 7), pacificTime(y, m, day, 16)],
+    accum: [pacificTime(y, m, day - 1, 16), pacificTime(y, m, day, 12)],
+  };
+}
+
+// ---------- NWS grid ----------
+
+export function parseDuration(s) {
+  const m = s.match(/^P(?:(\d+)D)?(?:T(?:(\d+)H)?(?:(\d+)M)?)?$/);
+  if (!m) return 0;
+  return ((+(m[1] || 0)) * 24 + (+(m[2] || 0)) + (+(m[3] || 0)) / 60) * HOUR;
+}
+
+/** [{start,end,value}] from a grid layer, with units converted by `conv`. */
+export function gridSeries(layer, conv = v => v) {
+  if (!layer || !Array.isArray(layer.values)) return [];
+  return layer.values.map(({ validTime, value }) => {
+    const [t, dur] = validTime.split('/');
+    const start = Date.parse(t);
+    return { start, end: start + parseDuration(dur), value: value == null ? null : conv(value) };
+  }).filter(x => x.value != null && !Number.isNaN(x.start));
+}
+
+const overlap = (a0, a1, b0, b1) => Math.max(0, Math.min(a1, b1) - Math.max(a0, b0));
+
+/** Sum of an accumulation layer over [t0,t1], prorated. Returns null if no coverage. */
+export function sumOver(series, [t0, t1]) {
+  let total = 0, covered = 0;
+  for (const s of series) {
+    const o = overlap(s.start, s.end, t0, t1);
+    if (o > 0) { total += s.value * o / (s.end - s.start); covered += o; }
+  }
+  return covered ? total : null;
+}
+
+/** Values of an instantaneous layer overlapping [t0,t1]. */
+export function valuesOver(series, [t0, t1]) {
+  return series.filter(s => overlap(s.start, s.end, t0, t1) > 0).map(s => s.value);
+}
+
+export const max = a => (a.length ? Math.max(...a) : null);
+export const min = a => (a.length ? Math.min(...a) : null);
+export const avg = a => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const r1 = v => (v == null ? null : Math.round(v * 10) / 10);
+const r0 = v => (v == null ? null : Math.round(v));
+
+export const conv = {
+  mmToIn: v => v / 25.4,
+  mToFt: v => v * 3.28084,
+  kmhToMph: v => v / 1.609344,
+  cToF: v => v * 9 / 5 + 32,
+};
+
+/** Summarise NWS grid properties for a day's windows. */
+export function summariseGrid(props, win) {
+  const snow = gridSeries(props.snowfallAmount, conv.mmToIn);
+  const qpf = gridSeries(props.quantitativePrecipitation, conv.mmToIn);
+  const level = gridSeries(props.snowLevel, conv.mToFt);
+  const gust = gridSeries(props.windGust, conv.kmhToMph);
+  const wind = gridSeries(props.windSpeed, conv.kmhToMph);
+  const temp = gridSeries(props.temperature, conv.cToF);
+  const sky = gridSeries(props.skyCover);
+  const pop = gridSeries(props.probabilityOfPrecipitation);
+  const both = [win.accum[0], win.tour[1]];
+  return {
+    snowIn: r1(sumOver(snow, win.accum)),
+    tourSnowIn: r1(sumOver(snow, win.tour)),
+    precipIn: r1(sumOver(qpf, both)),
+    snowLevelMaxFt: r0(max(valuesOver(level, both))),
+    snowLevelMinFt: r0(min(valuesOver(level, both))),
+    gustMaxMph: r0(max(valuesOver(gust, win.tour))),
+    windAvgMph: r0(avg(valuesOver(wind, win.tour))),
+    tempMaxF: r0(max(valuesOver(temp, win.tour))),
+    tempMinF: r0(min(valuesOver(temp, win.tour))),
+    skyAvg: r0(avg(valuesOver(sky, win.tour))),
+    popMax: r0(max(valuesOver(pop, win.tour))),
+  };
+}
+
+/** 6-hour buckets for the next `hours` hours: snowfall (in) and max snow level (ft). */
+export function gridOutlook(props, now, hours = 72) {
+  const snow = gridSeries(props.snowfallAmount, conv.mmToIn);
+  const level = gridSeries(props.snowLevel, conv.mToFt);
+  const temp = gridSeries(props.temperature, conv.cToF);
+  // Align to Pacific 6h boundaries (0,6,12,18 local).
+  const off = pacificOffset(now) * HOUR;
+  const start = Math.floor((now.getTime() + off) / (6 * HOUR)) * 6 * HOUR - off;
+  const out = [];
+  for (let t = start; t < start + hours * HOUR; t += 6 * HOUR) {
+    const w = [t, t + 6 * HOUR];
+    out.push({
+      t: new Date(t).toISOString(),
+      snowIn: r1(sumOver(snow, w)),
+      snowLevelFt: r0(max(valuesOver(level, w))),
+      tempF: r0(avg(valuesOver(temp, w))),
+    });
+  }
+  return out;
+}
+
+// ---------- NWAC (avalanche.org) ----------
+
+export const DANGER = ['无', '低', '中等', '显著', '高', '极高'];
+export const DANGER_EN = ['none', 'low', 'moderate', 'considerable', 'high', 'extreme'];
+
+export function stripHtml(html) {
+  if (!html) return '';
+  return String(html)
+    .replace(/<\s*(br|\/p|\/li|\/h\d)\s*\/?>/gi, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"').replace(/&#0?39;|&rsquo;|&lsquo;/g, "'").replace(/&ldquo;|&rdquo;/g, '"')
+    .replace(/&mdash;/g, '—').replace(/&ndash;/g, '–').replace(/&#\d+;/g, '')
+    .replace(/[ \t]+/g, ' ').replace(/\n\s*\n+/g, '\n').trim();
+}
+
+const PROBLEM_ZH = {
+  'Wind Slab': '风板', 'Storm Slab': '暴风雪板', 'Persistent Slab': '持久板',
+  'Deep Persistent Slab': '深层持久板', 'Loose Wet': '湿松雪', 'Loose Dry': '干松雪',
+  'Wet Slab': '湿板', 'Cornice': '雪檐', 'Glide': '滑移',
+};
+
+export function parseNwacProduct(p) {
+  if (!p || !p.danger) return null;
+  const byDay = {};
+  for (const d of p.danger) {
+    byDay[d.valid_day] = { btl: d.lower, ntl: d.middle, atl: d.upper };
+  }
+  const problems = (p.forecast_avalanche_problems || [])
+    .sort((a, b) => (a.rank || 0) - (b.rank || 0))
+    .map(x => {
+      const loc = x.location || [];
+      const elev = ['lower', 'middle', 'upper'].filter(e => loc.some(l => l.endsWith(' ' + e)));
+      return {
+        name: x.name,
+        zh: PROBLEM_ZH[x.name] || x.name,
+        likelihood: x.likelihood,
+        size: x.size || [],
+        elev,
+        aspects: loc,
+        discussion: stripHtml(x.discussion).slice(0, 1200),
+      };
+    });
+  return {
+    published: p.published_time,
+    expires: p.expires_time,
+    author: p.author,
+    days: byDay,
+    problems,
+    bottomLine: stripHtml(p.bottom_line),
+    discussion: stripHtml(p.hazard_discussion).slice(0, 3000),
+  };
+}
+
+// ---------- WSDOT ----------
+
+/** "/Date(1700000000000-0800)/" → ISO */
+export function wsdotDate(s) {
+  const m = String(s || '').match(/\/Date\((\d+)/);
+  return m ? new Date(+m[1]).toISOString() : null;
+}
+
+export function parsePass(p) {
+  const restrictions = [p.RestrictionOne, p.RestrictionTwo]
+    .filter(r => r && r.RestrictionText && !/^no restrictions?\.?$/i.test(r.RestrictionText.trim()))
+    .map(r => ({ dir: r.TravelDirection, text: r.RestrictionText.trim() }));
+  const all = [p.RoadCondition, ...restrictions.map(r => r.text)].join(' ');
+  return {
+    name: p.MountainPassName,
+    road: (p.RoadCondition || '').trim(),
+    weather: (p.WeatherCondition || '').trim(),
+    tempF: p.TemperatureInFahrenheit ?? null,
+    elevFt: p.ElevationInFeet ?? null,
+    restrictions,
+    closed: /\bclosed\b/i.test(all) && !/lane closed|shoulder closed/i.test(all),
+    chains: /chains? (are )?required/i.test(all),
+    traction: /traction tires (are )?(advised|required)/i.test(all),
+    updated: wsdotDate(p.DateUpdated),
+  };
+}
+
+const toRad = d => d * Math.PI / 180;
+export function km([a, b], [c, d]) {
+  const x = Math.sin(toRad(c - a) / 2) ** 2 +
+    Math.cos(toRad(a)) * Math.cos(toRad(c)) * Math.sin(toRad(d - b) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(x));
+}
+
+export function pickCameras(cams, center, radiusKm, limit = 6) {
+  return cams
+    .filter(c => c.IsActive !== false && c.ImageURL)
+    .map(c => {
+      const lat = c.CameraLocation?.Latitude ?? c.DisplayLatitude;
+      const lon = c.CameraLocation?.Longitude ?? c.DisplayLongitude;
+      return { c, dist: lat && lon ? km(center, [lat, lon]) : Infinity };
+    })
+    .filter(x => x.dist <= radiusKm)
+    .sort((a, b) => a.dist - b.dist)
+    .slice(0, limit)
+    .map(({ c, dist }) => ({
+      title: c.Title,
+      img: c.ImageURL.replace(/^http:/, 'https:'),
+      road: c.CameraLocation?.RoadName || '',
+      km: Math.round(dist * 10) / 10,
+      source: 'WSDOT',
+    }));
+}
+
+// ---------- Synoptic (MesoWest) stations ----------
+
+function seriesOf(obs, v) {
+  const k = Object.keys(obs).find(k => k.startsWith(v + '_set_'));
+  return k ? obs[k] : null;
+}
+
+/** Latest value and change over N hours for a station's time series. */
+function changeOver(times, vals, hours) {
+  if (!vals) return null;
+  let last = vals.length - 1;
+  while (last >= 0 && vals[last] == null) last--;
+  if (last < 0) return null;
+  const target = times[last] - hours * HOUR;
+  let best = -1;
+  for (let i = 0; i <= last; i++) {
+    if (vals[i] == null) continue;
+    if (Math.abs(times[i] - target) <= 2 * HOUR && (best < 0 || Math.abs(times[i] - target) < Math.abs(times[best] - target))) best = i;
+  }
+  return best < 0 ? null : vals[last] - vals[best];
+}
+
+export function parseSynoptic(json, now = Date.now()) {
+  const out = [];
+  for (const s of json?.STATION || []) {
+    const o = s.OBSERVATIONS || {};
+    const times = (o.date_time || []).map(Date.parse);
+    if (!times.length) continue;
+    const latest = v => {
+      const a = seriesOf(o, v);
+      if (!a) return null;
+      for (let i = a.length - 1; i >= 0; i--) if (a[i] != null) return a[i];
+      return null;
+    };
+    const t24 = now - 24 * HOUR;
+    const inLast = (v) => {
+      const a = seriesOf(o, v);
+      return a ? a.filter((x, i) => x != null && times[i] >= t24) : [];
+    };
+    const depth = seriesOf(o, 'snow_depth');
+    const temps = inLast('air_temp');
+    // Keep a compact hourly series for charts (last 72 h).
+    const hourly = [];
+    let lastHour = -Infinity;
+    for (let i = 0; i < times.length; i++) {
+      if (times[i] - lastHour < 0.9 * HOUR) continue;
+      lastHour = times[i];
+      hourly.push([
+        new Date(times[i]).toISOString(),
+        r1(seriesOf(o, 'air_temp')?.[i] ?? null),
+        r1(depth?.[i] ?? null),
+        r0(seriesOf(o, 'wind_speed')?.[i] ?? null),
+        r0(seriesOf(o, 'wind_gust')?.[i] ?? null),
+      ]);
+    }
+    out.push({
+      id: s.STID,
+      name: s.NAME,
+      elevFt: s.ELEVATION ? Math.round(+s.ELEVATION) : null,
+      distMi: s.DISTANCE != null ? r1(+s.DISTANCE) : null,
+      time: new Date(times[times.length - 1]).toISOString(),
+      tempF: r1(latest('air_temp')),
+      tempMax24F: r1(max(temps)),
+      tempMin24F: r1(min(temps)),
+      windMph: r0(latest('wind_speed')),
+      gustMph: r0(latest('wind_gust')),
+      gustMax24Mph: r0(max(inLast('wind_gust'))),
+      windDir: r0(latest('wind_direction')),
+      depthIn: r1(latest('snow_depth')),
+      depth24In: r1(changeOver(times, depth, 24)),
+      depth72In: r1(changeOver(times, depth, 72)),
+      hourly,
+    });
+  }
+  return out;
+}
+
+// ---------- scoring ----------
+
+const SAFETY = { '-1': null, 0: 100, 1: 100, 2: 78, 3: 38, 4: 5, 5: 0 };
+const PERSISTENT = /persistent/i;
+
+function interp(x, pts) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) {
+    const [x1, y1] = pts[i];
+    const [x0, y0] = pts[i - 1];
+    if (x <= x1) return y0 + (y1 - y0) * (x - x0) / (x1 - x0);
+  }
+  return pts[pts.length - 1][1];
+}
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+/**
+ * Score one zone for one day.
+ * input: { zone, danger:{btl,ntl,atl}|null, problems:[], wx: summariseGrid() | null,
+ *          obsSnow72In: number|null, pass: parsePass()|null, month }
+ * Returns { score, verdict, parts:{safety,snow,weather,access}, reasons:[{t,good}], driveMin }
+ */
+export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null, pass, month }) {
+  const reasons = [];
+  const say = (t, good) => reasons.push({ t, good });
+
+  // Safety
+  let safety = null;
+  const btl = danger?.btl, ntl = danger?.ntl, atl = danger?.atl;
+  if (danger && btl > 0 && ntl > 0) {
+    safety = 0.6 * SAFETY[btl] + 0.4 * SAFETY[ntl];
+    const persistent = problems.filter(p => PERSISTENT.test(p.name));
+    if (persistent.length) {
+      safety -= 12;
+      say(`有${persistent.map(p => p.zh).join('、')}问题：难以预测，需保守选线`, false);
+    }
+    const top = Math.max(btl, ntl, atl || 0);
+    if (btl < ntl) say(`林线以下${DANGER[btl]}，林线附近${DANGER[ntl]}：林间更稳妥`, btl <= 2);
+    else say(`雪崩危险：林线以下及附近均为${DANGER[ntl]}`, ntl <= 2);
+    if (atl && atl > ntl) say(`高山区${DANGER[atl]}，避开林线以上`, false);
+    if (top >= 4) say('危险等级为高或以上：不建议进入雪崩地形', false);
+    safety = clamp(safety, 0, 100);
+  }
+
+  // Snow
+  let snow = null;
+  if (wx) {
+    const fc = wx.snowIn ?? 0;
+    const recent = obsSnow72In != null && obsSnow72In > 0 ? obsSnow72In : 0;
+    const fresh = fc + 0.5 * recent;
+    snow = interp(fresh, [[0, 25], [2, 45], [4, 60], [6, 72], [10, 85], [16, 95]]);
+    if (fc >= 1) say(`预报新雪 ${fc}″（前一天傍晚到当天中午）`, true);
+    else say('近期几乎没有新雪', false);
+    if (recent >= 2) say(`气象站 72 小时雪深增加 ${recent}″`, true);
+    if (wx.snowLevelMaxFt != null) {
+      if (wx.snowLevelMaxFt > zone.topFt) { snow -= 35; say(`雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false); }
+      else if (wx.snowLevelMaxFt > zone.baseFt) { snow -= 12; say(`雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false); }
+    }
+    if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { snow -= 10; say(`白天最高约 ${wx.tempMaxF}°F：雪面可能变湿重`, false); }
+    snow = clamp(snow, 0, 100);
+  }
+
+  // Weather
+  let weather = null;
+  if (wx) {
+    weather = 100;
+    const g = wx.gustMaxMph;
+    if (g != null) {
+      if (g > 45) { weather -= 45; say(`阵风可达 ${g} mph：风很大，注意新形成的风板`, false); }
+      else if (g > 35) { weather -= 30; say(`阵风可达 ${g} mph`, false); }
+      else if (g > 25) weather -= 12;
+      else say(`风不大（阵风 ${g} mph 以内）`, true);
+    }
+    if (wx.popMax != null && wx.popMax >= 80) weather -= 12;
+    if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; say('全天阴天：能见度和平光可能是问题', false); }
+    else if (wx.skyAvg != null && wx.skyAvg <= 40) say('天气比较晴朗', true);
+    weather = clamp(weather, 0, 100);
+  }
+
+  // Access
+  let driveMin = zone.driveMin;
+  let access = 100;
+  let blocked = false;
+  const sc = zone.seasonalClosure;
+  if (pass?.closed) {
+    if (sc) { driveMin = sc.altDriveMin; say(sc.note, false); }
+    else { blocked = true; say(`${pass.name}：封路`, false); }
+  } else if (!pass && sc && sc.months.includes(month)) {
+    driveMin = sc.altDriveMin;
+    say(sc.note + '（按季节推测，未取得实时路况）', false);
+  }
+  if (pass?.chains) { access -= 15; say(`${pass.name}：要求雪链`, false); }
+  else if (pass?.traction) { access -= 6; say(`${pass.name}：建议雪地胎`, false); }
+  if (zone.accessNote) say(zone.accessNote, null);
+  access -= clamp((driveMin - 50) * 0.4, 0, 80);
+  access = clamp(access, 0, 100);
+
+  // Combine
+  let score = null, verdict = '无预报';
+  if (safety != null) {
+    const w = (v, x) => (v == null ? 0 : v * x);
+    const wsum = 0.45 + (snow != null ? 0.30 : 0) + (weather != null ? 0.15 : 0) + 0.10;
+    score = (w(safety, 0.45) + w(snow, 0.30) + w(weather, 0.15) + w(access, 0.10)) / wsum;
+    const top = Math.max(btl, ntl);
+    if (top >= 4) score = Math.min(score, 20);
+    else if (top >= 3) score = Math.min(score, 54);
+    if (blocked) score = Math.min(score, 10);
+    score = Math.round(score);
+    verdict = score >= 76 ? '推荐' : score >= 60 ? '可以考虑' : score >= 42 ? '谨慎' : '不推荐';
+  } else {
+    say('NWAC 今天没有发布这个区域的危险等级', null);
+  }
+  const r = x => (x == null ? null : Math.round(x));
+  return {
+    score, verdict, blocked, driveMin,
+    parts: { safety: r(safety), snow: r(snow), weather: r(weather), access: r(access) },
+    reasons,
+  };
+}
