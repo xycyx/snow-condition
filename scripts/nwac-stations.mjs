@@ -1,0 +1,130 @@
+// NWAC weather stations: parses the last-24-hour table that nwac.us/weather/stations/<slug> renders,
+// and works out new snow, water equivalent (SWE) and new-snow density for each station.
+import { tableGrid } from './nwac-weather.mjs';
+import { pacificTime, pacificDate } from './lib.mjs';
+
+const num = s => {
+  const t = String(s ?? '').trim();
+  if (!t || t === '–' || t === '-') return null;
+  const v = Number(t.replace(/,/g, ''));
+  return Number.isFinite(v) ? v : null;
+};
+
+/** "Temp °F 3760 '" → { v: 'Temp', unit: '°F', elev: 3760 } */
+function parseHead(h) {
+  const m = h.match(/^(\S+)\s*(.*?)\s*(\d{3,5})\s*'?$/);
+  if (!m) return { v: h.split(' ')[0], unit: '', elev: null };
+  return { v: m[1], unit: m[2].trim(), elev: +m[3] };
+}
+
+/** "12/15 23:00" (Pacific) → ISO, picking the year so the time is not in the future. */
+function parseTime(s, now) {
+  const m = s.match(/(\d{1,2})\/(\d{1,2})\s+(\d{1,2}):(\d{2})/);
+  if (!m) return null;
+  let { y } = pacificDate(now);
+  let t = pacificTime(y, +m[1], +m[2], +m[3]) + (+m[4]) * 60e3;
+  if (t > now.getTime() + 36e5) t = pacificTime(y - 1, +m[1], +m[2], +m[3]) + (+m[4]) * 60e3;
+  return t;
+}
+
+/** Table HTML → { cols: [{v, unit, elev}], rows: [{t, vals:[]}] } (oldest first). */
+export function parseStationPage(html, now = new Date()) {
+  const m = html.match(/<table[\s\S]*?<\/table>/i);
+  if (!m) return null;
+  const g = tableGrid(m[0]);
+  const all = [...g.head, ...g.body];
+  const headIdx = all.findIndex(r => /^Time/i.test(r[0] || ''));
+  if (headIdx < 0) return null;
+  const cols = all[headIdx].slice(1).map(parseHead);
+  const rows = all.slice(headIdx + 1)
+    .map(r => ({ t: parseTime(r[0] || '', now), vals: r.slice(1).map(num) }))
+    .filter(r => r.t != null)
+    .sort((a, b) => a.t - b.t);
+  return { cols, rows };
+}
+
+export function densityLabel(pct) {
+  if (pct == null) return null;
+  if (pct < 6) return '很轻的粉雪';
+  if (pct < 9) return '轻粉';
+  if (pct < 12) return '普通密度';
+  if (pct < 16) return '偏重';
+  return '重湿雪';
+}
+
+/** Summarise one station table. */
+export function summariseStation(t) {
+  if (!t || !t.rows.length) return null;
+  const { cols, rows } = t;
+  const idx = (v, pick = 'high') => {
+    const c = cols.map((c, i) => ({ ...c, i })).filter(c => c.v === v && rows.some(r => r.vals[c.i] != null));
+    if (!c.length) return -1;
+    c.sort((a, b) => (pick === 'high' ? (b.elev || 0) - (a.elev || 0) : (a.elev || 0) - (b.elev || 0)));
+    return c[0].i;
+  };
+  const series = i => (i < 0 ? [] : rows.map(r => r.vals[i]));
+  const last = a => { for (let k = a.length - 1; k >= 0; k--) if (a[k] != null) return a[k]; return null; };
+  const vals = a => a.filter(v => v != null);
+  const r1 = v => (v == null ? null : Math.round(v * 10) / 10);
+
+  const tHi = idx('Temp', 'high'), tLo = idx('Temp', 'low');
+  const spd = idx('Spd'), gust = idx('Gust'), dir = idx('Dir');
+  const pcp = idx('Pcp1');
+  // Snow sensors: use the elevation that has the precip gauge when possible.
+  const pcpElev = pcp >= 0 ? cols[pcp].elev : null;
+  const near = v => {
+    const c = cols.map((c, i) => ({ ...c, i })).filter(c => c.v === v && rows.some(r => r.vals[c.i] != null));
+    if (!c.length) return -1;
+    c.sort((a, b) => Math.abs((a.elev || 0) - (pcpElev || 0)) - Math.abs((b.elev || 0) - (pcpElev || 0)));
+    return c[0].i;
+  };
+  const sno24 = near('24Sno'), depth = near('SnoHt');
+
+  const temps = series(tHi), depths = series(depth), pcps = series(pcp), gusts = series(gust);
+  let snow24In = sno24 >= 0 ? last(series(sno24)) : null;
+  let snowDerived = false;
+  if (snow24In == null && depths.some(v => v != null)) {
+    // Snow-depth sensors spike; use the median of the last 3 readings against the 24 h minimum.
+    const d = vals(depths);
+    const tail = d.slice(-3).sort((a, b) => a - b);
+    snow24In = Math.max(0, tail[Math.floor(tail.length / 2)] - Math.min(...d));
+    snowDerived = true;
+  }
+  // More than 30″ in 24 h from a station sensor is almost always a glitch.
+  if (snow24In != null && snow24In > 30) snow24In = null;
+  const swe24In = pcp >= 0 ? r1(vals(pcps).reduce((s, v) => s + v, 0)) : null;
+  // Rain: precipitation in hours when it was above freezing at the gauge.
+  let rainIn = null;
+  if (pcp >= 0) {
+    const tg = (() => {
+      const c = cols.map((c, i) => ({ ...c, i })).filter(c => c.v === 'Temp');
+      c.sort((a, b) => Math.abs((a.elev || 0) - (pcpElev || 0)) - Math.abs((b.elev || 0) - (pcpElev || 0)));
+      return c.length ? c[0].i : -1;
+    })();
+    rainIn = 0;
+    rows.forEach(r => { const p = r.vals[pcp], tt = tg >= 0 ? r.vals[tg] : null; if (p > 0 && tt != null && tt >= 34) rainIn += p; });
+    rainIn = r1(rainIn);
+  }
+  let densityPct = null;
+  if (snow24In != null && snow24In >= 1.5 && swe24In != null && swe24In > 0) {
+    densityPct = Math.round((swe24In / snow24In) * 1000) / 10;
+    if (densityPct > 40) densityPct = null; // sensor glitch
+  }
+  const elevOf = i => (i >= 0 ? cols[i].elev : null);
+  return {
+    time: new Date(rows[rows.length - 1].t).toISOString(),
+    hours: rows.length,
+    tempF: last(temps), tempElev: elevOf(tHi),
+    tempMax24F: vals(temps).length ? Math.max(...vals(temps)) : null,
+    tempMin24F: vals(temps).length ? Math.min(...vals(temps)) : null,
+    tempLowF: tLo !== tHi ? last(series(tLo)) : null, tempLowElev: tLo !== tHi ? elevOf(tLo) : null,
+    windMph: last(series(spd)), gustMph: last(gusts), gustMax24Mph: vals(gusts).length ? Math.max(...vals(gusts)) : null,
+    windDirDeg: last(series(dir)), windElev: elevOf(spd),
+    snow24In, snowDerived, snowElev: elevOf(sno24 >= 0 ? sno24 : depth),
+    depthIn: last(depths),
+    swe24In, rainIn,
+    densityPct, density: densityLabel(densityPct),
+    // Compact hourly series for charts: [iso, temp, depth, pcp1, gust]
+    hourly: rows.map((r, k) => [new Date(r.t).toISOString(), temps[k] ?? null, depths[k] ?? null, pcps[k] ?? null, gusts[k] ?? null]),
+  };
+}

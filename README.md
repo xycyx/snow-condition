@@ -7,7 +7,11 @@
 - 数值模型对比：ECMWF IFS、ECMWF AIFS、GFS、ICON、HRDPS、HRRR、NBM（来自 Open-Meteo，免费，非商业用途），可选加上 Windy Point Forecast API 的模型（在 `config/zones.json` 的 `windyModels` 里填，比如 `["gfs", "hrrrConus"]`；默认关闭，因为测试版 key 的数据是打乱的。2026-12 测试时 Windy 的 `namConus` 一直返回 HTTP 500）
 - NWS 天气（api.weather.gov）：新雪、雪线、阵风、云量、未来 72 小时降雪、预报员讨论
 - WSDOT 山口路况和公路摄像头（需要免费的 access code）
-- 气象站：NWAC 等站点的气温、风、雪深变化（通过 Synoptic Data，需要免费 token）
+- NWAC 气象站（23 个站，过去 24 小时逐小时数据，从 nwac.us/weather/stations/<站点> 网页解析）：新雪、24 小时降水（SWE）、新雪密度（SWE ÷ 新雪，越低越粉）、降雨、气温、阵风、雪深走势。当天的评分会用到它（新雪多、密度低加分；偏重或下过雨扣分）。站点列表在 `config/zones.json` 的 `nwacStationPages`，每个区域用哪些站在 `nwacStationSlugs`
+- 地图：NWAC 雪崩区按危险等级上色，叠加气象站数值（可切换新雪 / 密度 / SWE / 降雨 / 阵风 / 气温）和各区域推荐分；另一个标签页嵌入 Windy 地图（ECMWF、GFS、ICON、NAM、HRRR；新雪累计、降水类型、风、阵风、气温等），点预报不准的时候看图更清楚
+- AI 总结（可选）：用 Claude 读当天所有数据，写一段中文建议（去哪、不去哪、雪况、风险、不确定的地方）。输入没变化时沿用上一次的结果，最多 6 小时重新生成一次
+- NWAC 用户观测（observations）：avalanche.org 的观测接口需要授权，目前只放了链接
+- 气象站（可选）：通过 Synoptic Data 的其他站点（需要免费 token）
 
 区域（由北到南）：Mt Baker、Washington Pass、Stevens Pass、Snoqualmie Pass、Blewett Pass、Crystal、Mt Rainier Paradise、White Pass、Hurricane Ridge。出发地是 Mercer Island。
 
@@ -24,6 +28,7 @@
 2. （可选，但建议）**Settings → Secrets and variables → Actions** 里添加：
    - `WSDOT_ACCESS_CODE`：在 <https://wsdot.wa.gov/traffic/api/> 用邮箱免费申请。
    - `SYNOPTIC_TOKEN`：在 Synoptic Data 注册免费账号后拿到的 public token。
+   - `ANTHROPIC_API_KEY`：AI 总结用。在 Claude Console（console.anthropic.com）创建 API key。用的是 Claude Opus 5.5，大约一天 4–6 次调用；开启了服务端 fallback（模型拒答时自动换模型重试）。不设置就不显示 AI 总结。
    - `WINDY_API_KEY`：Windy 的 Point Forecast API key（api.windy.com/keys）。注意 Windy 的测试版 key 返回的是打乱过的数据，只能用来测试；真实数据需要正式版 key。Windy 的点预报 API 不提供 ECMWF，所以 ECMWF 走 Open-Meteo。
 3. **Actions → Update data and deploy → Run workflow** 手动运行一次。完成后网址是 `https://<你的用户名>.github.io/<仓库名>/`。
 4. 手机上用 Safari 或 Chrome 打开网址，选“添加到主屏幕”。
@@ -33,6 +38,7 @@
 ### 本地运行
 
 ```bash
+npm ci                               # 安装 Claude SDK 和 Leaflet
 node --test test/*.test.mjs          # 单元测试
 node scripts/build-data.mjs          # 生成 site/data/latest.json（可设置 WSDOT_ACCESS_CODE / SYNOPTIC_TOKEN / WINDY_API_KEY 环境变量）
 cd site && python3 -m http.server    # 打开 http://localhost:8000

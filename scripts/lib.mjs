@@ -353,10 +353,10 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /**
  * Score one zone for one day.
  * input: { zone, danger:{btl,ntl,atl}|null, problems:[], wx: summariseGrid() | null,
- *          obsSnow72In: number|null, pass: parsePass()|null, month }
+ *          obsSnow72In: number|null, obs: {name, snow24In, densityPct, rainIn}|null, pass: parsePass()|null, month }
  * Returns { score, verdict, parts:{safety,snow,weather,access}, reasons:[{t,good}], driveMin }
  */
-export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null, pass, month }) {
+export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null, obs = null, pass, month }) {
   const reasons = [];
   const say = (t, good) => reasons.push({ t, good });
 
@@ -387,12 +387,21 @@ export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null,
     snow = interp(fresh, [[0, 25], [2, 45], [4, 60], [6, 72], [10, 85], [16, 95]]);
     const src = wx.snowSrc === 'NWAC' && wx.snowRange ? `NWAC 预报新雪 ${wx.snowRange[0]}–${wx.snowRange[1]}″` : `预报新雪约 ${fc}″（${wx.snowSrc || 'NWS'}）`;
     if (fc >= 1) say(`${src}（前一天傍晚到当天中午）`, true);
-    else say('近期几乎没有新雪', false);
+    else say('预报几乎没有新雪', false);
     if (wx.modelCount >= 3 && wx.modelMaxIn - wx.modelMinIn >= 6 && wx.modelMaxIn >= 4) {
       say(`模型分歧大：${wx.modelCount} 个预报从 ${wx.modelMinIn}″ 到 ${wx.modelMaxIn}″，不确定性高`, null);
     }
     if (wx.rainLikely) { snow -= 15; say(`多数模型（${wx.rainModels}）显示区域海拔会下雨`, false); }
     if (recent >= 2) say(`气象站 72 小时雪深增加 ${recent}″`, true);
+    // NWAC station, last 24 h: what actually fell, how dense it is, and whether it rained.
+    if (obs) {
+      if (obs.snow24In != null && obs.snow24In >= 2) { snow += Math.min(10, obs.snow24In); say(`${obs.name} 过去 24 小时新雪 ${obs.snow24In}″`, true); }
+      if (obs.densityPct != null) {
+        if (obs.densityPct < 8) { snow += 6; say(`新雪密度约 ${obs.densityPct}%：轻粉`, true); }
+        else if (obs.densityPct >= 13) { snow -= 8; say(`新雪密度约 ${obs.densityPct}%：偏重`, false); }
+      }
+      if (obs.rainIn != null && obs.rainIn >= 0.1) { snow -= 15; say(`${obs.name} 过去 24 小时有降雨（约 ${obs.rainIn}″）：雪面可能结壳或湿重`, false); }
+    }
     if (wx.snowLevelMaxFt != null) {
       const ls = wx.snowLevelSrc === 'NWAC' ? 'NWAC ' : '';
       if (wx.snowLevelMaxFt > zone.topFt) { snow -= 35; say(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false); }

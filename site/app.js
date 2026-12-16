@@ -230,8 +230,26 @@ function modelSection(z) {
   </section>`;
 }
 
+function nwacStationSection(z) {
+  const st = z.nwacStations || [];
+  if (!st.length) return '';
+  const sp = (s, k, c) => window.bcSpark ? window.bcSpark(window.bcSeries(s.hourly, k), 90, 24, c) : '';
+  const rows = st.map(s => `<tr><td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><br><span class="fine">${esc((s.snowElev || s.tempElev)?.toLocaleString() ?? '—')} ft · ${s.time ? esc(ago(s.time)) : '—'}</span></td>
+    <td class="n">${num(s.snow24In, '″')}${s.snowDerived && s.snow24In != null ? '<span class="fine">*</span>' : ''}<br><span class="fine">SWE ${num(s.swe24In, '″')}</span></td>
+    <td class="n">${s.densityPct != null ? `${s.densityPct}%<br><span class="fine">${esc(s.density)}</span>` : '—'}</td>
+    <td class="n">${s.rainIn ? `<span class="bad">${s.rainIn}″</span>` : '—'}</td>
+    <td class="n">${num(s.tempF, '°')}<br><span class="fine">${num(s.tempMin24F)}–${num(s.tempMax24F)}</span></td>
+    <td class="n">${num(s.gustMax24Mph)}</td>
+    <td>${sp(s, 2, '#2171b5')}<br>${sp(s, 1, '#e6550d')}</td></tr>`).join('');
+  return `<section class="wide nst"><h3>NWAC 气象站 · 过去 24 小时</h3><div class="scroll"><table>
+    <thead><tr><th>站点</th><th>新雪</th><th>密度</th><th>降雨</th><th>气温 °F</th><th>最大阵风</th><th><span style="color:#2171b5">雪深</span> / <span style="color:#e6550d">气温</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="fine">密度 = SWE ÷ 新雪：6% 以下很轻，8–12% 普通，12% 以上偏重。降雨按雨量计处气温 34°F 以上的降水估算。* 没有 24 小时新雪板，用雪深变化估算，会被沉降低估。
+    别人现场看到的情况（裂纹、塌陷声、雪崩）：<a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。</p></section>`;
+}
+
 function stationSection(z) {
   const st = z.stations || [];
+  if (!st.length && z.nwacStations?.length) return '';
   if (!st.length) {
     return `<section><h3>气象站</h3><p class="mute">${data.status['气象站']?.errors?.[0]?.includes('SYNOPTIC') ? '还没有设置 Synoptic token，暂时只能看 NWAC 网站。' : '附近没有取到气象站数据。'}</p>
       <p><a href="https://nwac.us/data-portal/" target="_blank" rel="noopener">NWAC 气象站数据</a></p></section>`;
@@ -283,7 +301,7 @@ function fillDetail(el) {
         .map(([k, v, w]) => `<div><span>${k} <span class="fine">${w}</span></span><span class="bar" style="background:var(--line);border-radius:5px"><i style="width:${v ?? 0}%"></i></span><b>${v ?? '—'}</b></div>`).join('')}</div>
       ${reasonsHtml(d.reasons)}
     </section>
-    ${avySection(z)}${wxSection(z, d)}${modelSection(z)}${stationSection(z)}${roadSection(z, d)}${camSection(z)}`;
+    ${avySection(z)}${wxSection(z, d)}${nwacStationSection(z)}${modelSection(z)}${stationSection(z)}${roadSection(z, d)}${camSection(z)}`;
   box.dataset.done = String(day);
 }
 
@@ -302,9 +320,31 @@ function renderFoot() {
     `<span>${esc(k)}</span><span class="${s.fail ? 'no' : s.ok ? 'ok' : 'mute'}">${s.ok ? `成功 ${s.ok}` : ''}${s.fail ? ` 失败 ${s.fail}` : ''}${!s.ok && !s.fail ? '未启用' : ''}${s.errors.length ? ` · ${esc(s.errors[0])}` : ''}</span>`).join('')}</div>`;
 }
 
+function renderAi() {
+  const box = $('#ai');
+  const a = data.ai;
+  const s = a?.summary;
+  const dd = s?.days?.find(x => x.date === data.days[day]);
+  if (!s) { box.hidden = true; return; }
+  box.hidden = false;
+  const zl = list => list.map(p => `<li><b>${esc(p.zone)}</b>：${esc(p.why)}</li>`).join('');
+  box.innerHTML = `<div class="aihead"><h2>AI 总结</h2><span class="fine">Claude · ${esc(fmtTime(a.generated))}${a.stale ? ' · 这次更新失败，显示的是上一版' : ''}</span></div>
+    ${dd ? `<p class="headline">${esc(dd.headline)}</p>
+    <div class="aicols">${dd.picks.length ? `<div><h3 class="good">可以去</h3><ul>${zl(dd.picks)}</ul></div>` : ''}
+    ${dd.avoid.length ? `<div><h3 class="bad">不建议</h3><ul>${zl(dd.avoid)}</ul></div>` : ''}</div>` : `<p class="mute">AI 总结里没有 ${esc(fmtDay(data.days[day]))}。</p>`}
+    <details class="more"><summary>雪况、风险和不确定性</summary>
+      <p><b>雪况：</b>${esc(s.snow)}</p>
+      ${s.hazards.length ? `<p><b>注意：</b></p><ul>${s.hazards.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
+      <p><b>不确定：</b>${esc(s.uncertainty)}</p>
+    </details>
+    <p class="fine">AI 根据本页数据自动生成，可能出错。以 NWAC 原文为准。</p>`;
+}
+
 function render() {
   renderHeader();
+  renderAi();
   renderPick();
+  try { window.mapRender?.(data, day); } catch (e) { console.warn('map', e); }
   renderList();
   renderAfd();
   renderFoot();

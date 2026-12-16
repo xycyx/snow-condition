@@ -24,6 +24,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+      - run: npm ci
       - name: Unit tests
         run: node --test test/*.test.mjs
       - name: Fetch data and score zones
@@ -31,6 +33,7 @@ jobs:
           WSDOT_ACCESS_CODE: ${{ secrets.WSDOT_ACCESS_CODE }}
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: node scripts/build-data.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

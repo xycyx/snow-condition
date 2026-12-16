@@ -10,6 +10,8 @@ import {
   blendWx,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
+import { parseStationPage, summariseStation } from './nwac-stations.mjs';
+import { aiSummary } from './ai-summary.mjs';
 import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -68,7 +70,7 @@ for (const f of map?.features || []) {
     offSeason: f.properties.off_season, travelAdvice: f.properties.travel_advice,
   };
 }
-const nwacNeeded = [...new Set(cfg.zones.map(z => z.nwacZone.toLowerCase()))];
+const nwacNeeded = Object.keys(nwacZones); // all zones: the map colours every polygon
 const nwacProducts = {};
 await Promise.all(nwacNeeded.map(async n => {
   const z = nwacZones[n];
@@ -145,6 +147,19 @@ const mwf = await safe('NWAC 山地天气', async () => {
   return m;
 });
 
+// ---- NWAC weather stations (last 24 h table on each station page) ----
+const nwacSt = {};
+for (const st of cfg.nwacStationPages || []) {
+  const r = await safe('NWAC 气象站', async () => {
+    const t = parseStationPage(await get(`https://nwac.us/weather/stations/${st.slug}`, { json: false }), now);
+    const sum = summariseStation(t);
+    if (!sum) throw new Error(`${st.slug}: 没有解析到数据表`);
+    return sum;
+  });
+  if (r) nwacSt[st.slug] = { slug: st.slug, name: st.name, lat: st.lat, lon: st.lon, url: `https://nwac.us/weather/stations/${st.slug}`, ...r };
+  await new Promise(res => setTimeout(res, 300)); // be gentle with nwac.us
+}
+
 // ---- Models: Open-Meteo (ECMWF etc.) and Windy ----
 const models = {};
 for (const z of cfg.zones) {
@@ -174,6 +189,14 @@ for (const z of cfg.zones) {
 if (!WINDY) status['Windy 模型'] = { ok: 0, fail: 0, errors: ['未设置 WINDY_API_KEY'] };
 
 // ---- assemble ----
+// NWAC publishes in the evening for the next day: map "current"/"tomorrow" by the forecast's own dates.
+function dangerFor(prod, date) {
+  if (!prod?.expires) return null;
+  const cur = pacificDay(new Date(Date.parse(prod.expires) - 12 * 3600e3));
+  const key = date === cur ? 'current' : date === pacificDay(new Date(Date.parse(prod.expires) + 12 * 3600e3)) ? 'tomorrow' : null;
+  return (key && prod.days?.[key]) || null;
+}
+
 const matchPass = key => key ? passes.find(p => p.name.toLowerCase().includes(key.toLowerCase())) || null : null;
 
 const zones = cfg.zones.map(z => {
@@ -186,19 +209,20 @@ const zones = cfg.zones.map(z => {
   // Highest-elevation station reporting depth change: best proxy for recent snowfall.
   const snowSt = st.filter(s => s.depth72In != null).sort((a, b) => (b.elevFt || 0) - (a.elevFt || 0))[0];
   const obsSnow72In = snowSt ? Math.max(0, snowSt.depth72In) : null;
+  const zst = (z.nwacStationSlugs || []).map(k => nwacSt[k]).filter(Boolean);
+  // Station that best represents new snow: has a snow sensor and a precip gauge, highest first.
+  const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
+  const obs = obsSt ? { name: obsSt.name, snow24In: obsSt.snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
 
   const scored = days.map((win, i) => {
-    // NWAC publishes in the evening for the next day: map "current"/"tomorrow" by the forecast's own dates.
-    const cur = prod?.expires ? pacificDay(new Date(Date.parse(prod.expires) - 12 * 3600e3)) : null;
-    const key = win.date === cur ? 'current' : win.date === (cur && pacificDay(new Date(Date.parse(prod.expires) + 12 * 3600e3))) ? 'tomorrow' : null;
-    const danger = (key && prod?.days?.[key]) || null;
+    const danger = dangerFor(prod, win.date);
     const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
     return {
       date: win.date,
       danger,
       wx,
       ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx,
-        obsSnow72In: i === 0 ? obsSnow72In : null, pass, month }),
+        obsSnow72In: i === 0 ? obsSnow72In : null, obs: i === 0 ? obs : null, pass, month }),
     };
   });
 
@@ -215,6 +239,7 @@ const zones = cfg.zones.map(z => {
     models: (models[z.id] || []).map(m => ({ label: m.label, note: m.note, source: m.source, next48In: m.next48In, next72In: m.next72In,
       days: m.days })),
     nwacStation: z.nwacStation,
+    nwacStations: zst.map(({ hourly, ...rest }) => ({ ...rest, hourly })),
     stations: st,
     cams: cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [],
     links: [
@@ -226,6 +251,12 @@ const zones = cfg.zones.map(z => {
   };
 });
 
+// Trim coordinates to ~100 m to keep latest.json small.
+function roundGeom(g) {
+  const r = c => typeof c[0] === 'number' ? [Math.round(c[0] * 1000) / 1000, Math.round(c[1] * 1000) / 1000] : c.map(r);
+  return g ? { type: g.type, coordinates: r(g.coordinates) } : null;
+}
+
 const data = {
   generated: now.toISOString(),
   origin: cfg.origin,
@@ -235,6 +266,31 @@ const data = {
   mwf: mwf ? { issued: mwf.issued, author: mwf.author, synopsis: mwf.synopsis, extended: mwf.extended } : null,
   status,
 };
+
+// NWAC zone polygons with danger for each day, for the map.
+data.nwacZones = (map?.features || []).map(f => {
+  const prod = nwacProducts[f.properties.name.toLowerCase()];
+  return {
+    name: f.properties.name, link: f.properties.link,
+    danger: days.map(d => dangerFor(prod, d.date)),
+    geometry: roundGeom(f.geometry),
+  };
+});
+data.stationsMap = Object.values(nwacSt).map(({ hourly, ...rest }) => rest);
+
+// AI summary (reuses the previous one when inputs have not changed).
+const repo = process.env.GITHUB_REPOSITORY;
+const previous = repo ? await (async () => {
+  const [owner, name] = repo.split('/');
+  try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/latest.json`, { tries: 1 }); } catch { return null; }
+})() : null;
+if (process.env.ANTHROPIC_API_KEY) {
+  data.ai = await safe('AI 总结', () => aiSummary(data, previous));
+  if (!data.ai && previous?.ai) data.ai = { ...previous.ai, stale: true };
+} else {
+  status['AI 总结'] = { ok: 0, fail: 0, errors: ['未设置 ANTHROPIC_API_KEY'] };
+  data.status = status;
+}
 
 await mkdir(dirname(out), { recursive: true });
 await writeFile(out, JSON.stringify(data));

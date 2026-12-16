@@ -1,6 +1,6 @@
 // Offline support: app shell cached on install; data and webcam images network-first with cache fallback.
-const V = 'wa-bc-v1';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'manifest.webmanifest', 'icon.svg'];
+const V = 'wa-bc-v2';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'map.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(V).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
@@ -30,6 +30,8 @@ self.addEventListener('fetch', e => {
     if (url.pathname.endsWith('/data/latest.json')) return e.respondWith(networkFirst(req, 'data/latest.json'));
     return e.respondWith(networkFirst(req));
   }
+  // Map tiles: cache what was viewed so the map still works offline in the car.
+  if (/tile\.opentopomap\.org|arcgisonline\.com/.test(url.host)) return e.respondWith(networkFirst(req));
   // Webcam images: keep the last copy of each camera (query string ignored) for offline viewing.
   if (req.destination === 'image') {
     const key = url.origin + url.pathname;

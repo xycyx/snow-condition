@@ -14,6 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -33,11 +34,36 @@
   </div>
 </header>
 
-<div class="warn"><div class="wrap">排序只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。</div></div>
+<div class="warn"><div class="wrap">排序和 AI 总结只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。</div></div>
 
 <main class="wrap">
   <div id="offline" class="offline" hidden></div>
+  <section id="ai" class="ai" hidden></section>
   <section id="pick" class="pick" aria-live="polite"></section>
+  <section class="mapbox" aria-label="地图">
+    <div class="maphead">
+      <h2>地图</h2>
+      <div class="seg light" id="mapTabs">
+        <button data-tab="obs" aria-pressed="true">雪崩区和气象站</button>
+        <button data-tab="windy" aria-pressed="false">Windy 预报图</button>
+      </div>
+    </div>
+    <div id="obsPane">
+      <div class="seg light scrollx" id="metric" aria-label="气象站显示的数值"></div>
+      <div id="map" class="map"></div>
+      <div class="legend" id="legend"></div>
+      <p class="fine">底色是 NWAC 当天各区的最高危险等级；数字标签是 NWAC 气象站过去 24 小时的数据，点开看详情和走势；圆圈里的数字是各区域的推荐分（颜色表示推荐程度）。新雪密度 = 24 小时降水（SWE）÷ 24 小时新雪，越低越粉。别人在现场看到的情况（裂纹、塌陷声、雪崩）在 <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。</p>
+    </div>
+    <div id="windyPane" hidden>
+      <div class="wctl">
+        <div class="seg light scrollx" id="wOverlay" aria-label="图层"></div>
+        <div class="seg light scrollx" id="wModel" aria-label="模型"></div>
+        <label class="wz">点预报 <select id="wZone"></select></label>
+      </div>
+      <div class="map windy"><iframe id="windyFrame" title="Windy 天气地图" loading="lazy" allowfullscreen></iframe></div>
+      <p class="fine">拖动底部时间轴看未来几天。点预报只代表一个格点，看图能看出雪带、雨雪线和风的空间分布。<a id="windyOpen" href="https://www.windy.com/" target="_blank" rel="noopener">在 Windy 打开（可用你的账号和更多模型）</a></p>
+    </div>
+  </section>
   <section id="list" class="list"></section>
   <section id="afd" class="afd"></section>
   <footer class="foot">
@@ -46,9 +72,11 @@
     <p>安全分按 NWAC 林线以下（60%）和林线附近（40%）的危险等级计算；有持久弱层再扣分。林线附近为“显著”时总分最多 54（谨慎），任何一层为“高”及以上时最多 20（不推荐）。雪况看前一天 16 点到当天中午的新雪（优先用 NWAC 预报员的站点预报，没有时用各模型和 NWS 的中位数）、气象站 72 小时雪深变化、雪线是否高过区域、多数模型是否显示下雨。天气看 NWAC 山脊风（或阵风）、云量和降水概率。路况和车程从 Mercer Island 出发计算，车程是正常路况下的估计。76 分以上为“推荐”，60–75 “可以考虑”，42–59 “谨慎”，更低为“不推荐”。</p>
     <h2>数据来源</h2>
     <div id="status"></div>
-    <p class="fine">NWAC / avalanche.org 和 NWAC 山地天气预报 · NWS api.weather.gov · Open-Meteo（ECMWF、GFS、ICON、HRDPS、HRRR、NBM）· Windy · WSDOT Traveler Information API · Synoptic Data（NWAC 等气象站）。数据每小时由 GitHub Actions 更新一次。</p>
+    <p class="fine">NWAC / avalanche.org 和 NWAC 山地天气预报 · NWS api.weather.gov · Open-Meteo（ECMWF、GFS、ICON、HRDPS、HRRR、NBM）· Windy · WSDOT Traveler Information API · NWAC 气象站 · Synoptic Data · AI 总结由 Claude 生成。数据每小时由 GitHub Actions 更新一次。</p>
   </footer>
 </main>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="map.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

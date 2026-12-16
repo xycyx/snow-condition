@@ -1,0 +1,121 @@
+// AI summary of the day's data with Claude. Runs only when ANTHROPIC_API_KEY is set, and only when the
+// inputs that matter (NWAC forecasts, the mountain weather issuance, the days shown) changed or the last
+// summary is more than 6 hours old; otherwise the previous summary is reused.
+import { createHash } from 'node:crypto';
+import Anthropic from '@anthropic-ai/sdk';
+
+const MODEL = 'claude-opus-5-5';
+const MAX_AGE_H = 6;
+
+const SYSTEM = `You help an experienced backcountry skier in Washington State decide where to ski. They drive from Mercer Island and care most about two things: an easy, clear choice, and safety.
+
+You get one JSON document with, for each zone and each of the next two touring days: the NWAC avalanche danger by elevation band (btl/ntl/atl = below/near/above treeline, 1 low … 5 extreme) and avalanche problems, the NWAC forecaster's mountain weather (snow range at a nearby station, snow level, ridgeline wind), a blend of numerical models (median and spread of new snow), NWS, NWAC weather-station observations from the last 24 hours (new snow, water equivalent, density %, rain, gusts), road status, drive time and the dashboard's own score.
+
+Write in Simplified Chinese. Be concrete and short: name zones, aspects, elevations and numbers. Rules:
+- NWAC's avalanche forecast is the authority. Never describe conditions as safer than NWAC does; if the score and NWAC disagree, side with NWAC.
+- Use only the data given. If something is missing (no rating, a source failed), say so instead of guessing.
+- Snow quality: interpret station density (under 8% light, 8–12% average, over 12% heavy/wet) and rain; say where snow is likely best and where it's wind-affected, crusty or wet.
+- Point out where models disagree a lot, and where station observations contradict the forecast.
+- Do not give terrain advice beyond what the NWAC problems and bands support. Remind that the final call is made in the field.`;
+
+const SCHEMA = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['days', 'snow', 'hazards', 'uncertainty'],
+  properties: {
+    days: {
+      type: 'array',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['date', 'headline', 'picks', 'avoid'],
+        properties: {
+          date: { type: 'string', description: 'YYYY-MM-DD, as given' },
+          headline: { type: 'string', description: 'One sentence: the plan for this day' },
+          picks: {
+            type: 'array',
+            items: {
+              type: 'object', additionalProperties: false, required: ['zone', 'why'],
+              properties: { zone: { type: 'string' }, why: { type: 'string' } },
+            },
+          },
+          avoid: {
+            type: 'array',
+            items: {
+              type: 'object', additionalProperties: false, required: ['zone', 'why'],
+              properties: { zone: { type: 'string' }, why: { type: 'string' } },
+            },
+          },
+        },
+      },
+    },
+    snow: { type: 'string', description: 'Snow quality across the range: where it is light, heavy, wind-affected, rained on' },
+    hazards: { type: 'array', items: { type: 'string' }, description: 'Key avalanche and weather hazards to watch' },
+    uncertainty: { type: 'string', description: 'Where forecasts disagree or data is missing' },
+  },
+};
+
+const trim = (s, n) => (s && s.length > n ? s.slice(0, n) + '…' : s || null);
+
+/** Compact view of the data for the prompt. */
+export function summaryInput(data) {
+  return {
+    days: data.days,
+    nwacWeather: data.mwf ? { issued: data.mwf.issued, synopsis: trim(data.mwf.synopsis, 1500), extended: trim(data.mwf.extended, 800) } : null,
+    zones: data.zones.map(z => ({
+      zone: z.name,
+      nwacZone: z.nwac?.zone,
+      elevationFt: [z.baseFt, z.topFt],
+      bottomLine: trim(z.nwac?.bottomLine, 500),
+      problems: (z.nwac?.problems || []).map(p => ({ name: p.name, likelihood: p.likelihood, size: p.size, elevations: p.elev })),
+      road: z.pass ? { closed: z.pass.closed, chains: z.pass.chains, restrictions: z.pass.restrictions.map(r => r.text) } : null,
+      stations: (z.nwacStations || []).map(s => ({
+        name: s.name, hoursAgo: s.time ? Math.round((Date.parse(data.generated) - Date.parse(s.time)) / 36e5) : null,
+        snow24In: s.snow24In, swe24In: s.swe24In, densityPct: s.densityPct, rainIn: s.rainIn,
+        tempF: s.tempF, tempRange24F: [s.tempMin24F, s.tempMax24F], gustMax24Mph: s.gustMax24Mph, depthIn: s.depthIn,
+      })),
+      byDay: z.days.map(d => ({
+        date: d.date, score: d.score, verdict: d.verdict, driveMin: d.driveMin,
+        danger: d.danger,
+        newSnowIn: d.wx?.snowIn, newSnowRange: d.wx?.snowRange, snowSource: d.wx?.snowSrc,
+        models: d.wx ? { median: d.wx.modelMedianIn, min: d.wx.modelMinIn, max: d.wx.modelMaxIn, n: d.wx.modelCount, rainModels: d.wx.rainModels } : null,
+        snowLevelFt: d.wx?.snowLevelMaxFt, ridgeWindMph: d.wx?.windMph, gustMph: d.wx?.gustMaxMph, sky: d.wx?.skyAvg,
+        nwacWeather: d.wx?.nwacText,
+      })),
+    })),
+  };
+}
+
+export function inputKey(data) {
+  const k = {
+    days: data.days,
+    mwf: data.mwf?.issued || null,
+    nwac: data.zones.map(z => z.nwac?.published || null),
+  };
+  return createHash('sha256').update(JSON.stringify(k)).digest('hex').slice(0, 16);
+}
+
+/** Returns { summary, key, generated, model } or null. Reuses `previous` when still valid. */
+export async function aiSummary(data, previous, log = console.log) {
+  const key = inputKey(data);
+  const fresh = previous?.ai?.key === key && Date.now() - Date.parse(previous.ai.generated) < MAX_AGE_H * 36e5;
+  if (fresh) { log(`  AI 总结: 沿用 ${previous.ai.generated} 的结果`); return previous.ai; }
+  if (!process.env.ANTHROPIC_API_KEY) return null;
+
+  const client = new Anthropic();
+  const response = await client.beta.messages.create({
+    model: MODEL,
+    max_tokens: 16000,
+    betas: ['server-side-fallback-2026-07-01'],
+    fallbacks: 'default',
+    output_config: { effort: 'medium', format: { type: 'json_schema', schema: SCHEMA } },
+    system: SYSTEM,
+    messages: [{ role: 'user', content: JSON.stringify(summaryInput(data)) }],
+  });
+  if (response.stop_reason === 'refusal') throw new Error(`refused: ${response.stop_details?.category ?? 'unknown'}`);
+  if (response.stop_reason === 'max_tokens') throw new Error('response cut off at max_tokens');
+  const text = response.content.filter(b => b.type === 'text').map(b => b.text).join('');
+  const summary = JSON.parse(text);
+  log(`  AI 总结: 新生成（${response.model}，输入 ${response.usage.input_tokens} / 输出 ${response.usage.output_tokens} tokens）`);
+  return { summary, key, generated: new Date().toISOString(), model: response.model };
+}

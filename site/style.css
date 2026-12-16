@@ -144,3 +144,45 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .mb{display:inline-block;width:48px;height:8px;border-radius:4px;background:var(--line);margin-inline-end:6px;vertical-align:middle;overflow:hidden}
 .mb i{display:block;height:100%;background:var(--accent)}
 .syn{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:12px 16px}
+
+/* AI summary */
+.ai{margin-top:22px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:var(--r);padding:14px 20px}
+.aihead{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.ai h2{margin:0;font:700 24px/1.2 "Barlow Condensed","PingFang SC",sans-serif}
+.ai .headline{font-size:18px;font-weight:600;margin:8px 0}
+.aicols{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:4px 24px}
+.ai h3{margin:4px 0;font-size:15px}
+.ai ul{margin:0 0 6px;padding-inline-start:20px}
+.ai li{margin:3px 0}
+.good{color:var(--good)}
+.bad{color:var(--bad)}
+
+/* maps */
+.mapbox{margin:22px 0 10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px}
+.maphead{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.maphead h2{margin:0;font:700 24px/1.2 "Barlow Condensed","PingFang SC",sans-serif}
+.seg.light{background:light-dark(#e8eef3,#0a151d)}
+.seg.light button{flex:none;color:var(--ink);font-size:14px;padding:8px 12px;min-height:40px;white-space:nowrap}
+.seg.light button[aria-pressed=true]{background:var(--top);color:#eef4f8}
+.scrollx{overflow-x:auto;max-width:100%;scrollbar-width:none}
+#metric,.wctl{margin-bottom:10px}
+.wctl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
+.wctl .seg{margin:0}
+.wz{font-size:14px;display:flex;gap:6px;align-items:center}
+.wz select{font:inherit;padding:8px;border-radius:9px;border:1px solid var(--line);background:var(--card);color:var(--ink);min-height:40px}
+.map{height:min(68vh,560px);border-radius:10px;overflow:hidden;border:1px solid var(--line);background:#dfe6ea}
+.windy iframe{width:100%;height:100%;border:0;display:block}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:8px 0 2px;align-items:center}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-inline-end:4px}
+.stn span{display:inline-block;transform:translate(-50%,-50%);padding:1px 6px;border-radius:9px;font:600 12px/16px Barlow,system-ui,sans-serif;border:1px solid rgba(0,0,0,.45);box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
+.zsc b{display:grid;place-items:center;width:30px;height:30px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 13px/1 Barlow,system-ui,sans-serif}
+.pop{font:13px/1.45 Barlow,"PingFang SC",system-ui,sans-serif}
+.pop table{font-size:13px;margin:6px 0}
+.pop th{text-align:left;font-weight:500;color:#5a6b78;padding:1px 10px 1px 0;white-space:nowrap}
+.pop td{padding:1px 0}
+.pop .sp{display:flex;align-items:center;gap:6px;font-size:12px;color:#5a6b78}
+.pop .sp span{width:28px}
+.pop p{margin:4px 0}
+.leaflet-container{font:inherit}
+.nst table{min-width:600px}
+.nst th{white-space:nowrap}

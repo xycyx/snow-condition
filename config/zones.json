@@ -11,6 +11,9 @@
       "sub": "Heather Meadows / Artist Point",
       "nwacZone": "West Slopes North",
       "nwacStation": "Mt Baker Ski Area",
+      "nwacStationSlugs": [
+        "mt-baker-ski-area"
+      ],
       "point": [
         48.855,
         -121.68
@@ -37,6 +40,10 @@
       "sub": "SR-20 北喀斯喀特公路",
       "nwacZone": "East Slopes North",
       "nwacStation": "Washington Pass",
+      "nwacStationSlugs": [
+        "washington-pass",
+        "mazama"
+      ],
       "point": [
         48.525,
         -120.655
@@ -68,6 +75,11 @@
       "sub": "US-2",
       "nwacZone": "Stevens Pass",
       "nwacStation": "Stevens Pass",
+      "nwacStationSlugs": [
+        "stevens-ski-area",
+        "stevens-pass-brooks",
+        "stevens-pass-schmidt-haus"
+      ],
       "point": [
         47.745,
         -121.09
@@ -94,6 +106,10 @@
       "sub": "I-90",
       "nwacZone": "Snoqualmie Pass",
       "nwacStation": "Snoqualmie Pass",
+      "nwacStationSlugs": [
+        "alpental",
+        "snoqualmie-pass"
+      ],
       "point": [
         47.43,
         -121.42
@@ -120,6 +136,10 @@
       "sub": "US-97，东坡中部",
       "nwacZone": "East Slopes Central",
       "nwacStation": "Mission Ridge",
+      "nwacStationSlugs": [
+        "blewett-pass",
+        "mission-ridge"
+      ],
       "point": [
         47.335,
         -120.58
@@ -141,6 +161,11 @@
       "sub": "SR-410，雪场周边",
       "nwacZone": "West Slopes South",
       "nwacStation": "Crystal Mountain",
+      "nwacStationSlugs": [
+        "crystal-mt-ski-area",
+        "crystal-mt-green-valley",
+        "chinook-pass"
+      ],
       "point": [
         46.93,
         -121.5
@@ -167,6 +192,10 @@
       "sub": "国家公园，Longmire–Paradise 路段每日开门",
       "nwacZone": "West Slopes South",
       "nwacStation": "Paradise",
+      "nwacStationSlugs": [
+        "paradise",
+        "camp-muir"
+      ],
       "point": [
         46.79,
         -121.74
@@ -194,6 +223,9 @@
       "sub": "US-12",
       "nwacZone": "West Slopes South",
       "nwacStation": "White Pass",
+      "nwacStationSlugs": [
+        "white-pass"
+      ],
       "point": [
         46.64,
         -121.39
@@ -220,6 +252,9 @@
       "sub": "奥林匹克山，需坐渡轮",
       "nwacZone": "Olympics",
       "nwacStation": "Hurricane Ridge",
+      "nwacStationSlugs": [
+        "hurricane-ridge"
+      ],
       "point": [
         47.97,
         -123.5
@@ -242,5 +277,145 @@
       ]
     }
   ],
-  "windyModels": []
+  "windyModels": [],
+  "nwacStationPages": [
+    {
+      "slug": "mt-baker-ski-area",
+      "name": "Mt Baker 雪场",
+      "lat": 48.857,
+      "lon": -121.669
+    },
+    {
+      "slug": "newhalem",
+      "name": "Newhalem",
+      "lat": 48.676,
+      "lon": -121.246
+    },
+    {
+      "slug": "washington-pass",
+      "name": "Washington Pass",
+      "lat": 48.526,
+      "lon": -120.654
+    },
+    {
+      "slug": "mazama",
+      "name": "Mazama",
+      "lat": 48.592,
+      "lon": -120.404
+    },
+    {
+      "slug": "white-chuck",
+      "name": "White Chuck",
+      "lat": 48.17,
+      "lon": -121.47
+    },
+    {
+      "slug": "stevens-ski-area",
+      "name": "Stevens 雪场 Tye Mill/Skyline",
+      "lat": 47.737,
+      "lon": -121.093
+    },
+    {
+      "slug": "stevens-pass-brooks",
+      "name": "Stevens 雪场 Brooks",
+      "lat": 47.742,
+      "lon": -121.08
+    },
+    {
+      "slug": "stevens-pass-schmidt-haus",
+      "name": "Stevens Pass WSDOT",
+      "lat": 47.747,
+      "lon": -121.087
+    },
+    {
+      "slug": "lake-wenatchee",
+      "name": "Lake Wenatchee",
+      "lat": 47.82,
+      "lon": -120.79
+    },
+    {
+      "slug": "dirtyface-mtn",
+      "name": "Dirtyface Mt",
+      "lat": 47.85,
+      "lon": -120.82
+    },
+    {
+      "slug": "tumwater",
+      "name": "Tumwater Mt / Leavenworth",
+      "lat": 47.62,
+      "lon": -120.72
+    },
+    {
+      "slug": "alpental",
+      "name": "Alpental",
+      "lat": 47.444,
+      "lon": -121.428
+    },
+    {
+      "slug": "snoqualmie-pass",
+      "name": "Snoqualmie Pass",
+      "lat": 47.424,
+      "lon": -121.414
+    },
+    {
+      "slug": "blewett-pass",
+      "name": "Blewett Pass",
+      "lat": 47.35,
+      "lon": -120.579
+    },
+    {
+      "slug": "mission-ridge",
+      "name": "Mission Ridge",
+      "lat": 47.288,
+      "lon": -120.402
+    },
+    {
+      "slug": "crystal-mt-ski-area",
+      "name": "Crystal 雪场",
+      "lat": 46.928,
+      "lon": -121.505
+    },
+    {
+      "slug": "crystal-mt-green-valley",
+      "name": "Crystal Green Valley",
+      "lat": 46.945,
+      "lon": -121.485
+    },
+    {
+      "slug": "chinook-pass",
+      "name": "Chinook Pass",
+      "lat": 46.872,
+      "lon": -121.519
+    },
+    {
+      "slug": "sunrise",
+      "name": "Sunrise",
+      "lat": 46.915,
+      "lon": -121.642
+    },
+    {
+      "slug": "paradise",
+      "name": "Paradise",
+      "lat": 46.786,
+      "lon": -121.735
+    },
+    {
+      "slug": "camp-muir",
+      "name": "Camp Muir",
+      "lat": 46.835,
+      "lon": -121.732
+    },
+    {
+      "slug": "white-pass",
+      "name": "White Pass 雪场",
+      "lat": 46.637,
+      "lon": -121.392
+    },
+    {
+      "slug": "hurricane-ridge",
+      "name": "Hurricane Ridge",
+      "lat": 47.97,
+      "lon": -123.498
+    }
+  ]
 }
