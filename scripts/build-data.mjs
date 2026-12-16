@@ -240,6 +240,9 @@ await mkdir(dirname(out), { recursive: true });
 await writeFile(out, JSON.stringify(data));
 console.log(`wrote ${out}`);
 for (const [k, v] of Object.entries(status)) console.log(`  ${k}: ok ${v.ok}, fail ${v.fail}${v.errors.length ? ' — ' + v.errors.join('; ') : ''}`);
+for (const z of zones.slice(2, 5)) {
+  console.log(`  [模型] ${z.name}: ` + z.models.map(m => `${m.label} ${m.days.map(x => x.snowIn ?? '-').join('/')} 72h ${m.next72In ?? '-'} gust ${m.days[0].gustMaxMph ?? '-'}`).join(' | '));
+}
 for (const z of zones) {
   const d = z.days[0];
   console.log(`  ${z.name.padEnd(24)} ${String(d.score ?? '-').padStart(3)} ${d.verdict.padEnd(5)} danger ${d.danger ? `${d.danger.btl}/${d.danger.ntl}/${d.danger.atl}` : '-'}  snow ${d.wx?.snowIn ?? '-'}in  gust ${d.wx?.gustMaxMph ?? '-'}  lvl ${d.wx?.snowLevelMaxFt ?? '-'}`);
