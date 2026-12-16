@@ -50,6 +50,9 @@ async function main() {
         const cams = pickCamImages(imgs, url);
         (result[z.id] ||= []).push(...cams);
         console.log(`${z.id}: ${url} → ${cams.length} cameras (of ${imgs.length} images)`);
+        for (const c of cams) console.log(`   + ${c.title} | ${c.img}`);
+        const kept = new Set(cams.map(c => c.img));
+        for (const i of imgs.filter(i => i.w >= 300 && !kept.has(i.src)).slice(0, 12)) console.log(`   - ${i.w}x${i.h} ${(i.alt || '').slice(0, 40)} | ${String(i.src).slice(0, 140)}`);
       } catch (e) {
         console.log(`${z.id}: ${url} failed: ${e.message}`);
       }
