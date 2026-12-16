@@ -1,14 +1,26 @@
 // Snowpack structure estimate: replays the hourly model weather (past ~2 weeks + forecast) at the
 // skiing elevation and stacks each snowfall as a layer, settling it hour by hour. Rain and melt make
 // crusts; clear calm nights grow surface hoar and near-surface facets on the surface of the day, which
-// become buried weak layers when the next snow covers them. Wind during or just after a snowfall marks
-// (gusts of 40 mph or more for 3 hours) the layer as wind-affected on exposed slopes. This is a sheltered, flat-ish slope at the skiing
-// elevation: a rough sketch of the layering, not a snow pit.
+// become buried weak layers when the next snow covers them. Wind during or just after a snowfall
+// (gusts of 40 mph or more for 3 hours) marks the layer as wind-affected on exposed slopes. This is a
+// sheltered, flat-ish slope at the skiing elevation: a sketch of the layering, not a snow pit.
 //
-// Settlement: density relaxes toward an equilibrium that rises with the weight of snow above,
-//   dρ/dt = k · (ρ_eq − ρ),  k = 0.010 /h · e^(0.08 · min(T°C, 0))  (×3 when wet),
-//   ρ_eq = min(420, 220 + 1.2 · overburden SWE in mm)   (400+ when wet),
-// which takes 7 % snow to about 10 % in a day and 13 % in two, and slows down in the cold.
+// Settlement follows the compaction scheme of the Community Land Model 5 (CLM5; Lawrence et al. 2019,
+// van Kampenhout et al. 2017), which combines two published terms. The fractional compaction rate
+// CR = (1/Δz)(dΔz/dt) of each layer is the sum of:
+//   destructive metamorphism (Anderson 1976; SNTHERM, Jordan 1991):
+//     CR₁ = −c₃ · c₁ · c₂ · exp(−c₄ (T_f − T)),  c₃ = 2.777e−6 s⁻¹, c₄ = 0.04 K⁻¹,
+//     c₁ = 1 below ρ = 175 kg/m³, else exp(−0.046 (ρ − 175));  c₂ = 2 when liquid water is present
+//   overburden (viscous) compaction (Vionnet et al. 2012, Crocus):
+//     CR₂ = −P_s / η,  η = f₁ f₂ η₀ (ρ / c_η) exp(a_η (T_f − T) + b_η ρ),
+//     η₀ = 7.62237e6 Pa·s, a_η = 0.1 K⁻¹, b_η = 0.023 m³/kg, c_η = 450 kg/m³ (CLM5), f₂ = 4,
+//     f₁ = 1 / (1 + 60 θ_liq),  P_s = g × (snow mass above + half the layer's own)
+// plus melt: a degree-hour factor of 0.15 mm w.e. per °C per hour (≈ 3.6 mm/°C/day, a common value for
+// maritime snow) removes water from the top layers when the air is above freezing.
+// Layer temperature: the 24-hour mean air temperature (capped at 0 °C), damped with depth
+// (e-folding 0.4 m) toward 0 °C at the ground, which is how a seasonal pack behaves.
+// The older, ad hoc relaxation scheme is kept as scheme 'relax' for comparison
+// (test/settlement-validation.mjs checks both against SNOTEL depth sensors).
 
 const HOUR = 3600e3;
 const r1 = v => Math.round(v * 10) / 10;
@@ -23,9 +35,13 @@ const rho0 = slr => Math.min(250, Math.max(50, 1000 / (slr || 10)));
  * → layers bottom-to-top: {kind:'snow', t0, t1, swe (in), rho, snowIn (fresh), flags:Set, tMinF}
  *    or {kind:'crust', type:'rain'|'melt', t0, rho, swe}
  */
-export function replay(hrs, T, { cutAt = null, from = null } = {}) {
+export function replay(hrs, T, { cutAt = null, from = null, init = null, scheme = 'clm5', melt = true } = {}) {
   const H = hrs.filter(h => h.t <= T && (from == null || h.t > from));
-  const L = [];
+  // `init`: the snow already on the ground when the replay starts ({sweIn, depthIn}), as one old layer.
+  const L = init && init.sweIn > 0 && init.depthIn > 0
+    ? [{ kind: 'snow', old: true, t0: H[0]?.t ?? 0, t1: H[0]?.t ?? 0, swe: init.sweIn, rho: Math.min(550, init.sweIn / init.depthIn * 1000), snowIn: 0, flags: new Set(), closed: true }]
+    : [];
+  const air24 = [];
   let lastSnow = -Infinity, rainRun = 0, dryRun = 0, warmRun = 0, coldRun = 0;
   let wetSince = null, wetType = null;  // the top of the pack is wet from rain or melt
   let hoarHrs = 0, facetNights = 0, nightCold = 0, lastNightKey = null;
@@ -96,20 +112,66 @@ export function replay(hrs, T, { cutAt = null, from = null } = {}) {
       if (clear && h.tF <= 20) nightCold++;
       if (key !== lastNightKey) { if (nightCold >= 4) facetNights++; nightCold = 0; lastNightKey = key; }
     }
-    // --- settlement of every snow layer
-    let over = 0; // overburden SWE (mm), from the top down
-    for (let i = L.length - 1; i >= 0; i--) {
-      const x = L[i];
-      if (x.kind === 'snow') {
-        const wet = x.flags.has('wet') && wetSince != null;
-        const eq = wet ? Math.max(400, 220 + 1.2 * over) : Math.min(420, 220 + 1.2 * over);
-        const k = 0.010 * Math.exp(0.08 * Math.min(tc, 0)) * (wet ? 3 : 1);
-        if (x.rho < eq) x.rho += (eq - x.rho) * (1 - Math.exp(-k));
+    // --- melt: water leaves the top of the pack on warm hours
+    if (melt && tc > 0) {
+      let mIn = P.ddf * tc / MM; // inches of water this hour
+      for (let i = L.length - 1; i >= 0 && mIn > 0; i--) {
+        const x = L[i];
+        const take = Math.min(x.swe, mIn);
+        x.swe -= take; mIn -= take; // meltwater drains: the layer gets thinner at the same density
       }
-      over += x.swe * MM;
+      for (let i = L.length - 1; i >= 0; i--) if (L[i].swe <= 0.001) L.splice(i, 1);
     }
+    // --- settlement of every snow layer
+    air24.push(Math.min(tc, 0)); if (air24.length > 24) air24.shift();
+    const tSurf = air24.reduce((a, b) => a + b, 0) / air24.length;
+    const wetNow = wetSince != null;
+    if (scheme === 'relax') settleRelax(L, tc, wetNow);
+    else settleClm5(L, tSurf, wetNow);
   }
   return L;
+}
+
+/** The old ad hoc scheme: density relaxes toward an equilibrium set by the load above. */
+function settleRelax(L, tc, wetNow) {
+  let over = 0;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const x = L[i];
+    if (x.kind === 'snow') {
+      const wet = x.flags.has('wet') && wetNow;
+      const eq = wet ? Math.max(400, 220 + 1.2 * over) : Math.min(420, 220 + 1.2 * over);
+      const k = 0.010 * Math.exp(0.08 * Math.min(tc, 0)) * (wet ? 3 : 1);
+      if (x.rho < eq) x.rho += (eq - x.rho) * (1 - Math.exp(-k));
+    }
+    over += x.swe * MM;
+  }
+}
+
+const G = 9.81, DT = 3600;
+/** Tunable constants (exported for the validation tool). */
+export const P = { cEta: 450, f2: 4, c3: 2.777e-6, rhoDm: 175, ddf: 0.15 };
+/** CLM5 compaction (see the header) over one hour. Layers bottom-to-top; tSurf = 24 h mean air °C (≤ 0). */
+export function settleClm5(L, tSurf, wetNow) {
+  let overKg = 0, depthM = 0;
+  for (let i = L.length - 1; i >= 0; i--) {
+    const x = L[i];
+    const massKg = x.swe * MM;          // kg/m² (1 mm w.e. = 1 kg/m²)
+    const thM = thick(x) * 0.0254;
+    if (x.kind === 'snow' && x.rho > 0) {
+      const zc = depthM + thM / 2;
+      const T = Math.min(0, tSurf * Math.exp(-zc / 0.4)); // °C; T_f − T = −T
+      const wet = x.flags.has('wet') && wetNow && zc < 0.3;
+      const c1 = x.rho <= P.rhoDm ? 1 : Math.exp(-0.046 * (x.rho - P.rhoDm));
+      const cr1 = P.c3 * c1 * (wet ? 2 : 1) * Math.exp(-0.04 * -T);
+      const f1 = 1 / (1 + 60 * (wet ? 0.03 : 0));
+      const eta = f1 * P.f2 * 7.62237e6 * (x.rho / P.cEta) * Math.exp(0.1 * -T + 0.023 * x.rho);
+      const ps = G * (overKg + massKg / 2);
+      const cr2 = ps / eta;
+      x.rho = Math.min(550, x.rho * Math.exp((cr1 + cr2) * DT));
+    }
+    overKg += massKg;
+    depthM += thM;
+  }
 }
 
 /** Thickness (in) of a layer. */

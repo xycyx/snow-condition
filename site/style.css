@@ -355,3 +355,4 @@ table.cons td:first-child,table.cons th{white-space:nowrap}
 .avs{margin:4px 0;padding-left:18px;font-size:13px}
 .pit .pv.dk{fill:#fff}
 .warr{vertical-align:middle;color:var(--accent,#2e86c1)}
+.camfail{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;border-radius:8px;background:var(--line);font-size:13px;color:var(--mute);padding:8px;text-align:center}

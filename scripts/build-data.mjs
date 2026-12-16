@@ -263,6 +263,14 @@ if (observations?.items?.length) {
   }
 }
 
+/** extraCams from config/zones.json: [{title, titleEn?, img, link?, noBust?}] — https images only. */
+function extraCams(z) {
+  return (z.extraCams || []).filter(c => /^https:\/\//.test(c.img || '')).map(c => ({
+    title: c.title, titleEn: c.titleEn || c.title, img: c.img, link: /^https:\/\//.test(c.link || '') ? c.link : null,
+    noBust: !!c.noBust, src: 'extra', km: null,
+  }));
+}
+
 // ---- assemble ----
 // NWAC publishes in the evening for the next day: map "current"/"tomorrow" by the forecast's own dates.
 function dangerFor(prod, date) {
@@ -378,7 +386,8 @@ const zones = cfg.zones.map(z => {
       .sort((a, b) => (b.snowElev || b.tempElev || 0) - (a.snowElev || a.tempElev || 0)),
     bands: B, depthIn, depthStation: depthSt ? { name: depthSt.name, ft: depthStFt, depthIn: depthSt.depthIn } : null,
     stations: st,
-    cams: cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [],
+    // Your own cameras first (config extraCams: ski areas, NPS…), then WSDOT highway cameras nearby.
+    cams: [...extraCams(z), ...(cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [])],
     links: [
       ...(nz ? [{ label: `NWAC ${nz.name} 预报`, labelEn: `NWAC ${nz.name} forecast`, url: nz.link }] : []),
       { label: 'NWS 点预报', labelEn: 'NWS point forecast', url: `https://forecast.weather.gov/MapClick.php?lat=${z.point[0]}&lon=${z.point[1]}` },

@@ -34,7 +34,8 @@
           "url": "https://www.mtbaker.us/",
           "labelEn": "Mt Baker Ski Area"
         }
-      ]
+      ],
+      "extraCams": []
     },
     {
       "id": "washington-pass",
@@ -66,7 +67,8 @@
         "to": "05-01",
         "note": "SR 20 北瀑布公路冬季封路（通常 11 月中到次年 4–5 月，WSDOT 宣布开通为准）：只能雪地摩托或长距离滑进，不适合一日往返",
         "noteEn": "SR 20 (North Cascades Highway) is closed for the winter (usually mid-November to April/May; WSDOT announces the reopening): snowmobile or a long approach only, not a day trip"
-      }
+      },
+      "extraCams": []
     },
     {
       "id": "stevens",
@@ -99,7 +101,8 @@
           "url": "https://www.stevenspass.com/",
           "labelEn": "Stevens Pass ski area"
         }
-      ]
+      ],
+      "extraCams": []
     },
     {
       "id": "snoqualmie",
@@ -131,7 +134,8 @@
           "url": "https://www.summitatsnoqualmie.com/",
           "labelEn": "Summit at Snoqualmie"
         }
-      ]
+      ],
+      "extraCams": []
     },
     {
       "id": "blewett",
@@ -157,7 +161,8 @@
         -120.578
       ],
       "camRadiusKm": 10,
-      "links": []
+      "links": [],
+      "extraCams": []
     },
     {
       "id": "crystal",
@@ -190,13 +195,14 @@
           "url": "https://www.crystalmountainresort.com/",
           "labelEn": "Crystal Mountain"
         }
-      ]
+      ],
+      "extraCams": []
     },
     {
       "id": "paradise",
       "name": "Mt Rainier · Paradise",
-      "sub": "国家公园，Longmire–Paradise 路段冬季只在周末和假日开",
-      "subEn": "National park; Longmire–Paradise road open weekends and holidays",
+      "sub": "国家公园，Longmire–Paradise 路段每天早上按路况决定是否开闸",
+      "subEn": "National park; the Longmire–Paradise gate opens day by day, depending on conditions",
       "nwacZone": "West Slopes South",
       "nwacStation": "Paradise",
       "nwacStationSlugs": [
@@ -211,7 +217,7 @@
       "topFt": 7500,
       "driveMin": 135,
       "pass": null,
-      "accessNote": "开放日上山闸门也按天气决定，冬季需带雪链，进园前查 NPS",
+      "accessNote": "Longmire–Paradise 路段冬季每天都可能开（2025–26 冬季起恢复每天开放），但每天早上公园按雪崩危险、路况和人手决定是否开闸：通常 9 点左右开，下午 3 点后不能上山，大雪或高雪崩危险时可能晚开或全天不开。冬季必须带雪链。出发前查 NPS 路况或 @MountRainierNPS",
       "camCenter": [
         46.75,
         -121.8
@@ -224,18 +230,8 @@
           "labelEn": "NPS Mount Rainier"
         }
       ],
-      "roadSchedule": {
-        "openDays": [
-          0,
-          6
-        ],
-        "holidays": true,
-        "note": "Longmire 到 Paradise 的路冬季只在周末和联邦假日开放（NPS），工作日关闭",
-        "noteEn": "The Longmire–Paradise road is open only on weekends and federal holidays in winter (NPS); closed on weekdays",
-        "holidayNote": "假日开放",
-        "holidayNoteEn": "open for the holiday"
-      },
-      "accessNoteEn": "Even on open days the gate opens only if weather allows; carry chains, check NPS before you go"
+      "accessNoteEn": "The Longmire–Paradise road can open any day in winter (daily access resumed in 2025–26), but each morning the park decides whether to open the gate based on avalanche danger, road conditions and staffing: usually about 9 am, no uphill travel after 3 pm, and late or no opening after heavy snow or high avalanche danger. Chains required in winter. Check NPS road status or @MountRainierNPS before you go",
+      "extraCams": []
     },
     {
       "id": "white-pass",
@@ -266,7 +262,8 @@
           "url": "https://skiwhitepass.com/",
           "labelEn": "White Pass ski area"
         }
-      ]
+      ],
+      "extraCams": []
     },
     {
       "id": "hurricane-ridge",
@@ -299,7 +296,8 @@
           "labelEn": "NPS Olympic"
         }
       ],
-      "accessNoteEn": "Hurricane Ridge Road is open only on some days in winter: check Olympic National Park road status before you go"
+      "accessNoteEn": "Hurricane Ridge Road is open only on some days in winter: check Olympic National Park road status before you go",
+      "extraCams": []
     }
   ],
   "windyModels": [],

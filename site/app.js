@@ -389,7 +389,7 @@ function pit(z) {
   }
   const svg = `<svg class="pit" width="${W}" height="${y + 6}" viewBox="0 0 ${W} ${y + 6}" role="img" aria-label="${T('积雪分层', 'Snowpack layers')}">${defs}${rows}</svg>`;
   const cons = sp.concerns?.length ? `<ul class="reasons">${sp.concerns.map(c => `<li class="bad">${esc(EN ? c.en : c.zh)}</li>`).join('')}</ul>` : '';
-  return `<div class="pitbox"><p class="fine" style="margin:12px 0 4px">${T(`积雪分层估算（滑雪海拔 ${ftx(z.bands?.ski)} ft 的避风缓坡，用过去两周的模型天气逐小时推演：每场雪一层，按温度和上覆重量沉降；雨/融化后冻成壳；晴朗无风夜晚的表面霜、晴冷时的多面体被下一场雪埋住就是弱层）`, `Estimated layering (sheltered slope at the skiing elevation, ${ftx(z.bands?.ski)} ft, replayed hour by hour from two weeks of model weather: one layer per snowfall, settling with temperature and load; rain or melt then refreeze makes a crust; surface hoar from clear calm nights and facets from clear cold spells become weak layers once buried)`)}</p>
+  return `<div class="pitbox"><p class="fine" style="margin:12px 0 4px">${T(`积雪分层估算（滑雪海拔 ${ftx(z.bands?.ski)} ft 的避风缓坡，用过去两周的模型天气逐小时推演：每场雪一层，按 CLM5 压实方案（破坏性变质 + 上覆重量黏性压实 + 融化）沉降；雨/融化后冻成壳；晴朗无风夜晚的表面霜、晴冷时的多面体被下一场雪埋住就是弱层）`, `Estimated layering (sheltered slope at the skiing elevation, ${ftx(z.bands?.ski)} ft, replayed hour by hour from two weeks of model weather: one layer per snowfall, settled with the CLM5 compaction scheme (destructive metamorphism, overburden viscosity, melt); rain or melt then refreeze makes a crust; surface hoar from clear calm nights and facets from clear cold spells become weak layers once buried)`)}</p>
     ${svg}
     <div class="legend"><span><i style="background:${densCol(6)}"></i>${T('轻', 'light')} 6%</span><span><i style="background:${densCol(12)}"></i>12%</span><span><i style="background:${densCol(20)}"></i>${T('重', 'dense')} 20%+</span><span><i style="background:#7b3f1d"></i>${T('壳', 'crust')}</span><span><i class="hatchi"></i>${T('风影响', 'wind')}</span><span><i style="border-bottom:2px dashed #c0392b;background:none"></i>${T('可能的弱层', 'possible weak layer')}</span></div>
     ${cons}
@@ -651,10 +651,14 @@ function roadSection(z, d) {
 
 function camSection(z) {
   const cams = z.cams || [];
-  const t = Math.floor(Date.now() / 300000);
-  const figs = cams.map(c => `<figure><a href="${esc(c.img)}" target="_blank" rel="noopener"><img loading="lazy" src="${esc(c.img)}?t=${t}" alt="${esc(c.title)}"></a><figcaption>${esc(c.title)} · ${esc(c.km)} km</figcaption></figure>`).join('');
+  const t = Math.floor(Date.now() / 300000); // a fresh image every 5 minutes
+  const src = c => c.noBust ? c.img : `${c.img}${c.img.includes('?') ? '&' : '?'}t=${t}`;
+  const figs = cams.map(c => `<figure><a href="${esc(c.link || c.img)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(src(c))}" alt="${esc(tx(c, 'title'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'camfail',textContent:'${T('图片加载失败，点开原页面', 'Image failed to load; open the source')}'}))"></a><figcaption>${esc(tx(c, 'title'))}${c.km != null ? ` · ${esc(c.km)} km` : c.src === 'extra' ? ` · ${T('自定义', 'custom')}` : ''}</figcaption></figure>`).join('');
+  const wsdot = cams.some(c => c.src !== 'extra');
   return `<section class="wide"><h3>${T('摄像头和链接', 'Cameras and links')}</h3>
-    ${figs ? `<div class="cams">${figs}</div>` : `<p class="mute">${T('设置 WSDOT access code 后会显示附近的公路摄像头。雪场摄像头请从下面的链接进入。', 'Highway cameras appear once a WSDOT access code is set. Ski area cameras are linked below.')}</p>`}
+    ${figs ? `<div class="cams">${figs}</div>` : ''}
+    ${!wsdot ? `<p class="fine">${T('附近没有 WSDOT 公路摄像头（或没有设置 WSDOT access code）。', 'No WSDOT highway cameras nearby (or no WSDOT access code).')}</p>` : ''}
+    <p class="fine">${T('想加雪场或 NPS 的摄像头：在 config/zones.json 这个区域的 extraCams 里填 {"title", "img", "link"}（img 是图片地址，右键图片“复制图片地址”）。', 'To add ski-area or NPS cameras: put {"title", "img", "link"} in this zone\'s extraCams in config/zones.json (img = the image address; right-click the image, "Copy image address").')}</p>
     <div class="links" style="margin-top:10px">${z.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(tx(l, 'label'))}</a>`).join('')}</div></section>`;
 }
 
