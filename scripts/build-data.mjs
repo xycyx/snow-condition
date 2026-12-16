@@ -268,7 +268,7 @@ for (const z of cfg.zones) {
 }
 
 // ECMWF ensemble ridge wind and snow level: a heavy request (51 members × 8 variables ≈ 45 of Open-Meteo's
-// weighted calls). Runs are 6 h apart, so refresh every zone each run, 20 s apart to stay under the
+// weighted calls). Runs are 6 h apart, so refresh every zone each run, 45 s apart to stay under the
 // per-minute limit, with a minute's pause and one retry on a 429; reuse the last values if it still fails.
 const ensX = {};
 const prevX = id => previous?.zones?.find(p => p.id === id)?.ensX || null;
@@ -278,12 +278,12 @@ const dueX = CACHE_MAX_MS ? [] : cfg.zones.filter(z => ageX(z.id) > 3 * 3600e3).
 for (const z of cfg.zones) {
   ensX[z.id] = prevX(z.id);
   if (!dueX.includes(z.id)) continue;
-  if (dueX.indexOf(z.id) > 0) await new Promise(r => setTimeout(r, 20000));
+  if (dueX.indexOf(z.id) > 0) await new Promise(r => setTimeout(r, 45000));
   const B = zoneBands(z), url = ensExtrasUrl(z.point[0], z.point[1], B.ski / 3.28084);
   const fetchX = async () => parseEnsExtras(await get(url, { tries: 1 }), { elevFt: B.ski, topFt: B.top });
   let days = await fetchX().catch(e => e);
   if (days instanceof Error && /429|limit/i.test(days.message)) { await new Promise(r => setTimeout(r, 61000)); days = await fetchX().catch(e => e); }
-  note('集合预报（山脊风/雪线）', !(days instanceof Error), `${z.id}: ${days?.message?.slice(0, 120)}`);
+  note('集合预报（山脊风/雪线）', !(days instanceof Error), `${z.id}: ${String(days?.message || '').replace(/https:\/\/\S+?: /, '').slice(0, 120)}`);
   if (!(days instanceof Error) && Object.keys(days).length) ensX[z.id] = { fetched: now.toISOString(), days };
 }
 
