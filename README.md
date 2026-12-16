@@ -88,7 +88,7 @@ crontab -e
 | `subEn` / `accessNoteEn` / `links[].labelEn` | 英文版页面用的文字 |
 | `camCenter` / `camRadiusKm` | 选择附近 WSDOT 摄像头的中心点和半径 |
 | `extraCams` | 摄像头直链（雪场、NPS 等），排在 WSDOT 前面：`[{"title": "Paradise", "titleEn": "Paradise", "img": "https://…jpg", "link": "https://…"}]`。每次构建都先请求一次，只显示返回图片的；页面每 5 分钟加 `?t=` 刷新，带签名的图片设 `"noBust": true` |
-| `camPages` | 官方摄像头页面。每小时 `scripts/webcams.mjs` 用无头浏览器像普通访客一样打开，记下页面加载的大尺寸摄像头图片（排除 logo/横幅），显示为“官方页面”。这一步失败时沿用上次找到的 |
+| `camPages` | 官方摄像头页面。每小时 `scripts/webcams.mjs` 用无头浏览器（GitHub runner 自带的 Chrome）像普通访客一样打开：页面上的摄像头图片直接引用；只有直播视频的，截一张图存到 `site/cams/`（随网站部署，不进 git）；播放器允许别的网站嵌入的，卡片上有 ▶ 按钮，点了在页面里播放直播，不允许的就链接到官方页面。视频没播起来的（比如 YouTube 对数据中心 IP 要求登录验证）不截图，只留 ▶。这一步失败时沿用上次找到的图片地址 |
 | `stations` | 可选：固定的 Synoptic 站点 ID 列表；留空时自动选附近 12 英里内的站点 |
 | `links` | 雪场等额外链接 |
 
