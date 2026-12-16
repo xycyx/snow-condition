@@ -36,9 +36,7 @@
         }
       ],
       "extraCams": [],
-      "camPages": [
-        "https://www.mtbaker.us/"
-      ]
+      "camPages": []
     },
     {
       "id": "washington-pass",
@@ -315,16 +313,9 @@
         }
       ],
       "accessNoteEn": "Hurricane Ridge Road is open only on some days in winter: check Olympic National Park road status before you go",
-      "extraCams": [
-        {
-          "title": "飓风岭（NPS）",
-          "titleEn": "Hurricane Ridge (NPS)",
-          "img": "https://www.nps.gov/webcams-olym/current_ridgecam.jpg",
-          "link": "https://www.nps.gov/olym/learn/photosmultimedia/webcams.htm"
-        }
-      ],
+      "extraCams": [],
       "camPages": [
-        "https://www.nps.gov/olym/learn/photosmultimedia/webcams.htm"
+        "https://www.nps.gov/olym/learn/photosmultimedia/hurricane-ridge-webcam.htm"
       ]
     }
   ],

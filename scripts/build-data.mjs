@@ -305,7 +305,10 @@ for (const z of cfg.zones) {
     const k = (c.img || '').split('?')[0];
     if (!/^https:\/\//.test(c.img || '') || seen.has(k)) continue;
     seen.add(k);
-    list.push({ title: c.title, titleEn: c.titleEn || c.title, img: c.img, link: c.link || null, noBust: true, src: 'page', km: null });
+    // The page's own cache-buster (?1797… or ?v=1797…) is frozen at scrape time: drop it and let the site refresh it.
+    const plain = /\?(v=)?\d+$/.test(c.img);
+    list.push({ title: c.title, titleEn: c.titleEn || c.title, img: plain ? c.img.replace(/\?(v=)?\d+$/, '') : c.img,
+      link: c.link || null, noBust: !plain && /\?/.test(c.img), src: 'page', km: null });
   }
   extraByZone[z.id] = list.slice(0, 8);
 }
@@ -426,6 +429,7 @@ const zones = cfg.zones.map(z => {
     bands: B, depthIn, depthStation: depthSt ? { name: depthSt.name, ft: depthStFt, depthIn: depthSt.depthIn } : null,
     stations: st,
     // Ski-area / NPS cameras first (verified extraCams, then ones found on camPages), then WSDOT highway cameras nearby.
+    camPages: (z.camPages || []).filter(u => /^https:\/\//.test(u)),
     cams: [...extraByZone[z.id], ...(cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [])],
     links: [
       ...(nz ? [{ label: `NWAC ${nz.name} 预报`, labelEn: `NWAC ${nz.name} forecast`, url: nz.link }] : []),
