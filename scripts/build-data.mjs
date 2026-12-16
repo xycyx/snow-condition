@@ -12,6 +12,7 @@ import {
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
+import { fetchSnotel } from './snotel.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals } from './ensemble.mjs';
@@ -360,6 +361,8 @@ data.nwacZones = (map?.features || []).map(f => {
   };
 });
 data.stationsMap = Object.values(nwacSt).map(({ hourly, ...rest }) => rest);
+data.snotel = (await safe('SNOTEL', () => fetchSnotel(get, data.stationsMap))) || [];
+console.log(`  SNOTEL：${data.snotel.length} 个在线站点（NWAC 站附近的不计）`);
 data.brief = weatherBrief(data);
 console.log('  天气总结：' + data.brief.headline.zh + '｜' + data.brief.text.zh + '\n  ' + data.brief.text.en);
 

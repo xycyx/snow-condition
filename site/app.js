@@ -12,7 +12,7 @@ const LIKE = T({ unlikely: '不太可能', possible: '可能', likely: '很可�
 const ASPECTS = ['north', 'northeast', 'east', 'southeast', 'south', 'southwest', 'west', 'northwest'];
 const ASP_LBL = T(['北', '东北', '东', '东南', '南', '西南', '西', '西北'], ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW']);
 const WEEK = T(['周日', '周一', '周二', '周三', '周四', '周五', '周六'], ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']);
-const VCOL = { 推荐: 'var(--good)', 可以考虑: 'var(--accent)', 谨慎: '#e0962b', 不推荐: 'var(--bad)', 无预报: 'var(--mute)', 无雪崩预报: 'var(--mute)' };
+const VCOL = { 推荐: 'var(--good)', 可以考虑: 'var(--accent)', 谨慎: '#e0962b', 不推荐: 'var(--bad)', 无预报: 'var(--mute)', 无雪崩预报: 'var(--mute)', 路不通: 'var(--mute)' };
 const AGCOL = { good: 'var(--good)', fair: '#c98a1b', poor: 'var(--bad)' };
 const V = window.verdict;
 // Index → colour (0 red … 100 green).
@@ -75,7 +75,7 @@ function reasonsHtml(reasons, n = 99) {
 function sorted() {
   const zs = data.zones.map((z, i) => ({ z, i, d: z.days[day] }));
   if (sort === 'geo') return zs;
-  const key = x => x.d.score ?? (hasSafety() ? -1 : x.d.snow ?? -1);
+  const key = x => (x.d.blocked ? -1000 + (x.d.snow ?? 0) : x.d.score ?? (hasSafety() ? -1 : x.d.snow ?? -1));
   return zs.sort((a, b) => key(b) - key(a));
 }
 
@@ -99,19 +99,23 @@ function renderHeader() {
   } else off.hidden = true;
 }
 
+const closedNote = () => {
+  const c = data.zones.filter(z => z.days[day]?.blocked);
+  return c.length ? `<p class="closed-note"><span class="chip v-路不通">${T('路不通', 'Road closed')}</span> ${c.map(z => `<a href="#${esc(z.id)}">${esc(short(z.name))}</a>`).join(T('、', ', '))} <span class="fine">${T('不参加排名', 'not ranked')}</span></p>` : '';
+};
+
 // ---- Safety × snow: zoomed to the data, or a ranking when every zone has the same NWAC rating ----
 function scatter() {
-  const pts = data.zones.map(z => ({ z, d: z.days[day] })).filter(p => p.d.safety != null && p.d.snow != null);
+  const pts = data.zones.map(z => ({ z, d: z.days[day] })).filter(p => !p.d.blocked && p.d.safety != null && p.d.snow != null);
   const sv = pts.map(p => p.d.safety), nv = pts.map(p => p.d.snow);
   if (!pts.length) return '';
   if (Math.max(...sv) - Math.min(...sv) < 4) {
     // Same safety everywhere: a scatter would be a vertical line. Rank by the overall score instead.
     const zs = pts.sort((a, b) => (b.d.score ?? 0) - (a.d.score ?? 0));
-    const open = zs.filter(p => !p.d.blocked).map(p => p.d.score ?? 0);
-    const lo = Math.max(0, Math.min(...(open.length ? open : [10])) - 10), hi = 100;
+    const lo = Math.max(0, Math.min(...zs.map(p => p.d.score ?? 0)) - 10), hi = 100;
     return `<p class="fine">${T(`今天各区 NWAC 评级相同（安全 ${sv[0]}），只按雪况分高低：`, `Every zone has the same NWAC rating today (safety ${sv[0]}), so snow decides:`)}</p>
       <div class="rank2">${zs.map(({ z, d }) => `<a href="#${esc(z.id)}"><span>${esc(short(z.name))}</span><span class="bar"><i style="width:${Math.max(2, ((d.score ?? 0) - lo) / (hi - lo) * 100)}%;background:${VCOL[d.verdict]}"></i></span><b>${d.score ?? '—'}</b></a>`).join('')}</div>
-      ${lo > 0 ? `<p class="fine">${T(`横条从 ${lo} 分画起，拉开差距；路不通的区域不计。`, `Bars start at ${lo} to show the differences; closed zones aside.`)}</p>` : ''}`;
+      ${lo > 0 ? `<p class="fine">${T(`横条从 ${lo} 分画起，拉开差距。`, `Bars start at ${lo} to show the differences.`)}</p>` : ''}${closedNote()}`;
   }
   const W = 360, H = 300, P = 34;
   // Zoom to the data with a margin; keep at least a 30-point span on each axis.
@@ -139,14 +143,14 @@ function scatter() {
     <text x="${(x(x0) + x(x1)) / 2}" y="${H - 4}" text-anchor="middle" class="al">${T('安全指数 →（NWAC）', 'Safety →  (NWAC)')}</text>
     <text transform="translate(10 ${(y(y0) + y(y1)) / 2}) rotate(-90)" text-anchor="middle" class="al">${T('雪况指数 →', 'Snow →')}</text>
     ${dots}</svg>
-    <p class="fine">${T(`坐标只显示 ${x0}–${x1} 和 ${y0}–${y1} 的范围，放大差距。绿色区域是两个都 ≥ 60。`, `Axes zoomed to ${x0}–${x1} and ${y0}–${y1}. The green area is both ≥ 60.`)}</p>`;
+    ${closedNote()}<p class="fine">${T(`坐标只显示 ${x0}–${x1} 和 ${y0}–${y1} 的范围，放大差距。绿色区域是两个都 ≥ 60。`, `Axes zoomed to ${x0}–${x1} and ${y0}–${y1}. The green area is both ≥ 60.`)}</p>`;
 }
 
 function snowRank() {
-  const zs = data.zones.map(z => ({ z, d: z.days[day] })).filter(p => p.d.snow != null).sort((a, b) => b.d.snow - a.d.snow);
+  const zs = data.zones.map(z => ({ z, d: z.days[day] })).filter(p => !p.d.blocked && p.d.snow != null).sort((a, b) => b.d.snow - a.d.snow);
   const lo = Math.max(0, Math.min(...zs.map(p => p.d.snow)) - 10);
   return `<div class="rail"><h3>${T('雪况排名 · NWAC 不预报这一天的雪崩危险', 'Snow ranking · no NWAC avalanche forecast for this day')}</h3><div class="rank2">${zs.map(({ z, d }) =>
-    `<a href="#${esc(z.id)}"><span>${esc(short(z.name))}</span><span class="bar"><i style="width:${Math.max(2, (d.snow - lo) / (100 - lo) * 100)}%;background:${icol(d.snow)}"></i></span><b>${d.snow}</b></a>`).join('')}</div>
+    `<a href="#${esc(z.id)}"><span>${esc(short(z.name))}</span><span class="bar"><i style="width:${Math.max(2, (d.snow - lo) / (100 - lo) * 100)}%;background:${icol(d.snow)}"></i></span><b>${d.snow}</b></a>`).join('')}</div>${closedNote()}
     <p class="fine">${T('出发前查当天 NWAC 预报。大量新雪、下雨或升温会提高危险。', 'Check the NWAC forecast on the day. Heavy snow, rain or warming raise the danger.')}</p></div>`;
 }
 
@@ -208,7 +212,7 @@ function zoneSummary(z, d, rank) {
     <div class="rank">${rank}</div>
     ${pyramid(d.danger, 56)}
     <div>
-      <p class="zname">${esc(z.name)}${d.blocked ? ` <span class="chip v-不推荐">${T('路不通', 'road closed')}</span>` : ''}</p>
+      <p class="zname">${esc(z.name)}</p>
       <div class="zsub">${esc(tx(z, 'sub'))} · NWAC ${esc(z.nwac?.zone || '—')} · ${T('滑雪海拔', 'skiing elev.')} ${ftx(z.bands?.ski)} ft</div>
       ${d.surface ? `<p class="surf">${T('雪面', 'Surface')}: ${esc(tx(d.surface, 'label'))}</p>` : ''}
       <div class="facts">
@@ -222,10 +226,11 @@ function zoneSummary(z, d, rank) {
         ${road ? `<span><span class="k">${T('山口', 'Pass')}</span>${esc(road)}</span>` : ''}
       </div>
     </div>
-    <div class="score">
+    ${d.blocked ? `<div class="score closed"><b>🚧</b><span class="chip v-路不通">${T('路不通', 'Road closed')}</span>
+      <span class="two">${T('不参加排名', 'not ranked')}<br>${T('雪况参考', 'snow for ref.')} ${d.snow ?? '—'}</span></div>` : `<div class="score">
       <b>${d.score ?? '—'}</b><span class="chip v-${esc(d.verdict)}">${esc(V(d.verdict))}</span>
       <span class="two"><span style="color:${icol(d.safety)}">${T('安全', 'Safety')} ${d.safety ?? '—'}</span> · <span style="color:${icol(d.snow)}">${T('雪况', 'Snow')} ${d.snow ?? '—'}</span></span>
-    </div>
+    </div>`}
   </summary>`;
 }
 
@@ -233,7 +238,7 @@ function renderList() {
   const open = new Set([...document.querySelectorAll('.zone[open]')].map(e => e.id));
   if (location.hash) open.add(location.hash.slice(1));
   $('#list').innerHTML = sorted().map(({ z, d }, k) =>
-    `<details class="zone" id="${esc(z.id)}"${open.has(z.id) ? ' open' : ''}>${zoneSummary(z, d, sort === 'geo' ? '' : (d.score == null ? '' : k + 1))}<div class="detail" data-z="${esc(z.id)}"></div></details>`).join('');
+    `<details class="zone${d.blocked ? ' isclosed' : ''}" id="${esc(z.id)}"${open.has(z.id) ? ' open' : ''}>${zoneSummary(z, d, sort === 'geo' ? '' : (d.score == null || d.blocked ? '' : k + 1))}<div class="detail" data-z="${esc(z.id)}"></div></details>`).join('');
   for (const el of document.querySelectorAll('.zone[open]')) fillDetail(el);
 }
 
@@ -426,15 +431,15 @@ function nwacStationSection(z) {
   const sp = (s, k, c) => window.bcSpark ? window.bcSpark(window.bcSeries(s.hourly, k), 90, 24, c) : '';
   const rows = st.map(s => `<tr class="${s.band === '底部' ? 'lowst' : ''}"><td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><br><span class="fine">${ftx(s.snowElev || s.tempElev)} ft${s.band ? ` · <b>${esc(EN ? BAND_EN[s.band] : s.band)}</b>` : ''} · ${s.time ? esc(ago(s.time)) : '—'}</span></td>
     <td class="n">${num(s.snow24In, '″')}${s.snowDerived && s.snow24In != null ? '<span class="fine">*</span>' : ''}<br><span class="fine">SWE ${num(s.swe24In, '″')}</span></td>
-    <td class="n">${s.densityPct != null ? `${slrTag(100 / s.densityPct, true)}<br><span class="fine">${s.densityPct}% · ${esc(EN ? s.densityEn : s.density)}</span>` : '—'}</td>
+    <td class="n">${s.densityPct != null ? `${slrTag(100 / s.densityPct, true)}<br><span class="fine">${esc(slrInfo(100 / s.densityPct)[2])}</span>` : '—'}</td>
     <td class="n">${num(s.depthIn, '″')}</td>
     <td class="n">${s.rainIn ? `<span class="bad">${s.rainIn}″</span>` : '—'}</td>
     <td class="n">${num(s.tempF, '°')}<br><span class="fine">${num(s.tempMin24F)}–${num(s.tempMax24F)}</span></td>
     <td class="n">${num(s.gustMax24Mph)}</td>
     <td>${sp(s, 2, '#2171b5')}<br>${sp(s, 1, '#e6550d')}</td></tr>`).join('');
   return `<section class="wide nst"><h3>${T('NWAC 气象站 · 过去 24 小时（高的在上）', 'NWAC stations · last 24 h (highest first)')}</h3><div class="scroll"><table>
-    <thead><tr><th>${T('站点 · 海拔带', 'Station · band')}</th><th>${T('新雪', 'Snow')}</th><th>${T('雪水比', 'SLR')}<br><span class="fine">${T('密度', 'density')}</span></th><th>${T('雪深', 'Depth')}</th><th>${T('降雨', 'Rain')}</th><th>${T('气温 °F', 'Temp °F')}</th><th>${T('最大阵风', 'Max gust')}</th><th><span style="color:#2171b5">${T('雪深', 'depth')}</span> / <span style="color:#e6550d">${T('气温', 'temp')}</span></th></tr></thead><tbody>${rows}</tbody></table></div>
-    <p class="fine">${T('海拔带是相对这个区域的：底部的站（灰色）不代表滑雪的地方，评分优先用高处的站。雪水比 = 新雪 ÷ SWE：6% ≈ 17:1 很轻，10% = 10:1，14% ≈ 7:1 偏重。* 没有 24 小时新雪板，用雪深变化估算。', 'Bands are relative to this zone: base stations (grey) are not where people ski, and scores prefer the higher stations. SLR = new snow ÷ SWE: 6% ≈ 17:1 very light, 10% = 10:1, 14% ≈ 7:1 dense. * No 24 h board; estimated from the depth change.')}</p></section>`;
+    <thead><tr><th>${T('站点 · 海拔带', 'Station · band')}</th><th>${T('新雪', 'Snow')}</th><th>${T('雪水比', 'SLR')}</th><th>${T('雪深', 'Depth')}</th><th>${T('降雨', 'Rain')}</th><th>${T('气温 °F', 'Temp °F')}</th><th>${T('最大阵风', 'Max gust')}</th><th><span style="color:#2171b5">${T('雪深', 'depth')}</span> / <span style="color:#e6550d">${T('气温', 'temp')}</span></th></tr></thead><tbody>${rows}</tbody></table></div>
+    <p class="fine">${T('海拔带是相对这个区域的：底部的站（灰色）不代表滑雪的地方，评分优先用高处的站。雪水比 = 新雪 ÷ SWE：17:1 很轻，10:1 普通，7:1 偏重。* 没有 24 小时新雪板，用雪深变化估算。', 'Bands are relative to this zone: base stations (grey) are not where people ski, and scores prefer the higher stations. SLR = new snow ÷ SWE: 17:1 very light, 10:1 average, 7:1 dense. * No 24 h board; estimated from the depth change.')}</p></section>`;
 }
 
 function stationSection(z) {
@@ -485,9 +490,9 @@ function fillDetail(el) {
   const z = data.zones.find(x => x.id === el.id);
   const d = z.days[day];
   box.innerHTML = `
-    <section class="wide"><h3>${d.score != null ? `${T('综合', 'Overall')} ${d.score} · ${esc(V(d.verdict))}` : esc(V(d.verdict))}</h3>
+    <section class="wide"><h3>${d.blocked ? T('路不通 · 不参加排名，下面的分数只作参考', 'Road closed · not ranked; the numbers below are for reference') : d.score != null ? `${T('综合', 'Overall')} ${d.score} · ${esc(V(d.verdict))}` : esc(V(d.verdict))}</h3>
       <div class="meters two">${meter(T('安全', 'Safety'), d.safety)}${meter(T('雪况', 'Snow'), d.snow)}</div>
-      <p class="fine">${T('综合 = 雪况 × (0.55 + 0.45 × 安全/100)；林线附近“显著”时最多 54，任何一层“高”及以上时最多 20，路不通最多 10。', 'Overall = snow × (0.55 + 0.45 × safety/100); Considerable near treeline caps at 54, High or above at 20, a closed road at 10.')}</p>
+      <p class="fine">${T('综合 = 雪况 × (0.55 + 0.45 × 安全/100)；林线附近“显著”时最多 54，任何一层“高”及以上时最多 20。路不通的区域不参加排名。', 'Overall = snow × (0.55 + 0.45 × safety/100); Considerable near treeline caps at 54, High or above at 20. Zones with a closed road are not ranked.')}</p>
     </section>
     ${snowSection(z, d)}${avySection(z, d)}${wxSection(z, d)}${obsSection(z)}${nwacStationSection(z)}${stationSection(z)}${roadSection(z, d)}${camSection(z)}`;
   box.dataset.done = String(day);
@@ -526,7 +531,7 @@ function renderAfd() {
     `<details><summary>${esc(names[k] || k)} · ${esc(fmtTime(v.issued))}</summary><pre>${esc(v.text)}</pre></details>`).join('');
 }
 
-const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', 'NWAC 用户观测': 'NWAC observations', 'AI 总结': 'AI summary' };
+const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', 'NWAC 用户观测': 'NWAC observations', 'AI 总结': 'AI summary' };
 function renderFoot() {
   $('#weights').innerHTML = [[T('雪面', 'Surface'), 60], [T('天气', 'Weather'), 20], [T('交通', 'Access'), 20]]
     .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('');

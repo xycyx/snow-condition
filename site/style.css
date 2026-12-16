@@ -294,3 +294,20 @@ table.bands td,table.bands th{padding:3px 8px}
 table.bands tr.sel td{font-weight:600}
 tr.lowst td{opacity:.6}
 .bad{color:var(--bad)}
+.zone.isclosed{background:repeating-linear-gradient(135deg,var(--card) 0 14px,light-dark(#f1f3f5,#1c2731) 14px 28px)}
+.zone.isclosed .zname,.zone.isclosed .facts{opacity:.75}
+.score.closed b{font-size:26px}
+.v-路不通{background:light-dark(#e6e9ec,#2a3540);color:light-dark(#4a5560,#b8c2cc)}
+.closed-note{margin:10px 0 0;font-size:13px}
+.closed-note .chip{margin:0 6px 0 0;font-size:12px;padding:1px 8px}
+.zcard.closed{border:2px dashed #8a96a0;opacity:.9}
+.zcard.closed b{background:#e6e9ec;font-size:14px}
+.stn.snotel span{border-radius:2px;border:1.5px solid #13232f;outline:1px solid #fff}
+.stkind{margin-inline-start:8px;color:var(--mute)}
+.stn-l{display:inline-block;padding:0 5px;border-radius:9px;border:1px solid rgba(0,0,0,.45);font-size:11px;line-height:14px;background:#fff;color:#111}
+.stn-l.sq{border-radius:2px;border:1.5px solid #13232f}
+.obspin{background:none;border:none}
+.obspin svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.4))}
+.legend svg{vertical-align:-3px}
+.closed-note a{display:inline;padding:0;color:inherit}
+.stn.nil span{padding:0;width:8px;height:8px;font-size:0;line-height:0;border-radius:50%;background:#fff !important;opacity:.8}

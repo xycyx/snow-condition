@@ -126,3 +126,19 @@ test('weather brief: AFD sections and Chinese key points', () => {
   assert.ok(pts.some(p => /大气河/.test(p.zh) && /周五/.test(p.zh) && /Friday/.test(p.en)));
   assert.ok(pts.some(p => /6,500 ft/.test(p.zh)));
 });
+
+test('SNOTEL: 24 h depth/SWE change, and silent stations are dropped', async () => {
+  const { parseSnotelStation } = await import('../scripts/snotel.mjs');
+  const meta = { stationId: '1', name: 'Test', latitude: 47, longitude: -121, elevation: 4000, dataTimeZone: -8 };
+  const hrs = n => Array.from({ length: n }, (_, i) => `2026-12-${String(14 + Math.floor(i / 24)).padStart(2, '0')} ${String(i % 24).padStart(2, '0')}:00`);
+  const t = hrs(48);
+  const series = (code, f) => ({ stationElement: { elementCode: code }, values: t.map((date, i) => ({ date, value: f(i) })) });
+  const data = { data: [series('SNWD', i => (i < 24 ? 40 : 40 + (i - 23) * 0.5)), series('WTEQ', i => (i < 24 ? 10 : 10 + (i - 23) * 0.05)), series('TOBS', () => 25)] };
+  const lastMs = Date.parse('2026-12-15T23:00:00Z') + 8 * 3600e3;
+  const s = parseSnotelStation(meta, data, lastMs + 3600e3);
+  assert.equal(s.depthIn, 52);
+  assert.equal(s.snow24In, 12);
+  assert.equal(s.swe24In, 1.2);
+  assert.equal(s.densityPct, 10);
+  assert.equal(parseSnotelStation(meta, data, lastMs + 48 * 3600e3), null);
+});

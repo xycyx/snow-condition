@@ -9,7 +9,7 @@
   window.T = (zh, en) => (EN ? en : zh);
   /** Pick the English twin of a server field when there is one: tx(obj, 'label') → obj.labelEn or obj.label. */
   window.tx = (o, k) => (o == null ? '' : EN ? (o[k + 'En'] ?? o.en ?? o[k]) : o[k]);
-  window.VERDICT_EN = { 推荐: 'Go', 可以考虑: 'Maybe', 谨慎: 'Caution', 不推荐: 'Avoid', 无雪崩预报: 'No avalanche rating', 无预报: 'No forecast' };
+  window.VERDICT_EN = { 推荐: 'Go', 可以考虑: 'Maybe', 谨慎: 'Caution', 不推荐: 'Avoid', 路不通: 'Road closed', 无雪崩预报: 'No avalanche rating', 无预报: 'No forecast' };
   window.verdict = v => (EN ? window.VERDICT_EN[v] || v : v);
   document.documentElement.lang = EN ? 'en' : 'zh-CN';
   // Static text: elements carry the English version in data-en.

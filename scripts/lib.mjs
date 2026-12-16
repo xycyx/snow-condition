@@ -391,6 +391,8 @@ export function usHoliday(y, m, d) {
   return null;
 }
 
+export const DEPTH_THIN = 30, DEPTH_OK = 60;
+
 export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null }) {
   const safetyReasons = [], snowReasons = [];
   // Every reason in Chinese (t) and English (en).
@@ -497,8 +499,12 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   // Coverage: snow depth at the zone's highest station. Thin cover means rocks, brush and open creeks.
   let cover = null;
   if (depthIn != null) {
-    cover = interp(depthIn, [[0, 0], [20, 5], [30, 15], [45, 50], [60, 75], [80, 90], [120, 100]]);
-    sayN(`滑雪海拔积雪约 ${Math.round(depthIn)}″（按区域最高的气象站推算）`, depthIn >= 70 ? true : depthIn < 45 ? false : null, `Snowpack about ${Math.round(depthIn)}″ at skiing elevation (from the zone's highest station)`);
+    // Thresholds, not a slope: under ~30″ at skiing elevation it really doesn't work; past ~60″ more
+    // base hardly matters.
+    cover = interp(depthIn, [[0, 0], [15, 10], [DEPTH_THIN, 35], [45, 75], [DEPTH_OK, 100]]);
+    const thin = depthIn < DEPTH_THIN, ok = depthIn >= DEPTH_OK;
+    sayN(`滑雪海拔积雪约 ${Math.round(depthIn)}″${thin ? `：低于 ${DEPTH_THIN}″，底子太薄，石头树桩多` : ok ? `：超过 ${DEPTH_OK}″，底子够了` : `：${DEPTH_THIN}–${DEPTH_OK}″ 之间，基本能滑但还偏薄`}`, ok ? true : thin ? false : null,
+      `Snowpack about ${Math.round(depthIn)}″ at skiing elevation${thin ? `: under ${DEPTH_THIN}″, too thin, rocks and stumps` : ok ? `: over ${DEPTH_OK}″, base is fine` : `: ${DEPTH_THIN}–${DEPTH_OK}″, skiable but still thin`}`);
   }
   // Low-elevation rain that doesn't reach the skiing elevation: a small note, not a penalty on the score.
   const bb = wx?.bands;
@@ -509,21 +515,21 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     // Snowpack depth multiplies rather than adds: fresh snow on a thin base still hits rocks and stumps,
     // so a deep base lifts everything and a thin one drags everything down.
     const quality = 0.6 * surf + 0.2 * (weather ?? 70) + 0.2 * access;
-    snow = quality * (0.45 + 0.55 * (cover ?? 60) / 100);
-    if (blocked) snow = Math.min(snow, 10);
+    snow = quality * (0.4 + 0.6 * (cover ?? 70) / 100);
     snow = clamp(snow, 0, 100);
   }
 
   // ---- Overall: both must be good. ----
-  let score = null, verdict = safety == null ? '无雪崩预报' : '无预报';
-  if (safety != null && snow != null) {
+  let score = null, verdict = blocked ? '路不通' : safety == null ? '无雪崩预报' : '无预报';
+  // A closed road is not a bad day: the zone keeps its snow index for reference but has no overall
+  // score and drops out of the ranking.
+  if (!blocked && safety != null && snow != null) {
     // Safety scales the snow index rather than averaging with it: when every zone has the same NWAC
     // rating, the ranking follows snow conditions instead of being flattened.
     score = snow * (0.55 + 0.45 * safety / 100);
     const top = Math.max(btl, ntl);
     if (top >= 4) score = Math.min(score, 20);
     else if (top >= 3) score = Math.min(score, 54);
-    if (blocked) score = Math.min(score, 10);
     score = Math.round(score);
     verdict = score >= 70 ? '推荐' : score >= 56 ? '可以考虑' : score >= 40 ? '谨慎' : '不推荐';
   }
