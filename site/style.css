@@ -354,3 +354,4 @@ table.cons td:first-child,table.cons th{white-space:nowrap}
 .gal span{display:block;margin-top:3px;color:var(--mute)}
 .avs{margin:4px 0;padding-left:18px;font-size:13px}
 .pit .pv.dk{fill:#fff}
+.warr{vertical-align:middle;color:var(--accent,#2e86c1)}

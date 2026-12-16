@@ -1,4 +1,5 @@
 // Pure helpers: time windows, NWS grid parsing, WSDOT / Synoptic / NWAC parsing, scoring.
+import { windPenalty } from './wind.mjs';
 // No network here so everything is unit-testable.
 
 export const TZ = 'America/Los_Angeles';
@@ -461,18 +462,6 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   let weather = null;
   if (wx) {
     weather = 100;
-    const ridge = wx.windMph != null;
-    const gs = [wx.gustMaxMph, wx.modelGustMph].filter(v => v != null);
-    const g = ridge ? wx.windMph : gs.length ? Math.max(...gs) : null;
-    const what = ridge ? 'NWAC 山脊风' : '阵风';
-    if (g != null) {
-      const lim = ridge ? [40, 30, 20] : [45, 35, 25];
-      const whatEn = ridge ? 'NWAC ridgetop wind' : 'Gusts';
-      if (g > lim[0]) { weather -= 45; sayN(`${what}可达 ${g} mph：风很大，山脊雪面会被吹硬`, false, `${whatEn} up to ${g} mph: very windy, ridgetop snow will be wind-packed`); }
-      else if (g > lim[1]) { weather -= 30; sayN(`${what}可达 ${g} mph`, false, `${whatEn} up to ${g} mph`); }
-      else if (g > lim[2]) weather -= 12;
-      else sayN(`风不大（${what} ${g} mph 以内）`, true, `Light wind (${whatEn.toLowerCase()} under ${g} mph)`);
-    }
     // A storm day is a powder day: clouds and snowfall are expected, not a minus. Only flat light is noted.
     const storm = (wx.snowIn ?? 0) >= 4 && !wx.rainLikely;
     if (storm) {
@@ -516,12 +505,38 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   const bb = wx?.bands;
   if (bb?.base?.rainLikely && !bb?.ski?.rainLikely) sayN(`底部（${bb.base.ft} ft）可能下雨，滑雪海拔（${bb.ski.ft} ft）是雪`, null, `Rain possible at the base (${bb.base.ft} ft), snow at skiing elevation (${bb.ski.ft} ft)`);
 
+  // Wind: its own tiered penalty per elevation band (scripts/wind.mjs), taken off the snow index.
+  // Without the band model, fall back to NWAC's ridgeline wind and the gust forecasts.
+  let wind = null;
+  if (wx) {
+    const storm = (wx.snowIn ?? 0) >= 4 && !wx.rainLikely;
+    let w = wx.wind;
+    if (!w?.bands) {
+      const gs = [wx.gustMaxMph, wx.modelGustMph].filter(v => v != null);
+      const g = gs.length ? Math.max(...gs) : null;
+      if (wx.windMph != null || g != null) w = { bands: {
+        base: g != null ? { mph: Math.round(g * 0.35), max: Math.round(g * 0.5) } : null,
+        ski: g != null ? { mph: Math.round(g * 0.5), max: Math.round(g * 0.65) } : null,
+        top: wx.windMph != null ? { mph: Math.round(wx.windMph * 0.8), max: wx.windMph } : null } };
+    }
+    wind = windPenalty(w, { storm });
+    if (wind) {
+      const sk = w.bands.ski, tp = w.bands.top;
+      const desc = `滑雪海拔风约 ${sk?.mph ?? '—'}${sk?.max != null ? `（最大 ${sk.max}）` : ''} mph，山脊约 ${tp?.mph ?? '—'}${tp?.max != null ? `（最大 ${tp.max}）` : ''} mph`;
+      const descEn = `Wind about ${sk?.mph ?? '—'}${sk?.max != null ? ` (peak ${sk.max})` : ''} mph at skiing elevation, ${tp?.mph ?? '—'}${tp?.max != null ? ` (peak ${tp.max})` : ''} mph on the ridges`;
+      const st = storm && wind.total ? '；下雪天按 60% 计' : '', stEn = storm && wind.total ? '; counted at 60% on a storm day' : '';
+      if (wind.total >= 15) sayN(`${desc}：风大，扣 ${wind.total} 分，迎风面吹硬、背风面堆积${st}`, false, `${descEn}: windy, −${wind.total}; wind-packed windward, loaded lee${stEn}`);
+      else if (wind.total >= 5) sayN(`${desc}：有风，扣 ${wind.total} 分${st}`, false, `${descEn}: breezy, −${wind.total}${stEn}`);
+      else sayN(`${desc}：风不大${wind.total ? `，扣 ${wind.total} 分` : ''}`, true, `${descEn}: light${wind.total ? `, −${wind.total}` : ''}`);
+    }
+  }
+
   let snow = null;
   if (surf != null) {
     // Snowpack depth multiplies rather than adds: fresh snow on a thin base still hits rocks and stumps,
     // so a deep base lifts everything and a thin one drags everything down.
     const quality = 0.8 * surf + 0.2 * (weather ?? 70);
-    snow = quality * (0.4 + 0.6 * (cover ?? 70) / 100);
+    snow = quality * (0.4 + 0.6 * (cover ?? 70) / 100) - (wind?.total ?? 0);
     snow = clamp(snow, 0, 100);
   }
 
@@ -533,7 +548,8 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   return {
     score, verdict, blocked, driveMin,
     safety: r(safety), snow: r(snow),
-    parts: { safety: r(safety), snow: r(snow), surface: r(surf), cover: r(cover), weather: r(weather) },
+    parts: { safety: r(safety), snow: r(snow), surface: r(surf), cover: r(cover), weather: r(weather), wind: wind ? -wind.total : null },
+    windPen: wind,
     surface,
     safetyReasons, snowReasons,
     reasons: [...safetyReasons, ...snowReasons],
@@ -622,6 +638,7 @@ export function blendWx({ nws, nwac, models = [], i }) {
     snowLevelMaxFt: nwac?.snowLevelMaxFt ?? nws?.snowLevelMaxFt ?? null,
     snowLevelSrc: nwac?.snowLevelMaxFt != null ? 'NWAC' : 'NWS',
     windMph: nwac?.windHiMph ?? null,
+    nwacWindDir: nwac?.windDir ?? null,
     modelGustMph: gustMed,
     nwacText: nwac?.sensible || [],
     nwacWind: nwac?.wind || [],

@@ -17,6 +17,7 @@ import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
+import { windUrl, parseWind, windDay } from './wind.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals } from './ensemble.mjs';
 import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
 
@@ -227,10 +228,11 @@ for (const z of cfg.zones) {
 if (!WINDY) status['Windy 模型'] = { ok: 0, fail: 0, errors: ['未设置 WINDY_API_KEY'] };
 
 // ---- Snow-surface history (past 7 days + forecast, one blended model) and ensembles (16 days) ----
-const hist = {}, ens = {};
+const hist = {}, ens = {}, winds = {};
 for (const z of cfg.zones) {
   const elevM = zoneBands(z).ski / 3.28084;
   hist[z.id] = (await safe('雪面历史', async () => parseHistory(await get(historyUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
+  winds[z.id] = (await safe('分层风', async () => parseWind(await get(windUrl(z.point[0], z.point[1]), { tries: 3 })))) || [];
   ens[z.id] = (await safe('集合预报', async () => parseEnsemble(await get(ensembleUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
 }
 
@@ -325,6 +327,7 @@ const zones = cfg.zones.map(z => {
     const e = E.find(d => d.date === win.date) || null;
     if (wx) {
       wx.ens = e;
+      if (winds[z.id]?.length) wx.wind = windDay(winds[z.id], win, B, { nwacHi: wx.windMph, nwacDir: wx.nwacWindDir, zoneId: z.id });
       const bm = bandModels[z.id];
       wx.bands = { base: bm ? bandDay(bm.base, i, B.base) : null, ski: bandDay(models[z.id] || [], i, B.ski), top: bm ? bandDay(bm.top, i, B.top) : null };
       // Agreement: the deterministic models near term, the ensemble beyond.

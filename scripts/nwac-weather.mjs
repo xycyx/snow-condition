@@ -248,6 +248,7 @@ export function nwacWeatherFor(mwf, nwacZone, station, ymd) {
     snowLevelMaxFt: sl.length ? Math.max(...sl.map(x => x.ft)) : null,
     freezingMaxFt: fl.length ? Math.max(...fl.map(x => x.ft)) : null,
     windHiMph: wind.length ? Math.max(...wind.map(x => x.hi)) : null,
+    windDir: (wind.slice().sort((a, b) => b.hi - a.hi).find(x => /^[NSEW]{1,3}$/i.test(x.dir)) || {}).dir || null,
     wind: wind.map(x => `${x.label.split('|').slice(-1)[0].trim()} ${x.dir} ${x.lo}–${x.hi} mph ${x.word}`.trim()),
     sensible: sens.map(x => x.text),
   };

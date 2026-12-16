@@ -396,6 +396,29 @@ function pit(z) {
     <p class="fine">${T('只是按模型天气推算的草图，不是雪坑；挖坑和 NWAC 的说法为准。', 'A sketch from model weather, not a snow pit: trust pits and NWAC over it.')}</p></div>`;
 }
 
+// Wind by elevation band, the low-level flow and the loaded aspects.
+const DIRZ = { N: '北', NE: '东北', E: '东', SE: '东南', S: '南', SW: '西南', W: '西', NW: '西北' };
+const dirTxt = d => (d ? (EN ? d : DIRZ[d] || d) : '—');
+function windBlock(d) {
+  const w = d.wx?.wind, pen = d.windPen;
+  if (!w?.bands) return '';
+  const row = (k, lbl) => {
+    const b = w.bands[k];
+    if (!b) return '';
+    const p = pen?.by?.[k];
+    return `<tr class="${k === 'ski' ? 'sel' : ''}"><td>${lbl} <span class="fine">${b.ft ? ftx(b.ft) + ' ft' : ''}</span></td><td class="n">${b.mph ?? '—'}</td><td class="n">${b.max ?? '—'}</td><td class="n">${b.gust ?? '—'}</td><td class="n">${p ? `<span class="${p >= 8 ? 'bad' : 'warnc'}">−${Math.round(p)}</span>` : '0'}</td></tr>`;
+  };
+  const f = w.flow;
+  const arrow = deg => deg == null ? '' : `<svg width="22" height="22" viewBox="-11 -11 22 22" class="warr" aria-hidden="true"><g transform="rotate(${deg + 180})"><path d="M0,-8 L4,4 L0,1 L-4,4Z" fill="currentColor"/></g></svg>`;
+  return `<p class="fine" style="margin:12px 0 4px">${T('风（出行时段 7–16 点；持续风 mph，括号为最大）', 'Wind (touring hours 7–16; sustained mph and peak)')}</p>
+    ${f ? `<p class="surf">${arrow(f.deg)} <b>${T(`${dirTxt(f.dir)}风`, `${dirTxt(f.dir)} flow`)}</b>${f.mph != null ? ` ${f.mph} mph` : ''} <span class="fine">${T('（约 5,000 ft 的低层气流）', '(low-level flow, ~5,000 ft)')}</span><br>${esc(EN ? f.en : f.zh)}</p>` : ''}
+    ${w.shear && w.aloft ? `<p class="fine">${T(`高空（约 10,000 ft）是${dirTxt(w.aloft.dir)}风 ${w.aloft.mph} mph，和低层方向相反：山口风和逆温常见，低处冷、高处暖`, `Aloft (~10,000 ft) the wind is ${dirTxt(w.aloft.dir)} at ${w.aloft.mph} mph, opposite the low-level flow: gap winds and inversions are common, cold low and mild high`)}</p>` : ''}
+    ${w.lee?.length ? `<p class="fine">${T(`山脊风来自${dirTxt(w.ridgeDir)}（${w.ridgeDirSrc === 'NWAC' ? 'NWAC 预报' : '模型'}）：背风坡 <b>${w.lee.map(dirTxt).join('、')}</b> 容易堆积风板，迎风坡吹硬或吹秃`, `Ridge wind from the ${dirTxt(w.ridgeDir)} (${w.ridgeDirSrc === 'NWAC' ? 'NWAC forecast' : 'models'}): lee aspects <b>${w.lee.join(', ')}</b> load with wind slab; windward slopes get packed or scoured`)}</p>` : ''}
+    <div class="scroll"><table class="bands"><thead><tr><th></th><th>${T('持续', 'Sustained')}</th><th>${T('最大', 'Peak')}</th><th>${T('阵风', 'Gust')}</th><th>${T('扣分', 'Penalty')}</th></tr></thead>
+    <tbody>${row('top', T('山脊', 'Ridge'))}${row('ski', T('滑雪海拔', 'Skiing'))}${row('base', T('底部', 'Base'))}</tbody></table></div>
+    <p class="fine">${T(`底部用模型 10 m 风；山脊用 850/700 hPa 自由大气风插值到顶部高度 × 0.8${w.bands.top?.src === 'NWAC' ? '（这一天用 NWAC 山脊风预报）' : ''}；滑雪海拔取两者平均。${pen?.storm ? '下雪天风扣分按 60%。' : ''}`, `Base: model 10 m wind. Ridge: free-air wind (850/700 hPa) at the top elevation × 0.8${w.bands.top?.src === 'NWAC' ? ' (NWAC ridgeline forecast this day)' : ''}. Skiing elevation: the average of the two.${pen?.storm ? ' Storm day: wind penalty at 60 %.' : ''}`)}</p>`;
+}
+
 function bandTable(z, d) {
   const b = d.wx?.bands;
   if (!b?.ski) return '';
@@ -421,12 +444,13 @@ function snowSection(z, d) {
   const rs = roses(s);
   return `<section>
     <h3>${T('雪况', 'Snow')} · ${d.snow ?? '—'}</h3>
-    <div class="meters">${meter(T('雪面', 'Surface'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, z.depthIn != null ? `~${z.depthIn}″` : '')}${meter(T('天气', 'Weather'), p.weather)}</div>
+    <div class="meters">${meter(T('雪面', 'Surface'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, z.depthIn != null ? `~${z.depthIn}″` : '')}${meter(T('天气', 'Weather'), p.weather)}${p.wind != null ? meter(T('风（扣分）', 'Wind (penalty)'), 100 + p.wind * 2.5, p.wind ? `${p.wind}` : T('不扣', 'none')) : ''}</div>
     ${s && day > 0 ? `<p class="fine">${T('这一天的雪面是按预报推算的。', 'Surface for this day is projected from the forecast.')}</p>` : ''}
     ${s ? `<p class="surf">${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
     ${rs}
     ${reasonsHtml(d.snowReasons.filter(r => !/^雪面：/.test(r.t)))}
     ${bandTable(z, d)}
+    ${windBlock(d)}
     ${recap}
     ${day === 0 ? pit(z) : ''}
     ${z.depthStation ? `<p class="fine">${T(`积雪深度：${esc(z.depthStation.name)}（${ftx(z.depthStation.ft)} ft）实测 ${z.depthStation.depthIn}″，换算到滑雪海拔约 ${z.depthIn}″（每 1000 ft 最多加 10″）。`, `Snowpack: ${esc(z.depthStation.name)} (${ftx(z.depthStation.ft)} ft) reads ${z.depthStation.depthIn}″; about ${z.depthIn}″ at skiing elevation (up to +10″ per 1000 ft).`)}</p>` : ''}
@@ -681,10 +705,11 @@ function renderAfd() {
     `<details><summary>${esc(names[k] || k)} · ${esc(fmtTime(v.issued))}</summary><pre>${esc(v.text)}</pre></details>`).join('');
 }
 
-const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', 'NWAC 用户观测': 'NWAC observations', 'AI 总结': 'AI summary' };
+const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', 'NWAC 用户观测': 'NWAC observations', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary' };
 function renderFoot() {
   $('#weights').innerHTML = [[T('雪面', 'Surface'), 80], [T('天气', 'Weather'), 20]]
-    .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('');
+    .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('')
+    + `<p class="fine">${T('再减去风的扣分：底部 / 滑雪海拔 / 山脊分档扣，滑雪海拔最重，合计最多 40 分，下雪天按 60%。', 'Minus a wind penalty, tiered by band (base / skiing elevation / ridge, the skiing elevation weighs most), at most 40, 60 % on storm days.')}</p>`;
   const err = e => (EN ? String(e).replace(/^未设置 (\S+)/, '$1 not set') : e);
   $('#status').innerHTML = `<div class="st">${Object.entries(data.status).map(([k, s]) =>
     `<span>${esc(EN ? STATUS_EN[k] || k : k)}</span><span class="${s.fail ? 'no' : s.ok ? 'ok' : 'mute'}">${s.ok ? T(`成功 ${s.ok}`, `ok ${s.ok}`) : ''}${s.fail ? T(` 失败 ${s.fail}`, ` failed ${s.fail}`) : ''}${!s.ok && !s.fail ? T('未启用', 'off') : ''}${s.errors.length ? ` · ${esc(err(s.errors[0]))}` : ''}</span>`).join('')}</div>`;
