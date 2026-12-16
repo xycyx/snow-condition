@@ -19,8 +19,8 @@
         48.855,
         -121.68
       ],
-      "baseFt": 4200,
-      "topFt": 6500,
+      "baseFt": 3500,
+      "topFt": 6000,
       "driveMin": 160,
       "pass": "Baker",
       "camCenter": [
@@ -124,7 +124,7 @@
         -121.42
       ],
       "baseFt": 3000,
-      "topFt": 5500,
+      "topFt": 6000,
       "driveMin": 50,
       "pass": "Snoqualmie",
       "camCenter": [
