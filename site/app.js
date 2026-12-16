@@ -653,12 +653,12 @@ function camSection(z) {
   const cams = z.cams || [];
   const t = Math.floor(Date.now() / 300000); // a fresh image every 5 minutes
   const src = c => c.noBust ? c.img : `${c.img}${c.img.includes('?') ? '&' : '?'}t=${t}`;
-  const figs = cams.map(c => `<figure><a href="${esc(c.link || c.img)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(src(c))}" alt="${esc(tx(c, 'title'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'camfail',textContent:'${T('图片加载失败，点开原页面', 'Image failed to load; open the source')}'}))"></a><figcaption>${esc(tx(c, 'title'))}${c.km != null ? ` · ${esc(c.km)} km` : c.src === 'extra' ? ` · ${T('自定义', 'custom')}` : ''}</figcaption></figure>`).join('');
+  const figs = cams.map(c => `<figure><a href="${esc(c.link || c.img)}" target="_blank" rel="noopener"><img loading="lazy" referrerpolicy="no-referrer" src="${esc(src(c))}" alt="${esc(tx(c, 'title'))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'camfail',textContent:'${T('图片加载失败，点开原页面', 'Image failed to load; open the source')}'}))"></a><figcaption>${esc(tx(c, 'title'))}${c.km != null ? ` · ${esc(c.km)} km` : c.src === 'extra' ? ` · ${T('直链', 'direct')}` : c.src === 'page' ? ` · ${T('官方页面', 'official page')}` : ''}</figcaption></figure>`).join('');
   const wsdot = cams.some(c => c.src !== 'extra');
   return `<section class="wide"><h3>${T('摄像头和链接', 'Cameras and links')}</h3>
     ${figs ? `<div class="cams">${figs}</div>` : ''}
     ${!wsdot ? `<p class="fine">${T('附近没有 WSDOT 公路摄像头（或没有设置 WSDOT access code）。', 'No WSDOT highway cameras nearby (or no WSDOT access code).')}</p>` : ''}
-    <p class="fine">${T('想加雪场或 NPS 的摄像头：在 config/zones.json 这个区域的 extraCams 里填 {"title", "img", "link"}（img 是图片地址，右键图片“复制图片地址”）。', 'To add ski-area or NPS cameras: put {"title", "img", "link"} in this zone\'s extraCams in config/zones.json (img = the image address; right-click the image, "Copy image address").')}</p>
+    <p class="fine">${T('雪场 / NPS 摄像头每小时自动从官方摄像头页面找（config/zones.json 的 camPages），加上 extraCams 里检查过能打开的直链；其余是 WSDOT 公路摄像头。', 'Ski-area / NPS cameras are found hourly on their official webcam pages (camPages in config/zones.json), plus direct links in extraCams that answered with an image; the rest are WSDOT highway cameras.')}</p>
     <div class="links" style="margin-top:10px">${z.links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener">${esc(tx(l, 'label'))}</a>`).join('')}</div></section>`;
 }
 

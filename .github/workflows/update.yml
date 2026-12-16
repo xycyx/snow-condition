@@ -35,6 +35,13 @@ jobs:
           npm install --no-save playwright@1
           npx playwright install --with-deps chromium
           node scripts/nwac-obs.mjs "$RUNNER_TEMP/obs.json"
+      - name: Ski-area and NPS webcams (headless browser on their official webcam pages)
+        continue-on-error: true
+        timeout-minutes: 8
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node scripts/webcams.mjs "$RUNNER_TEMP/cams.json"
       - name: Fetch data and score zones
         env:
           WSDOT_ACCESS_CODE: ${{ secrets.WSDOT_ACCESS_CODE }}
@@ -42,6 +49,7 @@ jobs:
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           OBS_FILE: ${{ runner.temp }}/obs.json
+          CAMS_FILE: ${{ runner.temp }}/cams.json
         run: node scripts/build-data.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

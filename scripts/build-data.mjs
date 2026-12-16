@@ -263,12 +263,50 @@ if (observations?.items?.length) {
   }
 }
 
-/** extraCams from config/zones.json: [{title, titleEn?, img, link?, noBust?}] — https images only. */
-function extraCams(z) {
-  return (z.extraCams || []).filter(c => /^https:\/\//.test(c.img || '')).map(c => ({
-    title: c.title, titleEn: c.titleEn || c.title, img: c.img, link: /^https:\/\//.test(c.link || '') ? c.link : null,
-    noBust: !!c.noBust, src: 'extra', km: null,
-  }));
+// ---- webcams beyond WSDOT ----
+// extraCams (config): direct image addresses, checked every run — only ones that answer with an image are shown.
+// camPages (config): official webcam pages; scripts/webcams.mjs opens them in a headless browser and lists
+// the camera images they load (CAMS_FILE). Falls back to the last run's list if that step failed.
+async function isImage(url) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try {
+    const res = await fetch(url, { headers: { 'User-Agent': UA }, signal: ctl.signal, redirect: 'follow' });
+    const ok = res.ok && /^image\//.test(res.headers.get('content-type') || '');
+    ctl.abort();
+    return ok ? true : `${res.status} ${res.headers.get('content-type') || ''}`.trim();
+  } catch (e) { return e.name === 'AbortError' ? '超时' : e.message; } finally { clearTimeout(t); }
+}
+let foundCams = null;
+if (process.env.CAMS_FILE) {
+  foundCams = await safe('摄像头（雪场/NPS 页面）', async () => {
+    const o = JSON.parse(await readFile(process.env.CAMS_FILE, 'utf8'));
+    const n = Object.values(o.zones || {}).flat().length;
+    if (!n) throw new Error('页面上没找到摄像头图片');
+    return o;
+  });
+}
+if (!foundCams && previous?.zones) {
+  const zones = Object.fromEntries(previous.zones.map(z => [z.id, (z.cams || []).filter(c => c.src === 'page')]));
+  if (Object.values(zones).flat().length) foundCams = { zones, reused: true };
+}
+const extraByZone = {};
+for (const z of cfg.zones) {
+  const list = [];
+  for (const c of z.extraCams || []) {
+    if (!/^https:\/\//.test(c.img || '')) continue;
+    const r = await isImage(c.img);
+    note('摄像头（直链）', r === true, `${z.id} ${c.img}: ${r}`);
+    if (r === true) list.push({ title: c.title, titleEn: c.titleEn || c.title, img: c.img,
+      link: /^https:\/\//.test(c.link || '') ? c.link : null, noBust: !!c.noBust, src: 'extra', km: null });
+  }
+  const seen = new Set(list.map(c => c.img.split('?')[0]));
+  for (const c of foundCams?.zones?.[z.id] || []) {
+    const k = (c.img || '').split('?')[0];
+    if (!/^https:\/\//.test(c.img || '') || seen.has(k)) continue;
+    seen.add(k);
+    list.push({ title: c.title, titleEn: c.titleEn || c.title, img: c.img, link: c.link || null, noBust: true, src: 'page', km: null });
+  }
+  extraByZone[z.id] = list.slice(0, 8);
 }
 
 // ---- assemble ----
@@ -386,8 +424,8 @@ const zones = cfg.zones.map(z => {
       .sort((a, b) => (b.snowElev || b.tempElev || 0) - (a.snowElev || a.tempElev || 0)),
     bands: B, depthIn, depthStation: depthSt ? { name: depthSt.name, ft: depthStFt, depthIn: depthSt.depthIn } : null,
     stations: st,
-    // Your own cameras first (config extraCams: ski areas, NPS…), then WSDOT highway cameras nearby.
-    cams: [...extraCams(z), ...(cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [])],
+    // Ski-area / NPS cameras first (verified extraCams, then ones found on camPages), then WSDOT highway cameras nearby.
+    cams: [...extraByZone[z.id], ...(cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [])],
     links: [
       ...(nz ? [{ label: `NWAC ${nz.name} 预报`, labelEn: `NWAC ${nz.name} forecast`, url: nz.link }] : []),
       { label: 'NWS 点预报', labelEn: 'NWS point forecast', url: `https://forecast.weather.gov/MapClick.php?lat=${z.point[0]}&lon=${z.point[1]}` },

@@ -35,7 +35,10 @@
           "labelEn": "Mt Baker Ski Area"
         }
       ],
-      "extraCams": []
+      "extraCams": [],
+      "camPages": [
+        "https://www.mtbaker.us/"
+      ]
     },
     {
       "id": "washington-pass",
@@ -102,7 +105,10 @@
           "labelEn": "Stevens Pass ski area"
         }
       ],
-      "extraCams": []
+      "extraCams": [],
+      "camPages": [
+        "https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx"
+      ]
     },
     {
       "id": "snoqualmie",
@@ -135,7 +141,10 @@
           "labelEn": "Summit at Snoqualmie"
         }
       ],
-      "extraCams": []
+      "extraCams": [],
+      "camPages": [
+        "https://summitatsnoqualmie.com/webcams"
+      ]
     },
     {
       "id": "blewett",
@@ -196,7 +205,10 @@
           "labelEn": "Crystal Mountain"
         }
       ],
-      "extraCams": []
+      "extraCams": [],
+      "camPages": [
+        "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams"
+      ]
     },
     {
       "id": "paradise",
@@ -231,7 +243,23 @@
         }
       ],
       "accessNoteEn": "The Longmire–Paradise road can open any day in winter (daily access resumed in 2025–26), but each morning the park decides whether to open the gate based on avalanche danger, road conditions and staffing: usually about 9 am, no uphill travel after 3 pm, and late or no opening after heavy snow or high avalanche danger. Chains required in winter. Check NPS road status or @MountRainierNPS before you go",
-      "extraCams": []
+      "extraCams": [
+        {
+          "title": "天堂游客中心（NPS）",
+          "titleEn": "Paradise visitor center (NPS)",
+          "img": "https://www.nps.gov/webcams-mora/gh.jpg",
+          "link": "https://www.nps.gov/mora/learn/photosmultimedia/webcams.htm"
+        },
+        {
+          "title": "天堂 → 雷尼尔（NPS）",
+          "titleEn": "Paradise toward Rainier (NPS)",
+          "img": "https://www.nps.gov/webcams-mora/muir.jpg",
+          "link": "https://www.nps.gov/mora/learn/photosmultimedia/webcams.htm"
+        }
+      ],
+      "camPages": [
+        "https://www.nps.gov/mora/learn/photosmultimedia/webcams.htm"
+      ]
     },
     {
       "id": "white-pass",
@@ -263,7 +291,10 @@
           "labelEn": "White Pass ski area"
         }
       ],
-      "extraCams": []
+      "extraCams": [],
+      "camPages": [
+        "https://skiwhitepass.com/mountain-cams"
+      ]
     },
     {
       "id": "hurricane-ridge",
@@ -297,7 +328,17 @@
         }
       ],
       "accessNoteEn": "Hurricane Ridge Road is open only on some days in winter: check Olympic National Park road status before you go",
-      "extraCams": []
+      "extraCams": [
+        {
+          "title": "飓风岭（NPS）",
+          "titleEn": "Hurricane Ridge (NPS)",
+          "img": "https://www.nps.gov/webcams-olym/current_ridgecam.jpg",
+          "link": "https://www.nps.gov/olym/learn/photosmultimedia/webcams.htm"
+        }
+      ],
+      "camPages": [
+        "https://www.nps.gov/olym/learn/photosmultimedia/webcams.htm"
+      ]
     }
   ],
   "windyModels": [],
