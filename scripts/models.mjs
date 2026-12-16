@@ -53,8 +53,14 @@ export const WINDY_MODELS = {
   namConus: 'NAM 3 km', hrrrConus: 'HRRR', canHrdps: 'HRDPS', gfs: 'GFS', icon: 'ICON', iconEu: 'ICON-EU', arome: 'AROME',
 };
 
-export function windyBody(lat, lon, model, key) {
-  return { lat, lon, model, parameters: ['temp', 'precip', 'snowPrecip', 'windGust'], levels: ['surface'], key };
+export const WINDY_PARAM_SETS = [
+  ['temp', 'precip', 'snowPrecip', 'windGust'],
+  ['temp', 'precip', 'windGust'],
+  ['temp', 'precip'],
+];
+
+export function windyBody(lat, lon, model, key, parameters = WINDY_PARAM_SETS[0]) {
+  return { lat, lon, model, parameters, levels: ['surface'], key };
 }
 
 const unitConv = (u) => {
@@ -86,12 +92,23 @@ export function parseWindy(json, model) {
   const sp = snow.reduce((s, x) => s + x.value, 0), pp = precip.reduce((s, x) => s + x.value, 0);
   const isWE = snow.length && sp <= pp * 1.05 + 1e-6;
   if (isWE) snow = snow.map(x => ({ ...x, value: x.value * 10 }));
+  const temp = series('temp-surface', false);
+  let derived = false;
+  if (!snow.length && precip.length && temp.length) {
+    // No snow field: count precipitation as snow (10:1) when it is at or below 33°F.
+    snow = precip.map(p => {
+      const tt = temp.filter(t => t.end > p.start && t.start < p.end).map(t => t.value);
+      return { ...p, value: tt.length && Math.max(...tt) <= 33 ? p.value * 10 : 0 };
+    });
+    derived = true;
+  }
   if (!snow.length) return null;
   return {
-    label: WINDY_MODELS[model] || model, note: isWE ? '雪水当量按 10:1 换算成雪深' : '', source: 'Windy',
+    label: WINDY_MODELS[model] || model, source: 'Windy',
+    note: derived ? '由降水和气温估算，10:1' : isWE ? '雪水当量按 10:1 换算成雪深' : '',
     snow, precip,
     gust: series('gust-surface', false),
-    temp: series('temp-surface', false),
+    temp,
     end: snow[snow.length - 1].end,
   };
 }

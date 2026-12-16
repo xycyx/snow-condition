@@ -73,6 +73,12 @@ test('Open-Meteo and Windy parse to the same shape', () => {
   assert.match(w.note, /10:1/);
   assert.ok(Math.abs(ws.days[0].snowIn - 20 / 3 * 0.001 / 0.0254 * 10) < 0.2);
   assert.equal(ws.days[0].gustMaxMph, 22);
+
+  // Without a snow field, snow is derived from cold precipitation.
+  const d = parseWindy({ ts, units: { 'past3hprecip-surface': 'm', 'temp-surface': 'K' },
+    'past3hprecip-surface': ts.map(() => 0.001), 'temp-surface': ts.map(() => 268.15) }, 'namConus');
+  assert.match(d.note, /估算/);
+  assert.ok(Math.abs(summariseModel(d, wins, now).days[0].snowIn - ws.days[0].snowIn) < 0.01);
 });
 
 test('blend prefers NWAC snow, falls back to model median', () => {

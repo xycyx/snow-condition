@@ -10,7 +10,7 @@ import {
   blendWx,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
-import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS } from './models.mjs';
+import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'site/data/latest.json');
@@ -38,7 +38,7 @@ async function get(url, { json = true, tries = 3, headers = {}, body } = {}) {
           ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
         signal: AbortSignal.timeout(25000),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}${res.status < 500 ? ' ' + (await res.text()).slice(0, 200) : ''}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status} ${(await res.text().catch(() => '')).replace(/\s+/g, ' ').slice(0, 200)}`);
       return json ? await res.json() : await res.text();
     } catch (e) {
       err = e;
@@ -150,14 +150,21 @@ const models = {};
 for (const z of cfg.zones) {
   const elevM = ((z.baseFt + z.topFt) / 2) / 3.28084;
   const list = [];
-  const om = await safe('Open-Meteo 模型', async () => parseOpenMeteo(await get(openMeteoUrl(z.point[0], z.point[1], elevM))));
+  const om = await safe('Open-Meteo 模型', async () => parseOpenMeteo(await get(openMeteoUrl(z.point[0], z.point[1], elevM), { tries: 4 })));
   for (const m of OPEN_METEO_MODELS) if (om?.[m.id]) list.push(summariseModel(om[m.id], days, now));
   if (WINDY) {
     for (const model of cfg.windyModels || []) {
       const w = await safe('Windy 模型', async () => {
-        const r = parseWindy(await get('https://api.windy.com/api/point-forecast/v2', { body: windyBody(z.point[0], z.point[1], model, WINDY), tries: 2 }), model);
-        if (!r) throw new Error(`${model}: 没有降雪数据`);
-        return r;
+        // Not every Windy model offers every parameter (an unsupported one can give HTTP 500): fall back to fewer.
+        let lastErr;
+        for (const params of WINDY_PARAM_SETS) {
+          try {
+            const r = parseWindy(await get('https://api.windy.com/api/point-forecast/v2', { body: windyBody(z.point[0], z.point[1], model, WINDY, params), tries: 1 }), model);
+            if (r) return r;
+            lastErr = new Error(`${model}: 没有降水数据`);
+          } catch (e) { lastErr = e; }
+        }
+        throw new Error(`${model}: ${lastErr.message}`);
       });
       if (w) list.push({ ...summariseModel(w, days, now), label: `${w.label}（Windy）` });
     }
