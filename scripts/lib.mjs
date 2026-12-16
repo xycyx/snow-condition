@@ -385,12 +385,18 @@ export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null,
     const recent = obsSnow72In != null && obsSnow72In > 0 ? obsSnow72In : 0;
     const fresh = fc + 0.5 * recent;
     snow = interp(fresh, [[0, 25], [2, 45], [4, 60], [6, 72], [10, 85], [16, 95]]);
-    if (fc >= 1) say(`预报新雪 ${fc}″（前一天傍晚到当天中午）`, true);
+    const src = wx.snowSrc === 'NWAC' && wx.snowRange ? `NWAC 预报新雪 ${wx.snowRange[0]}–${wx.snowRange[1]}″` : `预报新雪约 ${fc}″（${wx.snowSrc || 'NWS'}）`;
+    if (fc >= 1) say(`${src}（前一天傍晚到当天中午）`, true);
     else say('近期几乎没有新雪', false);
+    if (wx.modelCount >= 3 && wx.modelMaxIn - wx.modelMinIn >= 6 && wx.modelMaxIn >= 4) {
+      say(`模型分歧大：${wx.modelCount} 个预报从 ${wx.modelMinIn}″ 到 ${wx.modelMaxIn}″，不确定性高`, null);
+    }
+    if (wx.rainLikely) { snow -= 15; say(`多数模型（${wx.rainModels}）显示区域海拔会下雨`, false); }
     if (recent >= 2) say(`气象站 72 小时雪深增加 ${recent}″`, true);
     if (wx.snowLevelMaxFt != null) {
-      if (wx.snowLevelMaxFt > zone.topFt) { snow -= 35; say(`雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false); }
-      else if (wx.snowLevelMaxFt > zone.baseFt) { snow -= 12; say(`雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false); }
+      const ls = wx.snowLevelSrc === 'NWAC' ? 'NWAC ' : '';
+      if (wx.snowLevelMaxFt > zone.topFt) { snow -= 35; say(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false); }
+      else if (wx.snowLevelMaxFt > zone.baseFt) { snow -= 12; say(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false); }
     }
     if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { snow -= 10; say(`白天最高约 ${wx.tempMaxF}°F：雪面可能变湿重`, false); }
     snow = clamp(snow, 0, 100);
@@ -400,12 +406,17 @@ export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null,
   let weather = null;
   if (wx) {
     weather = 100;
-    const g = wx.gustMaxMph;
+    // NWAC ridgeline wind (sustained, upper end of range) when available, else NWS gusts.
+    const ridge = wx.windMph != null;
+    const gs = [wx.gustMaxMph, wx.modelGustMph].filter(v => v != null);
+    const g = ridge ? wx.windMph : gs.length ? Math.max(...gs) : null;
+    const what = ridge ? 'NWAC 山脊风' : '阵风';
     if (g != null) {
-      if (g > 45) { weather -= 45; say(`阵风可达 ${g} mph：风很大，注意新形成的风板`, false); }
-      else if (g > 35) { weather -= 30; say(`阵风可达 ${g} mph`, false); }
-      else if (g > 25) weather -= 12;
-      else say(`风不大（阵风 ${g} mph 以内）`, true);
+      const lim = ridge ? [40, 30, 20] : [45, 35, 25];
+      if (g > lim[0]) { weather -= 45; say(`${what}可达 ${g} mph：风很大，注意新形成的风板`, false); }
+      else if (g > lim[1]) { weather -= 30; say(`${what}可达 ${g} mph`, false); }
+      else if (g > lim[2]) weather -= 12;
+      else say(`风不大（${what} ${g} mph 以内）`, true);
     }
     if (wx.popMax != null && wx.popMax >= 80) weather -= 12;
     if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; say('全天阴天：能见度和平光可能是问题', false); }
@@ -451,5 +462,42 @@ export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null,
     score, verdict, blocked, driveMin,
     parts: { safety: r(safety), snow: r(snow), weather: r(weather), access: r(access) },
     reasons,
+  };
+}
+
+// ---------- blending forecasts ----------
+
+/**
+ * One weather picture for a zone-day, preferring NWAC's human forecast, then the model consensus, then NWS.
+ * nws: summariseGrid() | null; nwac: nwacWeatherFor() | null; models: [{label, days:[{snowIn, rainIn, gustMaxMph}]}]
+ */
+export function blendWx({ nws, nwac, models = [], i }) {
+  if (!nws && !nwac && !models.length) return null;
+  const vals = [...models.map(m => m.days[i]?.snowIn), nws?.snowIn].filter(v => v != null).sort((a, b) => a - b);
+  const med = vals.length ? (vals.length % 2 ? vals[(vals.length - 1) / 2] : (vals[vals.length / 2 - 1] + vals[vals.length / 2]) / 2) : null;
+  const rains = models.map(m => m.days[i]?.rainIn).filter(v => v != null);
+  const gusts = models.map(m => m.days[i]?.gustMaxMph).filter(v => v != null).sort((a, b) => a - b);
+  const gustMed = gusts.length ? gusts[Math.floor(gusts.length / 2)] : null;
+  const rainy = rains.filter(v => v >= 0.1).length;
+  const useNwac = nwac?.snow != null;
+  return {
+    ...(nws || {}),
+    nwsSnowIn: nws?.snowIn ?? null,
+    nwsSnowLevelMaxFt: nws?.snowLevelMaxFt ?? null,
+    snowIn: useNwac ? nwac.snowMid : (med != null ? r1(med) : nws?.snowIn ?? null),
+    snowRange: useNwac ? nwac.snow : null,
+    snowSrc: useNwac ? 'NWAC' : vals.length > 1 ? '模型中位数' : 'NWS',
+    modelMedianIn: med != null ? r1(med) : null,
+    modelMinIn: vals.length ? vals[0] : null,
+    modelMaxIn: vals.length ? vals[vals.length - 1] : null,
+    modelCount: vals.length,
+    rainModels: rains.length ? `${rainy}/${rains.length}` : null,
+    rainLikely: rains.length >= 3 && rainy / rains.length >= 0.5,
+    snowLevelMaxFt: nwac?.snowLevelMaxFt ?? nws?.snowLevelMaxFt ?? null,
+    snowLevelSrc: nwac?.snowLevelMaxFt != null ? 'NWAC' : 'NWS',
+    windMph: nwac?.windHiMph ?? null,
+    modelGustMph: gustMed,
+    nwacText: nwac?.sensible || [],
+    nwacWind: nwac?.wind || [],
   };
 }

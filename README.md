@@ -3,6 +3,8 @@
 一个只给自己用的网页（可以添加到手机主屏幕，离线也能看上一次的数据）。它每小时汇总以下数据，并按“安全 + 雪况”给华盛顿州各个野雪区域排序：
 
 - NWAC 雪崩预报（avalanche.org API）：三个海拔带的危险等级、雪崩问题、bottom line
+- NWAC 山地天气预报（预报员人工预报：各站点新雪范围、雪线、山脊风、天气概述）。NWAC 没有公开 API，程序从 nwac.us/weather/forecast 网页里解析表格；NWAC 改版时这部分可能需要更新 `scripts/nwac-weather.mjs`
+- 数值模型对比：ECMWF IFS、ECMWF AIFS、GFS、ICON、HRDPS、HRRR、NBM（来自 Open-Meteo，免费，非商业用途），加上 Windy Point Forecast API 的模型（默认 NAM 3 km，在 `config/zones.json` 的 `windyModels` 里改）
 - NWS 天气（api.weather.gov）：新雪、雪线、阵风、云量、未来 72 小时降雪、预报员讨论
 - WSDOT 山口路况和公路摄像头（需要免费的 access code）
 - 气象站：NWAC 等站点的气温、风、雪深变化（通过 Synoptic Data，需要免费 token）
@@ -22,6 +24,7 @@
 2. （可选，但建议）**Settings → Secrets and variables → Actions** 里添加：
    - `WSDOT_ACCESS_CODE`：在 <https://wsdot.wa.gov/traffic/api/> 用邮箱免费申请。
    - `SYNOPTIC_TOKEN`：在 Synoptic Data 注册免费账号后拿到的 public token。
+   - `WINDY_API_KEY`：Windy 的 Point Forecast API key（api.windy.com/keys）。注意 Windy 的测试版 key 返回的是打乱过的数据，只能用来测试；真实数据需要正式版 key。Windy 的点预报 API 不提供 ECMWF，所以 ECMWF 走 Open-Meteo。
 3. **Actions → Update data and deploy → Run workflow** 手动运行一次。完成后网址是 `https://<你的用户名>.github.io/<仓库名>/`。
 4. 手机上用 Safari 或 Chrome 打开网址，选“添加到主屏幕”。
 
@@ -31,7 +34,7 @@
 
 ```bash
 node --test test/*.test.mjs          # 单元测试
-node scripts/build-data.mjs          # 生成 site/data/latest.json（可设置 WSDOT_ACCESS_CODE / SYNOPTIC_TOKEN 环境变量）
+node scripts/build-data.mjs          # 生成 site/data/latest.json（可设置 WSDOT_ACCESS_CODE / SYNOPTIC_TOKEN / WINDY_API_KEY 环境变量）
 cd site && python3 -m http.server    # 打开 http://localhost:8000
 ```
 
@@ -42,6 +45,7 @@ cd site && python3 -m http.server    # 打开 http://localhost:8000
 | 字段 | 含义 |
 |---|---|
 | `nwacZone` | 对应的 NWAC 预报分区名称 |
+| `nwacStation` | NWAC 山地天气预报表里用来取新雪预报的站点 |
 | `point` | 取 NWS 网格预报的坐标（尽量选你实际滑的海拔） |
 | `baseFt` / `topFt` | 区域的滑雪海拔范围，用来判断雪线会不会造成下雨 |
 | `driveMin` | 从 Mercer Island 出发的正常车程（分钟） |
@@ -56,8 +60,8 @@ cd site && python3 -m http.server    # 打开 http://localhost:8000
 | 部分 | 权重 | 看什么 |
 |---|---|---|
 | 安全 | 45% | NWAC 林线以下（60%）和林线附近（40%）的危险等级；有持久弱层扣分 |
-| 雪况 | 30% | 前一天 16 点到当天中午的预报降雪、气象站 72 小时雪深变化、雪线是否高过区域、白天气温 |
-| 天气 | 15% | 白天最大阵风、云量、降水概率 |
+| 雪况 | 30% | 前一天 16 点到当天中午的新雪：优先用 NWAC 预报员对附近站点的预报，没有时用所有模型和 NWS 的中位数；加上气象站 72 小时雪深变化、雪线（优先 NWAC）是否高过区域、多数模型是否显示下雨 |
+| 天气 | 15% | NWAC 山脊风（没有时用 NWS 和模型中位数阵风中较大的一个）、云量、降水概率 |
 | 路况车程 | 10% | 车程、雪链要求、封路 |
 
 硬性上限：任何一层为“显著”时总分最多 54（谨慎）；为“高”及以上时最多 20（不推荐）；封路时最多 10。

@@ -43,10 +43,10 @@
   <footer class="foot">
     <h2>评分怎么算</h2>
     <div class="rows" id="weights"></div>
-    <p>安全分按 NWAC 林线以下（60%）和林线附近（40%）的危险等级计算；有持久弱层再扣分。林线附近为“显著”时总分最多 54（谨慎），任何一层为“高”及以上时最多 20（不推荐）。雪况看前一天 16 点到当天中午的预报降雪、气象站 72 小时雪深变化，以及雪线是否高过区域。天气看白天阵风、云量和降水概率。路况和车程从 Mercer Island 出发计算，车程是正常路况下的估计。76 分以上为“推荐”，60–75 “可以考虑”，42–59 “谨慎”，更低为“不推荐”。</p>
+    <p>安全分按 NWAC 林线以下（60%）和林线附近（40%）的危险等级计算；有持久弱层再扣分。林线附近为“显著”时总分最多 54（谨慎），任何一层为“高”及以上时最多 20（不推荐）。雪况看前一天 16 点到当天中午的新雪（优先用 NWAC 预报员的站点预报，没有时用各模型和 NWS 的中位数）、气象站 72 小时雪深变化、雪线是否高过区域、多数模型是否显示下雨。天气看 NWAC 山脊风（或阵风）、云量和降水概率。路况和车程从 Mercer Island 出发计算，车程是正常路况下的估计。76 分以上为“推荐”，60–75 “可以考虑”，42–59 “谨慎”，更低为“不推荐”。</p>
     <h2>数据来源</h2>
     <div id="status"></div>
-    <p class="fine">NWAC / avalanche.org · NWS api.weather.gov · WSDOT Traveler Information API · Synoptic Data（NWAC 等气象站）。数据每小时由 GitHub Actions 更新一次。</p>
+    <p class="fine">NWAC / avalanche.org 和 NWAC 山地天气预报 · NWS api.weather.gov · Open-Meteo（ECMWF、GFS、ICON、HRDPS、HRRR、NBM）· Windy · WSDOT Traveler Information API · Synoptic Data（NWAC 等气象站）。数据每小时由 GitHub Actions 更新一次。</p>
   </footer>
 </main>
 <script src="app.js"></script>

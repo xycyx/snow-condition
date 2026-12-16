@@ -112,9 +112,9 @@ function zoneSummary(z, d, rank) {
       <div class="zsub">${esc(z.sub)} · NWAC ${esc(z.nwac?.zone || '—')}</div>
       <div class="facts">
         <span><span class="k">危险</span>${esc(dangerText(d.danger))}</span>
-        <span><span class="k">新雪</span>${num(wx.snowIn, '″')}</span>
+        <span><span class="k">新雪</span>${wx.snowRange ? `${wx.snowRange[0]}–${wx.snowRange[1]}″` : num(wx.snowIn, '″')}</span>
         <span><span class="k">雪线</span>${wx.snowLevelMaxFt != null ? esc(wx.snowLevelMaxFt.toLocaleString()) + ' ft' : '—'}</span>
-        <span><span class="k">阵风</span>${num(wx.gustMaxMph, ' mph')}</span>
+        <span><span class="k">${wx.windMph != null ? '山脊风' : '阵风'}</span>${num(wx.windMph ?? (Math.max(wx.gustMaxMph ?? -1, wx.modelGustMph ?? -1) < 0 ? null : Math.max(wx.gustMaxMph ?? -1, wx.modelGustMph ?? -1)), ' mph')}</span>
         <span><span class="k">车程</span>${esc(fmtDrive(d.driveMin))}</span>
         ${road ? `<span><span class="k">山口</span>${esc(road)}</span>` : ''}
       </div>
@@ -175,11 +175,13 @@ function wxSection(z, d) {
   }).join('');
   const periods = (w.periods || []).map(p => `<div><b>${esc(p.name)}</b><span>${esc(p.short)}，${esc(p.temp)}°F，${esc(p.wind)}${p.pop ? `，降水 ${esc(p.pop)}%` : ''}</span></div>`).join('');
   return `<section>
-    <h3>天气 · NWS</h3>
+    <h3>天气</h3>
+    ${nwacWxBlock(z, d)}
+    <p class="fine" style="margin:10px 0 4px">NWS 网格预报</p>
     <div class="facts">
-      <span><span class="k">新雪（前晚到中午）</span>${num(wx.snowIn, '″')}</span>
+      <span><span class="k">新雪（前晚到中午）</span>${num(wx.nwsSnowIn, '″')}</span>
       <span><span class="k">白天降雪</span>${num(wx.tourSnowIn, '″')}</span>
-      <span><span class="k">雪线</span>${num(wx.snowLevelMinFt)}–${num(wx.snowLevelMaxFt)} ft</span>
+      <span><span class="k">雪线</span>${num(wx.snowLevelMinFt)}–${num(wx.nwsSnowLevelMaxFt)} ft</span>
       <span><span class="k">气温</span>${num(wx.tempMinF)}–${num(wx.tempMaxF)}°F</span>
       <span><span class="k">风 / 阵风</span>${num(wx.windAvgMph)} / ${num(wx.gustMaxMph)} mph</span>
       <span><span class="k">云量</span>${num(wx.skyAvg, '%')}</span>
@@ -188,6 +190,43 @@ function wxSection(z, d) {
     <div class="outlook">${bars}</div><div class="olab">${labels}</div>
     <div class="periods">${periods}</div>
     <p class="fine">NWS ${esc(w.office)} · 更新 ${esc(fmtTime(w.updated))}</p>
+  </section>`;
+}
+
+function nwacWxBlock(z, d) {
+  const wx = d.wx || {};
+  if (!wx.nwacText?.length && !wx.snowRange && !wx.nwacWind?.length) return '';
+  return `<div class="nwx">
+    <p class="fine" style="margin:0 0 4px">NWAC 山地天气预报 · ${esc(data.mwf?.author || '')} · ${esc(data.mwf?.issued || '')}</p>
+    ${wx.nwacText.map(t => `<p class="en">${esc(t)}</p>`).join('')}
+    <div class="facts">
+      ${wx.snowRange ? `<span><span class="k">新雪 @5000′ · ${esc(z.nwacStation)}</span>${wx.snowRange[0]}–${wx.snowRange[1]}″</span>` : ''}
+      ${wx.snowLevelSrc === 'NWAC' && wx.snowLevelMaxFt ? `<span><span class="k">雪线</span>${esc(wx.snowLevelMaxFt.toLocaleString())} ft</span>` : ''}
+      ${wx.nwacWind.length ? `<span><span class="k">山脊风</span>${esc(wx.nwacWind.join('；'))}</span>` : ''}
+    </div></div>`;
+}
+
+function modelSection(z) {
+  const ms = z.models || [];
+  if (!ms.length) return '';
+  const rows = [];
+  const nw = z.days.map(d => d.wx);
+  if (nw.some(w => w?.snowRange)) rows.push({ label: 'NWAC 预报员', note: '人工预报，@5000′', days: nw.map(w => ({ snowIn: w?.snowRange ? (w.snowRange[0] + w.snowRange[1]) / 2 : null, txt: w?.snowRange ? `${w.snowRange[0]}–${w.snowRange[1]}` : null })), human: true });
+  if (z.nws) rows.push({ label: 'NWS', note: '官方网格预报', days: z.days.map(d => ({ snowIn: d.wx?.nwsSnowIn ?? null })), next72In: null });
+  rows.push(...ms);
+  const all = rows.flatMap(r => r.days.map(x => x?.snowIn ?? 0)).concat(ms.map(m => m.next72In ?? 0));
+  const peak = Math.max(4, ...all);
+  const cell = (v, txt) => v == null ? '<td class="n mute">—</td>' :
+    `<td class="n"><span class="mb"><i style="width:${Math.min(100, v / peak * 100)}%"></i></span>${esc(txt ?? v)}″</td>`;
+  const body = rows.map(r => `<tr${r.human ? ' class="hum"' : ''}><td>${esc(r.label)}<br><span class="fine">${esc(r.note || '')}</span></td>
+    ${data.days.map((_, i) => cell(r.days[i]?.snowIn, r.days[i]?.txt)).join('')}
+    ${r.next72In !== undefined ? cell(r.next72In) : '<td class="n mute">—</td>'}
+    <td class="n">${r.days[day]?.rainIn ? `<span class="no">${esc(r.days[day].rainIn)}″ 雨</span>` : (r.days[day]?.gustMaxMph != null ? esc(r.days[day].gustMaxMph) + ' mph' : '—')}</td></tr>`).join('');
+  return `<section class="wide"><h3>模型对比 · 新雪</h3>
+    <div class="scroll"><table class="models">
+      <thead><tr><th>预报</th>${data.days.map(d => `<th>${esc(fmtDay(d))}<br><span class="fine">前晚到中午</span></th>`).join('')}<th>未来 72 小时</th><th>${esc(fmtDay(data.days[day]))}<br><span class="fine">阵风 / 雨</span></th></tr></thead>
+      <tbody>${body}</tbody></table></div>
+    <p class="fine">模型数值是区域海拔（约 ${esc(Math.round((z.baseFt + z.topFt) / 2).toLocaleString())} ft）的降雪，Open-Meteo 按约 7:1 的雪水比估算，不考虑地形风吹。HRDPS 和 HRRR 只预报约 48 小时。ECMWF 等全球模型来自 Open-Meteo（免费，非商业用途）。</p>
   </section>`;
 }
 
@@ -208,7 +247,7 @@ function stationSection(z) {
 
 function roadSection(z, d) {
   const p = z.pass;
-  const notes = d.reasons.filter(r => r.good == null || /封路|雪链|雪地胎|Mazama|NPS/.test(r.t));
+  const notes = d.reasons.filter(r => /封路|雪链|雪地胎|Mazama|NPS/.test(r.t));
   let body;
   if (p) {
     body = `<p><b>${esc(p.name)}</b>${p.elevFt ? ` · ${esc(p.elevFt)} ft` : ''}${p.tempF != null ? ` · ${esc(p.tempF)}°F` : ''}</p>
@@ -244,13 +283,15 @@ function fillDetail(el) {
         .map(([k, v, w]) => `<div><span>${k} <span class="fine">${w}</span></span><span class="bar" style="background:var(--line);border-radius:5px"><i style="width:${v ?? 0}%"></i></span><b>${v ?? '—'}</b></div>`).join('')}</div>
       ${reasonsHtml(d.reasons)}
     </section>
-    ${avySection(z)}${wxSection(z, d)}${stationSection(z)}${roadSection(z, d)}${camSection(z)}`;
+    ${avySection(z)}${wxSection(z, d)}${modelSection(z)}${stationSection(z)}${roadSection(z, d)}${camSection(z)}`;
   box.dataset.done = String(day);
 }
 
 function renderAfd() {
   const names = { SEW: '西雅图（喀斯喀特西坡、奥林匹克）', OTX: '斯波坎（喀斯喀特东坡）', PDT: '彭德尔顿（南部东坡）' };
-  $('#afd').innerHTML = `<h2>NWS 预报员讨论</h2>` + Object.entries(data.afd || {}).filter(([, v]) => v).map(([k, v]) =>
+  const m = data.mwf;
+  $('#afd').innerHTML = (m?.synopsis ? `<h2>天气概述 · NWAC</h2><div class="syn"><p class="en">${esc(m.synopsis)}</p>${m.extended ? `<details class="more"><summary>后几天展望</summary><p class="en">${esc(m.extended)}</p></details>` : ''}<p class="fine">${esc(m.author || '')} · ${esc(m.issued || '')} · <a href="https://nwac.us/weather/forecast" target="_blank" rel="noopener">NWAC 山地天气原文</a></p></div>` : '')
+    + `<h2>NWS 预报员讨论</h2>` + Object.entries(data.afd || {}).filter(([, v]) => v).map(([k, v]) =>
     `<details><summary>${esc(names[k] || k)} · ${esc(fmtTime(v.issued))}</summary><pre>${esc(v.text)}</pre></details>`).join('');
 }
 

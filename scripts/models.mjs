@@ -1,0 +1,138 @@
+// Numerical weather models: Open-Meteo (ECMWF IFS/AIFS, GFS, ICON, HRDPS, HRRR, NBM) and the Windy Point Forecast API.
+import { sumOver, valuesOver, max, conv } from './lib.mjs';
+
+const HOUR = 3600e3;
+
+export const OPEN_METEO_MODELS = [
+  { id: 'ecmwf_ifs', label: 'ECMWF IFS', note: '欧洲中期预报中心主模型，9 km' },
+  { id: 'ecmwf_aifs025_single', label: 'ECMWF AIFS', note: 'ECMWF 的 AI 模型，25 km' },
+  { id: 'gfs_seamless', label: 'GFS', note: '美国全球模型' },
+  { id: 'icon_seamless', label: 'ICON', note: '德国气象局模型' },
+  { id: 'gem_hrdps_continental', label: 'HRDPS', note: '加拿大 2.5 km 高分辨率，约 48 小时' },
+  { id: 'ncep_hrrr_conus', label: 'HRRR', note: '美国 3 km 快速更新，约 48 小时' },
+  { id: 'ncep_nbm_conus', label: 'NBM', note: 'NWS 多模型混合' },
+];
+
+export function openMeteoUrl(lat, lon, elevM) {
+  const p = new URLSearchParams({
+    latitude: lat, longitude: lon, elevation: Math.round(elevM),
+    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m',
+    models: OPEN_METEO_MODELS.map(m => m.id).join(','),
+    timezone: 'GMT', past_days: '1', forecast_days: '4',
+  });
+  return `https://api.open-meteo.com/v1/forecast?${p}`;
+}
+
+/** Open-Meteo hourly values are totals for the preceding hour. → { [modelId]: {snow, precip, gust, temp} series } */
+export function parseOpenMeteo(json) {
+  const h = json?.hourly;
+  if (!h?.time) return {};
+  const t = h.time.map(s => Date.parse(s + 'Z'));
+  const series = (key, f) => {
+    const a = h[key];
+    if (!a || !a.some(v => v != null)) return null;
+    return a.map((v, i) => ({ start: t[i] - HOUR, end: t[i], value: v == null ? null : f(v) })).filter(x => x.value != null);
+  };
+  const out = {};
+  for (const m of OPEN_METEO_MODELS) {
+    const snow = series(`snowfall_${m.id}`, v => v / 2.54); // cm → in
+    if (!snow) continue;
+    out[m.id] = {
+      label: m.label, note: m.note, source: 'Open-Meteo',
+      snow,
+      precip: series(`precipitation_${m.id}`, conv.mmToIn) || [],
+      gust: series(`wind_gusts_10m_${m.id}`, conv.kmhToMph) || [],
+      temp: series(`temperature_2m_${m.id}`, conv.cToF) || [],
+      end: snow[snow.length - 1].end,
+    };
+  }
+  return out;
+}
+
+export const WINDY_MODELS = {
+  namConus: 'NAM 3 km', hrrrConus: 'HRRR', canHrdps: 'HRDPS', gfs: 'GFS', icon: 'ICON', iconEu: 'ICON-EU', arome: 'AROME',
+};
+
+export function windyBody(lat, lon, model, key) {
+  return { lat, lon, model, parameters: ['temp', 'precip', 'snowPrecip', 'windGust'], levels: ['surface'], key };
+}
+
+const unitConv = (u) => {
+  u = String(u || '').toLowerCase();
+  if (u === 'k') return v => (v - 273.15) * 9 / 5 + 32;
+  if (u === 'm') return v => v / 0.0254;
+  if (u === 'mm') return v => v / 25.4;
+  if (u.startsWith('m*s') || u === 'm/s') return v => v * 2.236936;
+  return v => v;
+};
+
+/** Windy v2 response → same shape as parseOpenMeteo entries. Accumulations are "past 3 h". */
+export function parseWindy(json, model) {
+  const ts = json?.ts;
+  if (!Array.isArray(ts) || !ts.length) return null;
+  const u = json.units || {};
+  const series = (key, accum) => {
+    const a = json[key];
+    if (!Array.isArray(a)) return [];
+    const f = unitConv(u[key]);
+    return a.map((v, i) => {
+      const step = i > 0 ? ts[i] - ts[i - 1] : 3 * HOUR;
+      return { start: accum ? ts[i] - step : ts[i] - step / 2, end: accum ? ts[i] : ts[i] + step / 2, value: v == null ? null : f(v) };
+    }).filter(x => x.value != null);
+  };
+  const precip = series('past3hprecip-surface', true);
+  let snow = series('past3hsnowprecip-surface', true);
+  // snowPrecip may be water equivalent: if it never exceeds total precipitation, convert at 10:1.
+  const sp = snow.reduce((s, x) => s + x.value, 0), pp = precip.reduce((s, x) => s + x.value, 0);
+  const isWE = snow.length && sp <= pp * 1.05 + 1e-6;
+  if (isWE) snow = snow.map(x => ({ ...x, value: x.value * 10 }));
+  if (!snow.length) return null;
+  return {
+    label: WINDY_MODELS[model] || model, note: isWE ? '雪水当量按 10:1 换算成雪深' : '', source: 'Windy',
+    snow, precip,
+    gust: series('gust-surface', false),
+    temp: series('temp-surface', false),
+    end: snow[snow.length - 1].end,
+  };
+}
+
+const r1 = v => (v == null ? null : Math.round(v * 10) / 10);
+
+/** Per-model summary for each day window, plus next-72h total. */
+export function summariseModel(m, wins, now) {
+  const days = wins.map(w => {
+    const covered = m.end >= w.accum[1];
+    const snowIn = covered ? sumOver(m.snow, w.accum) : null;
+    // Rain: precipitation falling while it's above ~33°F at the zone's elevation.
+    let rainIn = null;
+    if (covered && m.precip.length && m.temp.length) {
+      rainIn = 0;
+      for (const p of m.precip) {
+        if (p.end <= w.accum[0] || p.start >= w.tour[1]) continue;
+        const tt = valuesOver(m.temp, [p.start, p.end]);
+        if (tt.length && max(tt) > 33.5) rainIn += p.value;
+      }
+    }
+    return {
+      snowIn: r1(snowIn),
+      rainIn: r1(rainIn),
+      gustMaxMph: covered ? Math.round(max(valuesOver(m.gust, w.tour)) ?? NaN) || null : null,
+      tempMaxF: covered ? Math.round(max(valuesOver(m.temp, w.tour)) ?? NaN) || null : null,
+    };
+  });
+  const t0 = now.getTime();
+  const end72 = t0 + 72 * HOUR;
+  return {
+    label: m.label, note: m.note, source: m.source,
+    days,
+    next72In: m.end >= end72 ? r1(sumOver(m.snow, [t0, end72])) : null,
+    next48In: m.end >= t0 + 48 * HOUR ? r1(sumOver(m.snow, [t0, t0 + 48 * HOUR])) : null,
+  };
+}
+
+export function median(a) {
+  const v = a.filter(x => x != null).sort((x, y) => x - y);
+  if (!v.length) return null;
+  const k = Math.floor(v.length / 2);
+  return v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2;
+}

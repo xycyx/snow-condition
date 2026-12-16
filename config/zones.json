@@ -1,20 +1,34 @@
 {
-  "origin": { "name": "Mercer Island", "lat": 47.5707, "lon": -122.2221 },
+  "origin": {
+    "name": "Mercer Island",
+    "lat": 47.5707,
+    "lon": -122.2221
+  },
   "zones": [
     {
       "id": "baker",
       "name": "Mt Baker",
       "sub": "Heather Meadows / Artist Point",
       "nwacZone": "West Slopes North",
-      "point": [48.855, -121.68],
+      "nwacStation": "Mt Baker Ski Area",
+      "point": [
+        48.855,
+        -121.68
+      ],
       "baseFt": 4200,
       "topFt": 6500,
       "driveMin": 160,
       "pass": "Baker",
-      "camCenter": [48.86, -121.68],
+      "camCenter": [
+        48.86,
+        -121.68
+      ],
       "camRadiusKm": 12,
       "links": [
-        { "label": "Mt Baker Ski Area", "url": "https://www.mtbaker.us/" }
+        {
+          "label": "Mt Baker Ski Area",
+          "url": "https://www.mtbaker.us/"
+        }
       ]
     },
     {
@@ -22,17 +36,29 @@
       "name": "Washington Pass",
       "sub": "SR-20 北喀斯喀特公路",
       "nwacZone": "East Slopes North",
-      "point": [48.525, -120.655],
+      "nwacStation": "Washington Pass",
+      "point": [
+        48.525,
+        -120.655
+      ],
       "baseFt": 5000,
       "topFt": 7700,
       "driveMin": 195,
       "pass": "North Cascade",
       "seasonalClosure": {
-        "months": [12, 1, 2, 3],
+        "months": [
+          12,
+          1,
+          2,
+          3
+        ],
         "altDriveMin": 285,
         "note": "SR-20 冬季封路：只能从东侧 Mazama 方向接近，路程长，常需雪地摩托或长距离滑进"
       },
-      "camCenter": [48.52, -120.65],
+      "camCenter": [
+        48.52,
+        -120.65
+      ],
       "camRadiusKm": 25,
       "links": []
     },
@@ -41,15 +67,25 @@
       "name": "Stevens Pass",
       "sub": "US-2",
       "nwacZone": "Stevens Pass",
-      "point": [47.745, -121.09],
+      "nwacStation": "Stevens Pass",
+      "point": [
+        47.745,
+        -121.09
+      ],
       "baseFt": 4000,
       "topFt": 6000,
       "driveMin": 100,
       "pass": "Stevens",
-      "camCenter": [47.746, -121.086],
+      "camCenter": [
+        47.746,
+        -121.086
+      ],
       "camRadiusKm": 8,
       "links": [
-        { "label": "Stevens Pass 雪场", "url": "https://www.stevenspass.com/" }
+        {
+          "label": "Stevens Pass 雪场",
+          "url": "https://www.stevenspass.com/"
+        }
       ]
     },
     {
@@ -57,15 +93,25 @@
       "name": "Snoqualmie Pass",
       "sub": "I-90",
       "nwacZone": "Snoqualmie Pass",
-      "point": [47.43, -121.42],
+      "nwacStation": "Snoqualmie Pass",
+      "point": [
+        47.43,
+        -121.42
+      ],
       "baseFt": 3000,
       "topFt": 5500,
       "driveMin": 50,
       "pass": "Snoqualmie",
-      "camCenter": [47.425, -121.413],
+      "camCenter": [
+        47.425,
+        -121.413
+      ],
       "camRadiusKm": 8,
       "links": [
-        { "label": "Summit at Snoqualmie", "url": "https://www.summitatsnoqualmie.com/" }
+        {
+          "label": "Summit at Snoqualmie",
+          "url": "https://www.summitatsnoqualmie.com/"
+        }
       ]
     },
     {
@@ -73,12 +119,19 @@
       "name": "Blewett Pass",
       "sub": "US-97，东坡中部",
       "nwacZone": "East Slopes Central",
-      "point": [47.335, -120.58],
+      "nwacStation": "Mission Ridge",
+      "point": [
+        47.335,
+        -120.58
+      ],
       "baseFt": 4000,
       "topFt": 6000,
       "driveMin": 110,
       "pass": "Blewett",
-      "camCenter": [47.335, -120.578],
+      "camCenter": [
+        47.335,
+        -120.578
+      ],
       "camRadiusKm": 10,
       "links": []
     },
@@ -87,15 +140,25 @@
       "name": "Crystal",
       "sub": "SR-410，雪场周边",
       "nwacZone": "West Slopes South",
-      "point": [46.93, -121.5],
+      "nwacStation": "Crystal Mountain",
+      "point": [
+        46.93,
+        -121.5
+      ],
       "baseFt": 4400,
       "topFt": 7000,
       "driveMin": 105,
       "pass": null,
-      "camCenter": [46.935, -121.475],
+      "camCenter": [
+        46.935,
+        -121.475
+      ],
       "camRadiusKm": 12,
       "links": [
-        { "label": "Crystal Mountain", "url": "https://www.crystalmountainresort.com/" }
+        {
+          "label": "Crystal Mountain",
+          "url": "https://www.crystalmountainresort.com/"
+        }
       ]
     },
     {
@@ -103,16 +166,26 @@
       "name": "Mt Rainier · Paradise",
       "sub": "国家公园，Longmire–Paradise 路段每日开门",
       "nwacZone": "West Slopes South",
-      "point": [46.79, -121.74],
+      "nwacStation": "Paradise",
+      "point": [
+        46.79,
+        -121.74
+      ],
       "baseFt": 5400,
       "topFt": 7500,
       "driveMin": 135,
       "pass": null,
       "accessNote": "Longmire 到 Paradise 的大门每天按天气决定是否开放，冬季需带雪链，进园前查 NPS",
-      "camCenter": [46.75, -121.8],
+      "camCenter": [
+        46.75,
+        -121.8
+      ],
       "camRadiusKm": 15,
       "links": [
-        { "label": "NPS 雷尼尔山国家公园", "url": "https://www.nps.gov/mora/" }
+        {
+          "label": "NPS 雷尼尔山国家公园",
+          "url": "https://www.nps.gov/mora/"
+        }
       ]
     },
     {
@@ -120,15 +193,25 @@
       "name": "White Pass",
       "sub": "US-12",
       "nwacZone": "West Slopes South",
-      "point": [46.64, -121.39],
+      "nwacStation": "White Pass",
+      "point": [
+        46.64,
+        -121.39
+      ],
       "baseFt": 4500,
       "topFt": 6500,
       "driveMin": 160,
       "pass": "White",
-      "camCenter": [46.638, -121.39],
+      "camCenter": [
+        46.638,
+        -121.39
+      ],
       "camRadiusKm": 8,
       "links": [
-        { "label": "White Pass 雪场", "url": "https://skiwhitepass.com/" }
+        {
+          "label": "White Pass 雪场",
+          "url": "https://skiwhitepass.com/"
+        }
       ]
     },
     {
@@ -136,17 +219,30 @@
       "name": "Hurricane Ridge",
       "sub": "奥林匹克山，需坐渡轮",
       "nwacZone": "Olympics",
-      "point": [47.97, -123.5],
+      "nwacStation": "Hurricane Ridge",
+      "point": [
+        47.97,
+        -123.5
+      ],
       "baseFt": 5200,
       "topFt": 6400,
       "driveMin": 165,
       "pass": null,
       "accessNote": "Hurricane Ridge 公路冬季只在部分日子开放，出发前查 NPS 奥林匹克公园路况",
-      "camCenter": [47.97, -123.5],
+      "camCenter": [
+        47.97,
+        -123.5
+      ],
       "camRadiusKm": 10,
       "links": [
-        { "label": "NPS 奥林匹克国家公园", "url": "https://www.nps.gov/olym/" }
+        {
+          "label": "NPS 奥林匹克国家公园",
+          "url": "https://www.nps.gov/olym/"
+        }
       ]
     }
+  ],
+  "windyModels": [
+    "namConus"
   ]
 }

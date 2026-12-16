@@ -7,7 +7,10 @@ import { fileURLToPath } from 'node:url';
 import {
   dayWindows, summariseGrid, gridOutlook, parseNwacProduct, parsePass, pickCameras,
   parseSynoptic, scoreZone, pacificDate, pacificHour, pacificDay, stripHtml,
+  blendWx,
 } from './lib.mjs';
+import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
+import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS } from './models.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'site/data/latest.json');
@@ -16,6 +19,7 @@ const cfg = JSON.parse(await readFile(join(root, 'config/zones.json'), 'utf8'));
 const UA = `wa-backcountry-dashboard (https://github.com/${process.env.GITHUB_REPOSITORY || 'personal-project'})`;
 const WSDOT = process.env.WSDOT_ACCESS_CODE;
 const SYNOPTIC = process.env.SYNOPTIC_TOKEN;
+const WINDY = process.env.WINDY_API_KEY;
 
 const status = {};
 function note(src, ok, msg) {
@@ -23,15 +27,18 @@ function note(src, ok, msg) {
   if (ok) s.ok++; else { s.fail++; if (s.errors.length < 5) s.errors.push(msg); }
 }
 
-async function get(url, { json = true, tries = 3, headers = {} } = {}) {
+async function get(url, { json = true, tries = 3, headers = {}, body } = {}) {
   let err;
   for (let i = 0; i < tries; i++) {
     try {
       const res = await fetch(url, {
-        headers: { 'User-Agent': UA, Accept: json ? 'application/geo+json, application/json' : '*/*', ...headers },
+        method: body ? 'POST' : 'GET',
+        body: body ? JSON.stringify(body) : undefined,
+        headers: { 'User-Agent': UA, Accept: json ? 'application/geo+json, application/json' : '*/*',
+          ...(body ? { 'Content-Type': 'application/json' } : {}), ...headers },
         signal: AbortSignal.timeout(25000),
       });
-      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}${res.status < 500 ? ' ' + (await res.text()).slice(0, 200) : ''}`);
       return json ? await res.json() : await res.text();
     } catch (e) {
       err = e;
@@ -131,6 +138,34 @@ if (SYNOPTIC) {
   status['气象站'] = { ok: 0, fail: 0, errors: ['未设置 SYNOPTIC_TOKEN'] };
 }
 
+// ---- NWAC Mountain Weather Forecast (human forecast, parsed from the web page) ----
+const mwf = await safe('NWAC 山地天气', async () => {
+  const m = parseMountainWeather(await get('https://nwac.us/weather/forecast', { json: false }));
+  if (!Object.keys(m.zones).length && !Object.keys(m.stations).length) throw new Error('页面结构变了，没有解析到表格');
+  return m;
+});
+
+// ---- Models: Open-Meteo (ECMWF etc.) and Windy ----
+const models = {};
+for (const z of cfg.zones) {
+  const elevM = ((z.baseFt + z.topFt) / 2) / 3.28084;
+  const list = [];
+  const om = await safe('Open-Meteo 模型', async () => parseOpenMeteo(await get(openMeteoUrl(z.point[0], z.point[1], elevM))));
+  for (const m of OPEN_METEO_MODELS) if (om?.[m.id]) list.push(summariseModel(om[m.id], days, now));
+  if (WINDY) {
+    for (const model of cfg.windyModels || []) {
+      const w = await safe('Windy 模型', async () => {
+        const r = parseWindy(await get('https://api.windy.com/api/point-forecast/v2', { body: windyBody(z.point[0], z.point[1], model, WINDY), tries: 2 }), model);
+        if (!r) throw new Error(`${model}: 没有降雪数据`);
+        return r;
+      });
+      if (w) list.push({ ...summariseModel(w, days, now), label: `${w.label}（Windy）` });
+    }
+  }
+  models[z.id] = list;
+}
+if (!WINDY) status['Windy 模型'] = { ok: 0, fail: 0, errors: ['未设置 WINDY_API_KEY'] };
+
 // ---- assemble ----
 const matchPass = key => key ? passes.find(p => p.name.toLowerCase().includes(key.toLowerCase())) || null : null;
 
@@ -150,11 +185,12 @@ const zones = cfg.zones.map(z => {
     const cur = prod?.expires ? pacificDay(new Date(Date.parse(prod.expires) - 12 * 3600e3)) : null;
     const key = win.date === cur ? 'current' : win.date === (cur && pacificDay(new Date(Date.parse(prod.expires) + 12 * 3600e3))) ? 'tomorrow' : null;
     const danger = (key && prod?.days?.[key]) || null;
+    const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
     return {
       date: win.date,
       danger,
-      wx: w?.days?.[i] || null,
-      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx: w?.days?.[i] || null,
+      wx,
+      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx,
         obsSnow72In: i === 0 ? obsSnow72In : null, pass, month }),
     };
   });
@@ -169,6 +205,9 @@ const zones = cfg.zones.map(z => {
     } : null,
     nws: w ? { office: w.office, gridElevFt: w.gridElevFt, periods: w.periods, outlook: w.outlook, updated: w.updated } : null,
     pass,
+    models: (models[z.id] || []).map(m => ({ label: m.label, note: m.note, source: m.source, next48In: m.next48In, next72In: m.next72In,
+      days: m.days })),
+    nwacStation: z.nwacStation,
     stations: st,
     cams: cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [],
     links: [
@@ -186,6 +225,7 @@ const data = {
   days: days.map(d => d.date),
   zones,
   afd,
+  mwf: mwf ? { issued: mwf.issued, author: mwf.author, synopsis: mwf.synopsis, extended: mwf.extended } : null,
   status,
 };
 
