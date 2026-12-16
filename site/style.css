@@ -239,6 +239,7 @@ table.cons td{vertical-align:top}
 
 /* 16-day heat map */
 .outlook16{margin:22px 0 10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;
+  --w1:light-dark(#ebe4fb,#3a3155);--w2:light-dark(#cdbef5,#54468a);--w3:light-dark(#9f86e8,#7559c9);
   --c0:light-dark(#f3f6f8,#1b2832);--c1:#d4e6f4;--c2:#9ecae1;--c3:#4292c6;--c4:#2171b5;--c5:#08306b}
 .outlook16 h2{margin:0 0 10px;font:700 24px/1.2 "Barlow Condensed","PingFang SC",sans-serif}
 table.heat{border-collapse:separate;border-spacing:2px;font-size:12px;min-width:900px}
@@ -359,3 +360,16 @@ table.cons td:first-child,table.cons th{white-space:nowrap}
 .pit .pv.dk{fill:#fff}
 .warr{vertical-align:middle;color:var(--accent,#2e86c1)}
 .camfail{display:flex;align-items:center;justify-content:center;aspect-ratio:4/3;border-radius:8px;background:var(--line);font-size:13px;color:var(--mute);padding:8px;text-align:center}
+
+/* 16-day outlook: rain under the snow number; second row with SLR, snow level, ridge wind (NWAC-style purple) */
+table.heat .rn{display:block;font-size:9.5px;font-weight:600;line-height:1;color:#1f6fb5}
+.legend .rn{display:inline;font-size:9.5px;font-weight:600;line-height:1;color:#1f6fb5}
+table.heat td[style*="color:#fff"] .rn{color:#cfe6ff}
+table.heat tr.xrow td.x{height:auto;padding:1px 0;font-weight:500;font-size:10px;line-height:1.25;background:none}
+table.heat tr.xrow th{font-size:10px;font-weight:400;color:var(--mute)}
+table.heat td.x span{display:block;white-space:nowrap}
+table.heat td.x .xw{border-radius:3px;color:var(--ink)}
+table.heat td.x .xw svg{vertical-align:-1px;margin-right:1px}
+table.heat td.x .bad{color:#c0392b;font-weight:700}
+table.heat td.x .warnc{color:#d27d00;font-weight:700}
+.outlook16 h2 .otlx{font:500 12px system-ui,sans-serif;margin-left:8px;vertical-align:middle;padding:3px 8px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}

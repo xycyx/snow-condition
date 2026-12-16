@@ -21,6 +21,8 @@
 
 > 排序只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。
 
+- **16 天集合预报第二行**（可切换“简洁”）：雪水比、雪线、山脊风，学 NWAC 的表格。雪线和山脊风只来自 ECMWF 集合（GEFS 在 Open-Meteo 上没有高空层，两者的 freezing_level_height 都是空的）：雪线 = 滑雪海拔 2 m、850、700 hPa 温度廓线的 0°C 高度 − 1,000 ft；山脊风 = 区域顶部的自由大气风 × 0.8（同 scripts/wind.mjs），白天平均、成员中位数。这个请求较重，每 6 小时更新一次。雪格子里的“雨.3″”是雨量中位数（水）。
+
 ## 怎么运行
 
 - 不需要服务器：GitHub Actions 每小时运行 `scripts/build-data.mjs` 抓取数据，生成 `site/data/latest.json`，然后把 `site/` 发布到 GitHub Pages。

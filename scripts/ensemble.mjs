@@ -19,6 +19,8 @@ export function ensembleUrl(lat, lon, elevM) {
   return `https://ensemble-api.open-meteo.com/v1/ensemble?${p}`;
 }
 
+const r2 = x => x == null ? null : Math.round(x * 100) / 100;
+
 export function quantile(sorted, q) {
   if (!sorted.length) return null;
   const pos = (sorted.length - 1) * q, lo = Math.floor(pos), hi = Math.ceil(pos);
@@ -74,6 +76,7 @@ export function parseEnsemble(json) {
       pSnow6: Math.round(100 * s.filter(x => x >= 6).length / s.length),
       pRain: rain.length ? Math.round(100 * rain.filter(x => x >= 0.1).length / rain.length) : null,
       rainP50: r1(quantile(rain.sort((a, b) => a - b), 0.5)),
+      waterP50: r2(quantile(col('precipitation_sum', i).sort((a, b) => a - b), 0.5)),
       tMaxP50: Math.round(med('temperature_2m_max')),
       tMinP50: Math.round(med('temperature_2m_min')),
       gustP50: Math.round(med('wind_gusts_10m_max')),
@@ -106,4 +109,86 @@ export function weekTotals(days) {
     rainDays: a.filter(d => d.pRain >= 40).length,
   } : null;
   return [wk(days.slice(1, 8)), wk(days.slice(8, 16))];
+}
+
+// ---- Ridge wind and snow level from the ECMWF ensemble (51 members) ----
+// GEFS on Open-Meteo has no pressure levels, and freezing_level_height is empty for both ensembles, so:
+//   ridge wind = 0.8 × free-air wind at the zone's top, interpolated between 850 hPa (≈ 4,800 ft) and
+//     700 hPa (≈ 9,900 ft), the same rule as scripts/wind.mjs; direction from the nearer level;
+//   freezing level = where the temperature profile (2 m at the skiing elevation, 850, 700 hPa) crosses 32 °F;
+//   snow level ≈ freezing level − 1,000 ft (snow usually reaches ~1,000 ft below the 0 °C level before melting).
+// Daytime hours (6–18) for wind; hours with precipitation (else daytime) for the snow level.
+const XVARS = ['temperature_2m', 'precipitation', 'wind_speed_850hPa', 'wind_direction_850hPa', 'wind_speed_700hPa', 'wind_direction_700hPa', 'temperature_850hPa', 'temperature_700hPa'];
+const FT850 = 4800, FT700 = 9900;
+export const SNOW_BELOW_FZL_FT = 1000;
+
+export function ensExtrasUrl(lat, lon, elevM) {
+  const p = new URLSearchParams({
+    latitude: lat, longitude: lon, elevation: Math.round(elevM), models: 'ecmwf_ifs025',
+    hourly: XVARS.join(','), timezone: 'America/Los_Angeles', forecast_days: '16',
+    precipitation_unit: 'inch', temperature_unit: 'fahrenheit', wind_speed_unit: 'mph',
+  });
+  return `https://ensemble-api.open-meteo.com/v1/ensemble?${p}`;
+}
+
+/** Height (ft) where a profile [[ft, °F], …] (ascending) first drops to 32 °F; extrapolated below the ground if it is already freezing. */
+export function freezingLevelFt(profile) {
+  const p = profile.filter(([, t]) => t != null);
+  if (p.length < 2) return null;
+  if (p[0][1] <= 32) { // freezing at the ground: extend the lowest layer's lapse rate downward (at least 3 °F / 1,000 ft)
+    const lapse = Math.max(3, (p[0][1] - p[1][1]) / ((p[1][0] - p[0][0]) / 1000));
+    return Math.max(0, Math.round(p[0][0] - (32 - p[0][1]) / lapse * 1000));
+  }
+  for (let i = 1; i < p.length; i++) {
+    const [z0, t0] = p[i - 1], [z1, t1] = p[i];
+    if (t1 <= 32) return Math.round(z0 + (t0 - 32) / (t0 - t1) * (z1 - z0));
+  }
+  const [z0, t0] = p[p.length - 2], [z1, t1] = p[p.length - 1]; // still above freezing at 700 hPa
+  const lapse = Math.max(3, (t0 - t1) / ((z1 - z0) / 1000));
+  return Math.round(z1 + (t1 - 32) / lapse * 1000);
+}
+
+const circMean = pairs => {
+  let x = 0, y = 0;
+  for (const [w, d] of pairs) if (w != null && d != null) { x += w * Math.sin(d * Math.PI / 180); y += w * Math.cos(d * Math.PI / 180); }
+  return x || y ? Math.round((Math.atan2(x, y) * 180 / Math.PI + 360) % 360) : null;
+};
+
+/** → { [date]: { wind: {p25, p50, p75, dir}, snowLevel: {p25, p50, p75} } } */
+export function parseEnsExtras(json, { elevFt, topFt }) {
+  const h = json?.hourly;
+  if (!h?.time) return {};
+  const sufs = Object.keys(h).filter(k => k.startsWith('temperature_850hPa_')).map(k => k.slice('temperature_850hPa_'.length));
+  const v = (name, s, i) => h[`${name}_${s}`]?.[i] ?? null;
+  const byDate = {};
+  for (let i = 0; i < h.time.length; i++) (byDate[h.time[i].slice(0, 10)] ||= []).push(i);
+  const useLow = topFt < (FT850 + FT700) / 2;
+  const out = {};
+  for (const [date, idx] of Object.entries(byDate)) {
+    const day = idx.filter(i => { const hr = +h.time[i].slice(11, 13); return hr >= 6 && hr <= 18; });
+    const winds = [], dirs = [], levels = [];
+    for (const s of sufs) {
+      const sp = day.map(i => {
+        const a = v('wind_speed_850hPa', s, i), b = v('wind_speed_700hPa', s, i);
+        if (a == null || b == null) return null;
+        return 0.8 * (a + (b - a) * Math.min(1, Math.max(0, (topFt - FT850) / (FT700 - FT850))));
+      }).filter(x => x != null);
+      if (sp.length) winds.push(sp.reduce((x, y) => x + y) / sp.length);
+      const lvl = useLow ? '850hPa' : '700hPa';
+      dirs.push(...day.map(i => [v(`wind_speed_${lvl}`, s, i), v(`wind_direction_${lvl}`, s, i)]));
+      const wet = idx.filter(i => (v('precipitation', s, i) ?? 0) >= 0.01);
+      const hrs = wet.length >= 2 ? wet : day;
+      const fz = hrs.map(i => freezingLevelFt([[elevFt, v('temperature_2m', s, i)], ...(elevFt < FT850 ? [[FT850, v('temperature_850hPa', s, i)]] : []), [FT700, v('temperature_700hPa', s, i)]])).filter(x => x != null);
+      if (fz.length) levels.push(fz.reduce((x, y) => x + y) / fz.length - SNOW_BELOW_FZL_FT);
+    }
+    if (winds.length < 5 && levels.length < 5) continue;
+    winds.sort((a, b) => a - b); levels.sort((a, b) => a - b);
+    const q = (a, p) => a.length >= 5 ? quantile(a, p) : null;
+    const r5 = x => x == null ? null : Math.round(x / 5) * 5, r100 = x => x == null ? null : Math.max(0, Math.round(x / 100) * 100);
+    out[date] = {
+      wind: winds.length >= 5 ? { p25: r5(q(winds, 0.25)), p50: Math.round(q(winds, 0.5)), p75: r5(q(winds, 0.75)), dir: circMean(dirs) } : null,
+      snowLevel: levels.length >= 5 ? { p25: r100(q(levels, 0.25)), p50: r100(q(levels, 0.5)), p75: r100(q(levels, 0.75)) } : null,
+    };
+  }
+  return out;
 }

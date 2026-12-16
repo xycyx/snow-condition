@@ -18,7 +18,7 @@ import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
-import { ensembleUrl, parseEnsemble, agreement, weekTotals } from './ensemble.mjs';
+import { ensembleUrl, parseEnsemble, agreement, weekTotals, ensExtrasUrl, parseEnsExtras } from './ensemble.mjs';
 import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -236,6 +236,17 @@ for (const z of cfg.zones) {
   ens[z.id] = (await safe('集合预报', async () => parseEnsemble(await get(ensembleUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
 }
 
+// ECMWF ensemble ridge wind and snow level: a heavy request (51 members × 8 variables) for data that changes
+// a few times a day, so refresh every 6 hours and reuse the last one in between.
+const ensX = {};
+for (const z of cfg.zones) {
+  const prev = previous?.zones?.find(p => p.id === z.id)?.ensX;
+  if (prev?.fetched && now - Date.parse(prev.fetched) < 6 * 3600e3) { ensX[z.id] = prev; continue; }
+  const B = zoneBands(z);
+  const days = await safe('集合预报（山脊风/雪线）', async () => parseEnsExtras(await get(ensExtrasUrl(z.point[0], z.point[1], B.ski / 3.28084), { tries: 2 }), { elevFt: B.ski, topFt: B.top }));
+  ensX[z.id] = days && Object.keys(days).length ? { fetched: now.toISOString(), days } : prev || null;
+}
+
 // ---- NWAC public observations (scraped by scripts/nwac-obs.mjs in a separate step; else reuse last run's) ----
 let observations = null;
 if (process.env.OBS_FILE) {
@@ -428,7 +439,9 @@ const zones = cfg.zones.map(z => {
     snowpack: H.length ? snowpackAt(H, now.getTime(), { depthIn }) : null,
     recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, now.getTime()) : [],
     ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p50: d.snow.p50, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
-      tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS })),
+      tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS,
+      rain: d.rainP50, water: d.waterP50, wind: ensX[z.id]?.days?.[d.date]?.wind || null, snowLevel: ensX[z.id]?.days?.[d.date]?.snowLevel || null })),
+    ensX: ensX[z.id] || null,
     weeks: E.length ? weekTotals(E) : null,
     observations: zObs.slice(0, 10).map(o => ({ ...o, text: o.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
     photos,
