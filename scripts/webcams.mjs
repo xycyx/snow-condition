@@ -187,7 +187,7 @@ async function main() {
           let embed = false;
           try { embed = embeddable((await page.request.get(l.src, { timeout: 15000 })).headers()); } catch {}
           const slug = (new URL(l.src).pathname.split('/').filter(Boolean).pop() || '').toLowerCase();
-          const still = slug.length > 4 && cams.find(c => c.img.toLowerCase().includes(slug));
+          const still = slug.length > 4 && cams.find(c => (c.img || '').toLowerCase().includes(slug));
           if (still) { Object.assign(still, { live: l.src, embed }); console.log(`   live ${slug} → still, embed ${embed}`); continue; }
           const file = join(shotDir, `${z.id}-${n + 1}.jpg`);
           const shot = await shootPlayer(browser, page, l.k, file).catch(e => (console.log(`   shot failed: ${e.message}`), null));
