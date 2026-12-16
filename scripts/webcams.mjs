@@ -72,6 +72,7 @@ async function shootPlayer(browser, page, sel, file) {
     await frame.evaluate(() => { const v = document.querySelector('video'); if (v) { v.muted = true; v.play?.().catch(() => {}); } }).catch(() => {});
     await frame.waitForFunction(() => { const v = document.querySelector('video'); return !v || v.readyState >= 2; }, null, { timeout: 15000 }).catch(() => {});
   }
+  const video = frame ? await frame.evaluate(() => { const v = document.querySelector('video'); return v ? `video rs${v.readyState} ${v.paused ? 'paused' : 'playing'} t${v.currentTime.toFixed(1)} ${v.videoWidth}x${v.videoHeight}` : `no video; ${document.body?.innerText?.replace(/\s+/g, ' ').slice(0, 60)}`; }).catch(e => 'eval ' + e.message.slice(0, 40)) : 'no frame';
   await page.waitForTimeout(2500);
   const png = await el.screenshot({ type: 'png', timeout: 15000 }).catch(() => null);
   if (!png) return null;
@@ -84,12 +85,17 @@ async function shootPlayer(browser, page, sel, file) {
       const g = c.getContext('2d'); g.drawImage(im, 0, 0, c.width, c.height);
       const d = g.getImageData(0, 0, c.width, c.height).data; let m = 0, m2 = 0, n = 0;
       for (let i = 0; i < d.length; i += 16) { const y = (d[i] + d[i + 1] + d[i + 2]) / 3; m += y; m2 += y * y; n++; }
-      m /= n; return { jpg: c.toDataURL('image/jpeg', 0.75).split(',')[1], std: Math.sqrt(Math.max(0, m2 / n - m * m)), w: c.width, h: c.height };
+      m /= n;
+      // 8×8 average hash, to tell apart stills that are really the same play-button screen.
+      const t = document.createElement('canvas'); t.width = 8; t.height = 8; const tg = t.getContext('2d'); tg.drawImage(c, 0, 0, 8, 8);
+      const td = tg.getImageData(0, 0, 8, 8).data, ys = []; for (let i = 0; i < td.length; i += 4) ys.push((td[i] + td[i + 1] + td[i + 2]) / 3);
+      const avg = ys.reduce((a, b) => a + b) / 64, hash = BigInt('0b' + ys.map(y => (y > avg ? 1 : 0)).join('')).toString(16);
+      return { hash, jpg: c.toDataURL('image/jpeg', 0.75).split(',')[1], std: Math.sqrt(Math.max(0, m2 / n - m * m)), w: c.width, h: c.height };
     }, png.toString('base64'));
     // Near-uniform frame = black player, spinner or error screen: not worth showing.
-    if (r.std < 12) return { file: null, std: r.std };
+    if (r.std < 12) return { file: null, std: r.std, video, hash: r.hash };
     await writeFile(file, Buffer.from(r.jpg, 'base64'));
-    return { file, std: r.std, w: r.w, h: r.h };
+    return { file, std: r.std, w: r.w, h: r.h, video, hash: r.hash };
   } finally { await conv.close(); }
 }
 
@@ -111,9 +117,12 @@ async function scan(page, url) {
         const r = f.getBoundingClientRect();
         const box = f.closest('figure,li,article,section,div');
         let title = f.title || '';
-        for (let el = f, up = 0; el && up < 5 && !title; el = el.parentElement, up++)
-          title = el.querySelector?.('h2,h3,h4,h5,figcaption,.title,[class*=title],[class*=name]')?.textContent?.trim() || '';
-        return { src: f.src, k, w: Math.round(r.width), h: Math.round(r.height), title: title.replace(/\s+/g, ' ').slice(0, 60) };
+        for (let el = f, up = 0; el && up < 7 && !title; el = el.parentElement, up++)
+          title = el.querySelector?.('h2,h3,h4,h5,h6,figcaption,.title,[class*=title],[class*=name],[class*=label],strong,b')?.textContent?.trim() || '';
+        // Last resort: the nearest heading before the player in the page.
+        if (!title) { const hs = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(h => h.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); title = hs.pop()?.textContent?.trim() || ''; }
+        const ctx = (f.closest('div')?.parentElement?.parentElement?.innerText || '').replace(/\s+/g, ' ').slice(0, 80);
+        return { src: f.src, k, w: Math.round(r.width), h: Math.round(r.height), title: title.replace(/\s+/g, ' ').slice(0, 60), ctx };
       }),
       links: [...document.querySelectorAll('a[href]')].map(a => ({ href: a.href, text: a.textContent.trim().slice(0, 60) })),
     })).catch(() => ({ imgs: [], iframes: [], links: [], live: [] }));
@@ -169,7 +178,7 @@ async function main() {
           if (still) { Object.assign(still, { live: l.src, embed }); console.log(`   live ${slug} → still, embed ${embed}`); continue; }
           const file = join(shotDir, `${z.id}-${n + 1}.jpg`);
           const shot = await shootPlayer(browser, page, l.k, file).catch(e => (console.log(`   shot failed: ${e.message}`), null));
-          console.log(`   live ${l.src.slice(0, 90)} "${l.title}" → shot ${shot?.file ? 'ok' : 'blank/none'} (std ${shot?.std?.toFixed(1) ?? '-'}), embed ${embed}`);
+          console.log(`   live ${l.src.slice(0, 90)} "${l.title}" [${l.ctx}] → shot ${shot?.file ? 'ok' : 'blank/none'} (std ${shot?.std?.toFixed(1) ?? '-'}, hash ${shot?.hash}, ${shot?.video}), embed ${embed}`);
           if (shot?.file || embed) cams.push({ img: shot?.file ? `cams/${z.id}-${n + 1}.jpg` : null, shot: !!shot?.file,
             title: l.title || `${new URL(url).hostname.replace(/^www\./, '')} ${n + 1}`, link: url, live: l.src, embed });
         }
