@@ -533,7 +533,7 @@ function renderAfd() {
 
 const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', 'NWAC 用户观测': 'NWAC observations', 'AI 总结': 'AI summary' };
 function renderFoot() {
-  $('#weights').innerHTML = [[T('雪面', 'Surface'), 60], [T('天气', 'Weather'), 20], [T('交通', 'Access'), 20]]
+  $('#weights').innerHTML = [[T('雪面', 'Surface'), 70], [T('天气', 'Weather'), 15], [T('交通', 'Access'), 15]]
     .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('');
   const err = e => (EN ? String(e).replace(/^未设置 (\S+)/, '$1 not set') : e);
   $('#status').innerHTML = `<div class="st">${Object.entries(data.status).map(([k, s]) =>

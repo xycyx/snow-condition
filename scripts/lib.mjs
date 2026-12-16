@@ -393,7 +393,7 @@ export function usHoliday(y, m, d) {
 
 export const DEPTH_THIN = 30, DEPTH_OK = 60;
 
-export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null }) {
+export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null, depthNewIn = 0 }) {
   const safetyReasons = [], snowReasons = [];
   // Every reason in Chinese (t) and English (en).
   const sayS = (t, good, en = t) => safetyReasons.push({ t, en, good });
@@ -470,9 +470,15 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
       else if (g > lim[2]) weather -= 12;
       else sayN(`风不大（${what} ${g} mph 以内）`, true, `Light wind (${whatEn.toLowerCase()} under ${g} mph)`);
     }
-    if (wx.popMax != null && wx.popMax >= 80) weather -= 12;
-    if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; sayN('全天阴天：能见度和平光可能是问题', false, 'Overcast all day: flat light and visibility may be a problem'); }
-    else if (wx.skyAvg != null && wx.skyAvg <= 40) sayN('天气比较晴朗', true, 'Mostly clear');
+    // A storm day is a powder day: clouds and snowfall are expected, not a minus. Only flat light is noted.
+    const storm = (wx.snowIn ?? 0) >= 4 && !wx.rainLikely;
+    if (storm) {
+      if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 3; sayN('下雪天：平光，树林里能见度更好', null, 'Snowing: flat light, tree skiing sees better'); }
+    } else {
+      if (wx.popMax != null && wx.popMax >= 80) weather -= 12;
+      if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; sayN('全天阴天：能见度和平光可能是问题', false, 'Overcast all day: flat light and visibility may be a problem'); }
+      else if (wx.skyAvg != null && wx.skyAvg <= 40) sayN('天气比较晴朗', true, 'Mostly clear');
+    }
     weather = clamp(weather, 0, 100);
   }
 
@@ -503,8 +509,8 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     // base hardly matters.
     cover = interp(depthIn, [[0, 0], [15, 10], [DEPTH_THIN, 35], [45, 75], [DEPTH_OK, 100]]);
     const thin = depthIn < DEPTH_THIN, ok = depthIn >= DEPTH_OK;
-    sayN(`滑雪海拔积雪约 ${Math.round(depthIn)}″${thin ? `：低于 ${DEPTH_THIN}″，底子太薄，石头树桩多` : ok ? `：超过 ${DEPTH_OK}″，底子够了` : `：${DEPTH_THIN}–${DEPTH_OK}″ 之间，基本能滑但还偏薄`}`, ok ? true : thin ? false : null,
-      `Snowpack about ${Math.round(depthIn)}″ at skiing elevation${thin ? `: under ${DEPTH_THIN}″, too thin, rocks and stumps` : ok ? `: over ${DEPTH_OK}″, base is fine` : `: ${DEPTH_THIN}–${DEPTH_OK}″, skiable but still thin`}`);
+    sayN(`${depthNewIn >= 1 ? `加上预报新雪（压实后约 ${Math.round(depthNewIn)}″），` : ''}滑雪海拔积雪约 ${Math.round(depthIn)}″${thin ? `：低于 ${DEPTH_THIN}″，底子太薄，石头树桩多` : ok ? `：超过 ${DEPTH_OK}″，底子够了` : `：${DEPTH_THIN}–${DEPTH_OK}″ 之间，基本能滑但还偏薄`}`, ok ? true : thin ? false : null,
+      `${depthNewIn >= 1 ? `With forecast snow (about ${Math.round(depthNewIn)}″ after settling), s` : 'S'}nowpack about ${Math.round(depthIn)}″ at skiing elevation${thin ? `: under ${DEPTH_THIN}″, too thin, rocks and stumps` : ok ? `: over ${DEPTH_OK}″, base is fine` : `: ${DEPTH_THIN}–${DEPTH_OK}″, skiable but still thin`}`);
   }
   // Low-elevation rain that doesn't reach the skiing elevation: a small note, not a penalty on the score.
   const bb = wx?.bands;
@@ -514,7 +520,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   if (surf != null) {
     // Snowpack depth multiplies rather than adds: fresh snow on a thin base still hits rocks and stumps,
     // so a deep base lifts everything and a thin one drags everything down.
-    const quality = 0.6 * surf + 0.2 * (weather ?? 70) + 0.2 * access;
+    const quality = 0.7 * surf + 0.15 * (weather ?? 70) + 0.15 * access;
     snow = quality * (0.4 + 0.6 * (cover ?? 70) / 100);
     snow = clamp(snow, 0, 100);
   }

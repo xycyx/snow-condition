@@ -272,6 +272,9 @@ const zones = cfg.zones.map(z => {
   // (15″ at 3100 ft is not 30″ at 4600 ft).
   const dKft = depthStFt && depthStFt < B.ski ? (B.ski - depthStFt) / 1000 : 0;
   const depthIn = depthSt ? Math.round(depthSt.depthIn + Math.min(10 * dKft, 0.4 * dKft * depthSt.depthIn)) : null;
+  // Future days: today's measured depth plus the forecast snow before that day, settled to ~45%.
+  const newSnow = [];
+  let settled = 0;
   const scored = days.map((win, i) => {
     const danger = dangerFor(prod, win.date);
     const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
@@ -289,6 +292,8 @@ const zones = cfg.zones.map(z => {
         : e ? agreement({ lo: e.snow.p10, mid: e.snow.p50, hi: e.snow.p90, rainSplit: e.pRain >= 30 && e.pRain <= 70 }) : null;
       if (wx.snowIn == null && e) { wx.snowIn = e.snow.p50; wx.snowSrc = '集合预报中位数'; }
     }
+    if (i >= 1 && wx && !wx.rainLikely) settled += 0.45 * (wx.snowIn ?? 0);
+    newSnow[i] = Math.round(settled);
     // NWAC wording only describes the days it covers.
     const hints = surfaceHints([i <= 1 ? `${prod?.bottomLine || ''} ${prod?.discussion || ''}` : '', i === 0 ? obsText : ''].join(' '));
     const surface = H.length ? surfaceAt(H, win.accum[1], { obs: i === 0 ? obs : null, month, hints, now: now.getTime(), lat: z.point[0], lon: z.point[1] }) : null;
@@ -297,7 +302,8 @@ const zones = cfg.zones.map(z => {
       date: win.date,
       danger,
       wx,
-      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month, date: win.date, depthIn }),
+      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month, date: win.date,
+        depthIn: depthIn == null ? null : depthIn + (newSnow[i] || 0), depthNewIn: newSnow[i] || 0 }),
     };
   });
 
