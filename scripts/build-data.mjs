@@ -236,15 +236,22 @@ for (const z of cfg.zones) {
   ens[z.id] = (await safe('集合预报', async () => parseEnsemble(await get(ensembleUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
 }
 
-// ECMWF ensemble ridge wind and snow level: a heavy request (51 members × 8 variables) for data that changes
-// a few times a day, so refresh every 6 hours and reuse the last one in between.
+// ECMWF ensemble ridge wind and snow level: a heavy request (51 members × 8 variables ≈ 45 of Open-Meteo's
+// weighted calls) for data that changes a few times a day. Refresh at most 2 zones per run, stalest first
+// (older than 4 h), with a minute's pause on the per-minute limit; reuse the last values otherwise.
 const ensX = {};
+const prevX = id => previous?.zones?.find(p => p.id === id)?.ensX || null;
+const ageX = id => { const f = prevX(id)?.fetched; return f ? now - Date.parse(f) : Infinity; };
+const dueX = cfg.zones.filter(z => ageX(z.id) > 4 * 3600e3).sort((a, b) => ageX(b.id) - ageX(a.id)).slice(0, 2).map(z => z.id);
 for (const z of cfg.zones) {
-  const prev = previous?.zones?.find(p => p.id === z.id)?.ensX;
-  if (prev?.fetched && now - Date.parse(prev.fetched) < 6 * 3600e3) { ensX[z.id] = prev; continue; }
-  const B = zoneBands(z);
-  const days = await safe('集合预报（山脊风/雪线）', async () => parseEnsExtras(await get(ensExtrasUrl(z.point[0], z.point[1], B.ski / 3.28084), { tries: 2 }), { elevFt: B.ski, topFt: B.top }));
-  ensX[z.id] = days && Object.keys(days).length ? { fetched: now.toISOString(), days } : prev || null;
+  ensX[z.id] = prevX(z.id);
+  if (!dueX.includes(z.id)) continue;
+  const B = zoneBands(z), url = ensExtrasUrl(z.point[0], z.point[1], B.ski / 3.28084);
+  const fetchX = async () => parseEnsExtras(await get(url, { tries: 1 }), { elevFt: B.ski, topFt: B.top });
+  let days = await fetchX().catch(e => e);
+  if (days instanceof Error && /429|limit/i.test(days.message)) { await new Promise(r => setTimeout(r, 61000)); days = await fetchX().catch(e => e); }
+  note('集合预报（山脊风/雪线）', !(days instanceof Error), `${z.id}: ${days?.message?.slice(0, 120)}`);
+  if (!(days instanceof Error) && Object.keys(days).length) ensX[z.id] = { fetched: now.toISOString(), days };
 }
 
 // ---- NWAC public observations (scraped by scripts/nwac-obs.mjs in a separate step; else reuse last run's) ----
