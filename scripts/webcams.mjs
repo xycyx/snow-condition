@@ -70,9 +70,14 @@ async function shootPlayer(browser, page, sel, file) {
   const frame = await (await el.elementHandle())?.contentFrame();
   if (frame) {
     await frame.evaluate(() => { const v = document.querySelector('video'); if (v) { v.muted = true; v.play?.().catch(() => {}); } }).catch(() => {});
-    await frame.waitForFunction(() => { const v = document.querySelector('video'); return !v || v.readyState >= 2; }, null, { timeout: 15000 }).catch(() => {});
+    let ready = await frame.waitForFunction(() => { const v = document.querySelector('video'); return !v || v.readyState >= 2; }, null, { timeout: 15000 }).then(() => true).catch(() => false);
+    // Some players wait for a click on their play overlay.
+    if (!ready) {
+      await el.click({ timeout: 5000 }).catch(() => {});
+      ready = await frame.waitForFunction(() => { const v = document.querySelector('video'); return !v || v.readyState >= 2; }, null, { timeout: 20000 }).then(() => true).catch(() => false);
+    }
   }
-  const video = frame ? await frame.evaluate(() => { const v = document.querySelector('video'); return v ? `video rs${v.readyState} ${v.paused ? 'paused' : 'playing'} t${v.currentTime.toFixed(1)} ${v.videoWidth}x${v.videoHeight}` : `no video; ${document.body?.innerText?.replace(/\s+/g, ' ').slice(0, 60)}`; }).catch(e => 'eval ' + e.message.slice(0, 40)) : 'no frame';
+  const video = frame ? await frame.evaluate(() => { const v = document.querySelector('video'); return v ? `video rs${v.readyState} ns${v.networkState} err${v.error?.code || 0} ${v.paused ? 'paused' : 'playing'} t${v.currentTime.toFixed(1)} ${v.videoWidth}x${v.videoHeight} src ${(v.currentSrc || v.src || '').slice(0, 70)} poster ${(v.poster || '').slice(0, 90)} | ${document.body?.innerText?.replace(/\s+/g, ' ').slice(0, 60)}` : `no video; ${document.body?.innerText?.replace(/\s+/g, ' ').slice(0, 60)}`; }).catch(e => 'eval ' + e.message.slice(0, 40)) : 'no frame';
   await page.waitForTimeout(2500);
   const png = await el.screenshot({ type: 'png', timeout: 15000 }).catch(() => null);
   if (!png) return null;
@@ -117,9 +122,13 @@ async function scan(page, url) {
         const r = f.getBoundingClientRect();
         const box = f.closest('figure,li,article,section,div');
         let title = f.title || '';
-        for (let el = f, up = 0; el && up < 7 && !title; el = el.parentElement, up++)
-          title = el.querySelector?.('h2,h3,h4,h5,h6,figcaption,.title,[class*=title],[class*=name],[class*=label],strong,b')?.textContent?.trim() || '';
-        // Last resort: the nearest heading before the player in the page.
+        // Headings right around the player, else the first line of the smallest block of text around it.
+        for (let el = f.parentElement, up = 0; el && up < 3 && !title; el = el.parentElement, up++)
+          title = el.querySelector('h2,h3,h4,h5,h6,figcaption')?.textContent?.trim() || '';
+        for (let el = f.parentElement, up = 0; el && up < 7 && !title; el = el.parentElement, up++) {
+          const lines = (el.innerText || '').split('\n').map(x => x.trim()).filter(Boolean);
+          if (lines.length && lines.join(' ').length < 400) title = lines[0];
+        }
         if (!title) { const hs = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].filter(h => h.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING); title = hs.pop()?.textContent?.trim() || ''; }
         const ctx = (f.closest('div')?.parentElement?.parentElement?.innerText || '').replace(/\s+/g, ' ').slice(0, 80);
         return { src: f.src, k, w: Math.round(r.width), h: Math.round(r.height), title: title.replace(/\s+/g, ' ').slice(0, 60), ctx };
