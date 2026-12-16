@@ -18,7 +18,7 @@ export function openMeteoUrl(lat, lon, elevM) {
     latitude: lat, longitude: lon, elevation: Math.round(elevM),
     hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
-    timezone: 'GMT', past_days: '1', forecast_days: '4',
+    timezone: 'GMT', past_days: '1', forecast_days: '9',
   });
   return `https://api.open-meteo.com/v1/forecast?${p}`;
 }

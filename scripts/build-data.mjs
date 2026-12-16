@@ -7,11 +7,13 @@ import { fileURLToPath } from 'node:url';
 import {
   dayWindows, summariseGrid, gridOutlook, parseNwacProduct, parsePass, pickCameras,
   parseSynoptic, scoreZone, pacificDate, pacificHour, pacificDay, stripHtml,
-  blendWx,
+  blendWx, km,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
+import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
+import { ensembleUrl, parseEnsemble, agreement, weekTotals } from './ensemble.mjs';
 import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -58,8 +60,16 @@ const safe = async (src, fn) => {
 const now = new Date();
 // After 3 pm the touring day is over: show tomorrow and the day after.
 const shift = pacificHour(now) >= 15 ? 1 : 0;
-const days = [0, 1].map(i => dayWindows(now, i + shift));
+const NDAYS = 7; // NWAC rates two days; days 3–7 are weather and snow surface only
+const days = Array.from({ length: NDAYS }, (_, i) => dayWindows(now, i + shift));
 const month = pacificDate(now).m;
+
+// Previous deployed data: reused for the AI summary and for observations when they were not scraped this run.
+const repo = process.env.GITHUB_REPOSITORY;
+const previous = repo ? await (async () => {
+  const [owner, name] = repo.split('/');
+  try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/latest.json`, { tries: 1 }); } catch { return null; }
+})() : null;
 
 // ---- NWAC ----
 const map = await safe('NWAC', () => get('https://api.avalanche.org/v2/public/products/map-layer/NWAC'));
@@ -188,6 +198,31 @@ for (const z of cfg.zones) {
 }
 if (!WINDY) status['Windy 模型'] = { ok: 0, fail: 0, errors: ['未设置 WINDY_API_KEY'] };
 
+// ---- Snow-surface history (past 7 days + forecast, one blended model) and ensembles (16 days) ----
+const hist = {}, ens = {};
+for (const z of cfg.zones) {
+  const elevM = ((z.baseFt + z.topFt) / 2) / 3.28084;
+  hist[z.id] = (await safe('雪面历史', async () => parseHistory(await get(historyUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
+  ens[z.id] = (await safe('集合预报', async () => parseEnsemble(await get(ensembleUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
+}
+
+// ---- NWAC public observations (scraped by scripts/nwac-obs.mjs in a separate step; else reuse last run's) ----
+let observations = null;
+if (process.env.OBS_FILE) {
+  observations = await safe('NWAC 用户观测', async () => {
+    const o = JSON.parse(await readFile(process.env.OBS_FILE, 'utf8'));
+    if (!o.items?.length) throw new Error(o.error || '没有读到观测');
+    // The page shows neighbouring centres too; keep NWAC's zones.
+    const names = new Set(Object.values(nwacZones).map(z => z.name.toLowerCase()));
+    return { ...o, items: o.items.filter(i => !i.zone || names.has(i.zone.toLowerCase())) };
+  });
+}
+if (!observations && previous?.observations) {
+  observations = { ...previous.observations, reused: true };
+  status['NWAC 用户观测'] ||= { ok: 0, fail: 0, errors: [] };
+  status['NWAC 用户观测'].errors.push(`沿用 ${previous.observations.fetched} 抓取的观测`);
+}
+
 // ---- assemble ----
 // NWAC publishes in the evening for the next day: map "current"/"tomorrow" by the forecast's own dates.
 function dangerFor(prod, date) {
@@ -206,23 +241,42 @@ const zones = cfg.zones.map(z => {
   const w = nws[z.id];
   const st = stations[z.id] || [];
   const pass = matchPass(z.pass);
-  // Highest-elevation station reporting depth change: best proxy for recent snowfall.
-  const snowSt = st.filter(s => s.depth72In != null).sort((a, b) => (b.elevFt || 0) - (a.elevFt || 0))[0];
-  const obsSnow72In = snowSt ? Math.max(0, snowSt.depth72In) : null;
   const zst = (z.nwacStationSlugs || []).map(k => nwacSt[k]).filter(Boolean);
   // Station that best represents new snow: has a snow sensor and a precip gauge, highest first.
   const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
   const obs = obsSt ? { name: obsSt.name, snow24In: obsSt.snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
+  const H = hist[z.id] || [];
+  const E = ens[z.id] || [];
+  // Observations within ~25 km describe this area; the rest of the NWAC zone gives context.
+  const zObs = (observations?.items || []).filter(o => o.zone?.toLowerCase() === nk || (o.lat != null && km([o.lat, o.lon], z.point) <= 25))
+    .map(o => ({ ...o, km: o.lat != null ? Math.round(km([o.lat, o.lon], z.point)) : null }))
+    .sort((a, b) => ((a.km ?? 99) <= 25) === ((b.km ?? 99) <= 25) ? (b.date || '').localeCompare(a.date || '') : (a.km ?? 99) <= 25 ? -1 : 1);
+  const obsText = zObs.filter(o => (o.km ?? 99) <= 25 && now.getTime() - Date.parse(o.date + 'T12:00:00Z') < 4 * 864e5).map(o => o.text).join(' ');
 
   const scored = days.map((win, i) => {
     const danger = dangerFor(prod, win.date);
     const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
+    const e = E.find(d => d.date === win.date) || null;
+    if (wx) {
+      wx.ens = e;
+      // Agreement: the deterministic models near term, the ensemble beyond.
+      const rains = (models[z.id] || []).map(m => m.days[i]?.rainIn).filter(v => v != null);
+      const rainy = rains.filter(v => v >= 0.1).length;
+      const rainSplit = rains.length >= 3 && rainy / rains.length > 0.25 && rainy / rains.length < 0.75;
+      wx.agree = wx.modelCount >= 3
+        ? agreement({ lo: wx.modelMinIn, mid: wx.modelMedianIn, hi: wx.modelMaxIn, rainSplit })
+        : e ? agreement({ lo: e.snow.p10, mid: e.snow.p50, hi: e.snow.p90, rainSplit: e.pRain >= 30 && e.pRain <= 70 }) : null;
+      if (wx.snowIn == null && e) { wx.snowIn = e.snow.p50; wx.snowSrc = '集合预报中位数'; }
+    }
+    // NWAC wording only describes the days it covers.
+    const hints = surfaceHints([i <= 1 ? `${prod?.bottomLine || ''} ${prod?.discussion || ''}` : '', i === 0 ? obsText : ''].join(' '));
+    const surface = H.length ? surfaceAt(H, win.accum[1], { obs: i === 0 ? obs : null, month, hints, now: now.getTime() }) : null;
+    if (surface) surface.accumIn = Math.round(H.filter(h => h.t > win.accum[0] && h.t <= win.accum[1]).reduce((s, h) => s + h.snowIn, 0) * 10) / 10;
     return {
       date: win.date,
       danger,
       wx,
-      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx,
-        obsSnow72In: i === 0 ? obsSnow72In : null, obs: i === 0 ? obs : null, pass, month }),
+      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month }),
     };
   });
 
@@ -239,6 +293,11 @@ const zones = cfg.zones.map(z => {
     models: (models[z.id] || []).map(m => ({ label: m.label, note: m.note, source: m.source, next48In: m.next48In, next72In: m.next72In,
       days: m.days })),
     nwacStation: z.nwacStation,
+    recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, now.getTime()) : [],
+    ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p50: d.snow.p50, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
+      tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS })),
+    weeks: E.length ? weekTotals(E) : null,
+    observations: zObs.slice(0, 10).map(o => ({ ...o, text: o.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
     nwacStations: zst.map(({ hourly, ...rest }) => ({ ...rest, hourly })),
     stations: st,
     cams: cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [],
@@ -263,6 +322,8 @@ const data = {
   days: days.map(d => d.date),
   zones,
   afd,
+  observations: observations ? { fetched: observations.fetched, reused: !!observations.reused, count: observations.items.length,
+    items: observations.items.map(({ text, photos, ...o }) => ({ ...o, text: text.replace(/<[^>]+>/g, ' ').slice(0, 220) })) } : null,
   mwf: mwf ? { issued: mwf.issued, author: mwf.author, synopsis: mwf.synopsis, extended: mwf.extended } : null,
   status,
 };
@@ -279,11 +340,6 @@ data.nwacZones = (map?.features || []).map(f => {
 data.stationsMap = Object.values(nwacSt).map(({ hourly, ...rest }) => rest);
 
 // AI summary (reuses the previous one when inputs have not changed).
-const repo = process.env.GITHUB_REPOSITORY;
-const previous = repo ? await (async () => {
-  const [owner, name] = repo.split('/');
-  try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/latest.json`, { tries: 1 }); } catch { return null; }
-})() : null;
 if (process.env.ANTHROPIC_API_KEY) {
   data.ai = await safe('AI 总结', () => aiSummary(data, previous));
   if (!data.ai && previous?.ai) data.ai = { ...previous.ai, stale: true };
@@ -301,5 +357,5 @@ for (const z of zones.slice(2, 5)) {
 }
 for (const z of zones) {
   const d = z.days[0];
-  console.log(`  ${z.name.padEnd(24)} ${String(d.score ?? '-').padStart(3)} ${d.verdict.padEnd(5)} danger ${d.danger ? `${d.danger.btl}/${d.danger.ntl}/${d.danger.atl}` : '-'}  snow ${d.wx?.snowIn ?? '-'}in  gust ${d.wx?.gustMaxMph ?? '-'}  lvl ${d.wx?.snowLevelMaxFt ?? '-'}`);
+  console.log(`  ${z.name.padEnd(24)} 总${String(d.score ?? '-').padStart(3)} 安全${String(d.safety ?? '-').padStart(3)} 雪况${String(d.snow ?? '-').padStart(3)} ${d.verdict.padEnd(5)} 雪面「${d.surface?.label ?? '-'}」 danger ${d.danger ? `${d.danger.btl}/${d.danger.ntl}/${d.danger.atl}` : '-'}  snow ${d.wx?.snowIn ?? '-'}in  gust ${d.wx?.gustMaxMph ?? '-'}  lvl ${d.wx?.snowLevelMaxFt ?? '-'}`);
 }

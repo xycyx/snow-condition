@@ -9,19 +9,22 @@ const MAX_AGE_H = 6;
 
 const SYSTEM = `You help an experienced backcountry skier in Washington State decide where to ski. They drive from Mercer Island and care most about two things: an easy, clear choice, and safety.
 
-You get one JSON document with, for each zone and each of the next two touring days: the NWAC avalanche danger by elevation band (btl/ntl/atl = below/near/above treeline, 1 low … 5 extreme) and avalanche problems, the NWAC forecaster's mountain weather (snow range at a nearby station, snow level, ridgeline wind), a blend of numerical models (median and spread of new snow), NWS, NWAC weather-station observations from the last 24 hours (new snow, water equivalent, density %, rain, gusts), road status, drive time and the dashboard's own score.
+The dashboard rates two things separately: SAFETY (from the NWAC avalanche forecast only) and SNOW CONDITIONS (the snow surface — fresh powder, thin snow over a crust, rain crust, melt-freeze, sun crust, wind-affected — plus weather on the day and road access). Keep them separate in your writing too: a day with no new snow is not automatically bad (cold settled snow can ski well) and a day with new snow on a rain crust can be poor.
+
+You get one JSON document with, for each zone and each of the next touring days: the NWAC avalanche danger by elevation band (btl/ntl/atl = below/near/above treeline, 1 low … 5 extreme) and avalanche problems, the NWAC forecaster's mountain weather (snow range at a nearby station, snow level, ridgeline wind), a blend of numerical models (median and spread of new snow), NWS, NWAC weather-station observations from the last 24 hours (new snow, water equivalent, density %, rain, gusts), road status, drive time and the dashboard's own score.
 
 Write in Simplified Chinese. Be concrete and short: name zones, aspects, elevations and numbers. Rules:
 - NWAC's avalanche forecast is the authority. Never describe conditions as safer than NWAC does; if the score and NWAC disagree, side with NWAC.
 - Use only the data given. If something is missing (no rating, a source failed), say so instead of guessing.
 - Snow quality: interpret station density (under 8% light, 8–12% average, over 12% heavy/wet) and rain; say where snow is likely best and where it's wind-affected, crusty or wet.
-- Point out where models disagree a lot, and where station observations contradict the forecast.
+- "flagged" lists the zone-days where the weather models disagree a lot. Explain each of them in "disagreements" (which models say what, why it matters, what to watch). Do not discuss model agreement anywhere else.
+- "recentObservations" are recent NWAC public and professional observations near each zone (English text, not checked for accuracy). Use them for surface conditions (crusts, wind effect, powder) and signs of instability (cracking, collapsing, avalanches), and name the place and date.
 - Do not give terrain advice beyond what the NWAC problems and bands support. Remind that the final call is made in the field.`;
 
 const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['days', 'snow', 'hazards', 'uncertainty'],
+  required: ['days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
   properties: {
     days: {
       type: 'array',
@@ -30,7 +33,7 @@ const SCHEMA = {
         additionalProperties: false,
         required: ['date', 'headline', 'picks', 'avoid'],
         properties: {
-          date: { type: 'string', description: 'YYYY-MM-DD, as given' },
+          date: { type: 'string', description: 'YYYY-MM-DD, as given (one entry per day in "days")' },
           headline: { type: 'string', description: 'One sentence: the plan for this day' },
           picks: {
             type: 'array',
@@ -49,7 +52,15 @@ const SCHEMA = {
         },
       },
     },
-    snow: { type: 'string', description: 'Snow quality across the range: where it is light, heavy, wind-affected, rained on' },
+    snow: { type: 'string', description: 'Snow quality across the range: where it is light, heavy, wind-affected, crusted, rained on' },
+    observations: { type: 'string', description: 'What recent field observations report, by area (empty string if none)' },
+    disagreements: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false, required: ['zone', 'date', 'why'],
+        properties: { zone: { type: 'string' }, date: { type: 'string' }, why: { type: 'string' } },
+      },
+    },
     hazards: { type: 'array', items: { type: 'string' }, description: 'Key avalanche and weather hazards to watch' },
     uncertainty: { type: 'string', description: 'Where forecasts disagree or data is missing' },
   },
@@ -59,8 +70,10 @@ const trim = (s, n) => (s && s.length > n ? s.slice(0, n) + '…' : s || null);
 
 /** Compact view of the data for the prompt. */
 export function summaryInput(data) {
+  const flagged = data.zones.flatMap(z => z.days.slice(0, 4).filter(d => d.wx?.agree?.level === 'poor').map(d => ({ zone: z.name, date: d.date, agreement: d.wx.agree.zh })));
   return {
-    days: data.days,
+    days: data.days.slice(0, 4),
+    flagged,
     nwacWeather: data.mwf ? { issued: data.mwf.issued, synopsis: trim(data.mwf.synopsis, 1500), extended: trim(data.mwf.extended, 800) } : null,
     zones: data.zones.map(z => ({
       zone: z.name,
@@ -74,11 +87,16 @@ export function summaryInput(data) {
         snow24In: s.snow24In, swe24In: s.swe24In, densityPct: s.densityPct, rainIn: s.rainIn,
         tempF: s.tempF, tempRange24F: [s.tempMin24F, s.tempMax24F], gustMax24Mph: s.gustMax24Mph, depthIn: s.depthIn,
       })),
-      byDay: z.days.map(d => ({
-        date: d.date, score: d.score, verdict: d.verdict, driveMin: d.driveMin,
+      recentObservations: (z.observations || []).filter(o => (o.km ?? 99) <= 25).slice(0, 4).map(o => ({
+        date: o.date, place: o.place, observer: o.observer, flags: o.flags, text: trim(o.text, 350) })),
+      past7Days: z.recap,
+      byDay: z.days.slice(0, 4).map(d => ({
+        date: d.date, overall: d.score, verdict: d.verdict, safetyIndex: d.safety, snowIndex: d.snow, driveMin: d.driveMin,
         danger: d.danger,
+        surface: d.surface ? { label: d.surface.label, solar: d.surface.solar?.label, evidence: d.surface.evidence } : null,
         newSnowIn: d.wx?.snowIn, newSnowRange: d.wx?.snowRange, snowSource: d.wx?.snowSrc,
-        models: d.wx ? { median: d.wx.modelMedianIn, min: d.wx.modelMinIn, max: d.wx.modelMaxIn, n: d.wx.modelCount, rainModels: d.wx.rainModels } : null,
+        models: d.wx ? { median: d.wx.modelMedianIn, min: d.wx.modelMinIn, max: d.wx.modelMaxIn, n: d.wx.modelCount, rainModels: d.wx.rainModels, agreement: d.wx.agree?.zh } : null,
+        ensemble: d.wx?.ens ? { p10: d.wx.ens.snow.p10, p50: d.wx.ens.snow.p50, p90: d.wx.ens.snow.p90, chanceRainPct: d.wx.ens.pRain } : null,
         snowLevelFt: d.wx?.snowLevelMaxFt, ridgeWindMph: d.wx?.windMph, gustMph: d.wx?.gustMaxMph, sky: d.wx?.skyAvg,
         nwacWeather: d.wx?.nwacText,
       })),

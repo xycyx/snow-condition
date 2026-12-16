@@ -175,7 +175,6 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .legend{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;margin:8px 0 2px;align-items:center}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-inline-end:4px}
 .stn span{display:inline-block;transform:translate(-50%,-50%);padding:1px 6px;border-radius:9px;font:600 12px/16px Barlow,system-ui,sans-serif;border:1px solid rgba(0,0,0,.45);box-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
-.zsc b{display:grid;place-items:center;width:30px;height:30px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 1px 4px rgba(0,0,0,.45);color:#fff;font:700 13px/1 Barlow,system-ui,sans-serif}
 .pop{font:13px/1.45 Barlow,"PingFang SC",system-ui,sans-serif}
 .pop table{font-size:13px;margin:6px 0}
 .pop th{text-align:left;font-weight:500;color:#5a6b78;padding:1px 10px 1px 0;white-space:nowrap}
@@ -186,3 +185,79 @@ td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
 .leaflet-container{font:inherit}
 .nst table{min-width:600px}
 .nst th{white-space:nowrap}
+
+/* two indices */
+.meters{display:grid;gap:4px;margin:10px 0 6px;max-width:420px}
+.meters.two{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));max-width:none;gap:4px 24px}
+.meter{display:grid;grid-template-columns:3.2em minmax(0,1fr) 2.4em;gap:8px;align-items:center;font-size:14px}
+.meter .fine{grid-column:1/-1}
+.mbar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.mbar i{display:block;height:100%;border-radius:5px}
+.meter b{font-variant-numeric:tabular-nums;text-align:right}
+.surf{margin:6px 0;font-size:15px}
+.score .two{display:block;font-size:12px;margin-top:6px;white-space:nowrap}
+.ag{display:inline-block;font-size:12px;padding:0 6px;border-radius:8px;border:1px solid var(--c);color:var(--c);white-space:nowrap;vertical-align:1px}
+.aiwhy{margin:4px 0 0;font-size:13px;max-width:36em}
+#days button{display:flex;flex-direction:column;align-items:center;line-height:1.15;padding:6px 10px}
+#days button small{font-size:12px;opacity:.8}
+#days button.norate span::after{content:"";display:inline-block;width:5px;height:5px;border-radius:50%;background:#a9bccb;margin-inline-start:4px;vertical-align:2px}
+#days{overflow-x:auto;max-width:100%;scrollbar-width:none}
+#days button{flex:none}
+
+/* scatter */
+.scatter{width:100%;height:auto;max-height:320px;display:block}
+.scatter .q{stroke:var(--line);stroke-dasharray:3 3}
+.scatter .ax{stroke:var(--mute)}
+.scatter .q-good{fill:light-dark(#e6f4ea,#173226)}
+.scatter .ql{font-size:11px;fill:var(--mute)}
+.scatter .al{font-size:11px;fill:var(--mute)}
+.scatter text{font-size:11.5px;fill:var(--ink)}
+.scatter a:hover text{text-decoration:underline}
+
+/* weather consensus */
+table.cons tr.sel td{background:light-dark(#eef6fb,#1a2a36)}
+table.cons td{vertical-align:top}
+.recap{display:flex;gap:6px;align-items:flex-end;min-height:110px;padding-top:4px}
+.recap>div{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;width:40px;font-size:12px}
+.recap .rs{display:block;width:16px;background:#4292c6;border-radius:3px 3px 0 0;min-height:1px}
+.recap .rr{display:block;width:8px;height:8px;border-radius:50%;background:#e6550d;margin-top:2px}
+.recap .rv{color:var(--mute)}
+.recap .rt{font-variant-numeric:tabular-nums}
+.recap .rt.warm{color:#e6550d;font-weight:600}
+.recap .rd{color:var(--mute)}
+.recap .sun{position:absolute;top:0;font-size:12px;color:#e0962b}
+
+/* observations */
+.obs{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:10px}
+.ob{border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.ob p{margin:3px 0}
+.ob .en{font-size:14px}
+.flag{display:inline-block;font-size:12px;padding:1px 7px;border-radius:8px;background:light-dark(#fde9d9,#4a2a12);color:light-dark(#8a3b00,#ffb37a);margin-inline-end:4px}
+
+/* 16-day heat map */
+.outlook16{margin:22px 0 10px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;
+  --c0:light-dark(#f3f6f8,#1b2832);--c1:#d4e6f4;--c2:#9ecae1;--c3:#4292c6;--c4:#2171b5;--c5:#08306b}
+.outlook16 h2{margin:0 0 10px;font:700 24px/1.2 "Barlow Condensed","PingFang SC",sans-serif}
+table.heat{border-collapse:separate;border-spacing:2px;font-size:12px;min-width:900px}
+table.heat th{font-weight:500;color:var(--mute);text-align:center;padding:2px;white-space:nowrap}
+table.heat th.zn{text-align:left;min-width:130px;color:var(--ink)}
+table.heat td{position:relative;text-align:center;height:34px;min-width:34px;border-radius:5px;font-variant-numeric:tabular-nums;font-weight:600}
+table.heat .past{opacity:.45}
+table.heat td.lr{opacity:.7}
+table.heat td.wk{background:none;font-weight:400;min-width:60px}
+table.heat i.rain,.legend i.rain{position:absolute;top:2px;right:2px;width:7px;height:7px;border-radius:50%;background:#e6550d}
+table.heat i.unc,.legend i.unc{position:absolute;bottom:2px;left:2px;width:7px;height:7px;border-radius:2px;background:repeating-linear-gradient(45deg,#e0962b 0 2px,transparent 2px 4px);border:1px solid #e0962b}
+.legend i.dot{position:static;display:inline-block}
+
+/* map controls and labels */
+.ctlrow{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:8px}
+.ck{font-size:13px;color:var(--mute);width:4.5em}
+.legend>div{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center;width:100%}
+.legend i.o{border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px #999}
+.rleg img{width:14px;height:14px;vertical-align:-2px;margin-inline-end:3px}
+.zcard{display:flex;align-items:center;gap:6px;transform:translate(-50%,-50%);background:#fff;color:#13232f;border:2px solid var(--c);border-radius:10px;padding:2px 8px 2px 2px;box-shadow:0 1px 4px rgba(0,0,0,.35);white-space:nowrap;font:12px/1.2 Barlow,"PingFang SC",sans-serif}
+.zcard b{display:grid;place-items:center;min-width:30px;height:30px;border-radius:8px;background:var(--c);color:#fff;font:700 14px/1 Barlow,system-ui,sans-serif}
+.zcard em{display:block;font-style:normal;font-weight:600}
+.zcard small{display:block;color:#5a6b78;font-size:11px}
+.zcard small i{display:inline-block;width:7px;height:7px;border-radius:50%;margin:0 2px 0 4px}
+.zcard small i:first-child{margin-left:0}

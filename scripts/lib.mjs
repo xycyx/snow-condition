@@ -336,7 +336,7 @@ export function parseSynoptic(json, now = Date.now()) {
 
 // ---------- scoring ----------
 
-const SAFETY = { '-1': null, 0: 100, 1: 100, 2: 78, 3: 38, 4: 5, 5: 0 };
+const SAFETY = { '-1': null, 0: 100, 1: 100, 2: 72, 3: 35, 4: 5, 5: 0 };
 const PERSISTENT = /persistent/i;
 
 function interp(x, pts) {
@@ -356,130 +356,127 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
  *          obsSnow72In: number|null, obs: {name, snow24In, densityPct, rainIn}|null, pass: parsePass()|null, month }
  * Returns { score, verdict, parts:{safety,snow,weather,access}, reasons:[{t,good}], driveMin }
  */
-export function scoreZone({ zone, danger, problems = [], wx, obsSnow72In = null, obs = null, pass, month }) {
-  const reasons = [];
-  const say = (t, good) => reasons.push({ t, good });
+export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month }) {
+  const safetyReasons = [], snowReasons = [];
+  const sayS = (t, good) => safetyReasons.push({ t, good });
+  const sayN = (t, good) => snowReasons.push({ t, good });
 
-  // Safety
+  // ---- Safety index: NWAC only. No NWAC rating → no safety index. ----
   let safety = null;
   const btl = danger?.btl, ntl = danger?.ntl, atl = danger?.atl;
   if (danger && btl > 0 && ntl > 0) {
-    safety = 0.6 * SAFETY[btl] + 0.4 * SAFETY[ntl];
+    safety = 0.45 * SAFETY[btl] + 0.4 * SAFETY[ntl] + 0.15 * SAFETY[atl > 0 ? atl : ntl];
     const persistent = problems.filter(p => PERSISTENT.test(p.name));
     if (persistent.length) {
       safety -= 12;
-      say(`有${persistent.map(p => p.zh).join('、')}问题：难以预测，需保守选线`, false);
+      sayS(`有${persistent.map(p => p.zh).join('、')}问题：难以预测，需保守选线`, false);
     }
     const top = Math.max(btl, ntl, atl || 0);
-    if (btl < ntl) say(`林线以下${DANGER[btl]}，林线附近${DANGER[ntl]}：林间更稳妥`, btl <= 2);
-    else say(`雪崩危险：林线以下及附近均为${DANGER[ntl]}`, ntl <= 2);
-    if (atl && atl > ntl) say(`高山区${DANGER[atl]}，避开林线以上`, false);
-    if (top >= 4) say('危险等级为高或以上：不建议进入雪崩地形', false);
+    if (btl < ntl) sayS(`林线以下${DANGER[btl]}，林线附近${DANGER[ntl]}：林间更稳妥`, btl <= 2);
+    else sayS(`雪崩危险：林线以下及附近均为${DANGER[ntl]}`, ntl <= 2);
+    if (atl && atl > ntl) sayS(`高山区${DANGER[atl]}，避开林线以上`, false);
+    if (top >= 4) sayS('危险等级为高或以上：不建议进入雪崩地形', false);
+    for (const p of problems.filter(p => !PERSISTENT.test(p.name)).slice(0, 2)) sayS(`雪崩问题：${p.zh}`, null);
     safety = clamp(safety, 0, 100);
+  } else {
+    sayS('没有 NWAC 雪崩预报（NWAC 只发今明两天）', null);
+  }
+  // Weather signals that raise avalanche danger, useful for days without an NWAC rating.
+  if (wx) {
+    if ((wx.snowIn ?? 0) >= 12) sayS(`预报新雪 ${wx.snowIn}″：大量新雪负荷，风暴板风险上升`, false);
+    if (wx.rainLikely) sayS('雨落在雪上：湿雪崩风险上升', false);
   }
 
-  // Snow
-  let snow = null;
+  // ---- Snow conditions index: surface + weather on the day + access ----
+  let surf = null;
+  if (surface) {
+    surf = surface.score;
+    sayN(`雪面：${surface.label}`, surf >= 60 ? true : surf <= 35 ? false : null);
+    if (surface.solar && surface.solar.score < surface.shaded.score - 10) sayN(`向阳坡：${surface.solar.label}`, false);
+    for (const e of surface.evidence) sayN(e, /^NWAC 提到/.test(e) ? null : /重|雨|壳|湿|吹/.test(e) ? false : /轻/.test(e) ? true : null);
+  }
   if (wx) {
     const fc = wx.snowIn ?? 0;
-    const recent = obsSnow72In != null && obsSnow72In > 0 ? obsSnow72In : 0;
-    const fresh = fc + 0.5 * recent;
-    snow = interp(fresh, [[0, 25], [2, 45], [4, 60], [6, 72], [10, 85], [16, 95]]);
     const src = wx.snowSrc === 'NWAC' && wx.snowRange ? `NWAC 预报新雪 ${wx.snowRange[0]}–${wx.snowRange[1]}″` : `预报新雪约 ${fc}″（${wx.snowSrc || 'NWS'}）`;
-    if (fc >= 1) say(`${src}（前一天傍晚到当天中午）`, true);
-    else say('预报几乎没有新雪', false);
-    if (wx.modelCount >= 3 && wx.modelMaxIn - wx.modelMinIn >= 6 && wx.modelMaxIn >= 4) {
-      say(`模型分歧大：${wx.modelCount} 个预报从 ${wx.modelMinIn}″ 到 ${wx.modelMaxIn}″，不确定性高`, null);
-    }
-    if (wx.rainLikely) { snow -= 15; say(`多数模型（${wx.rainModels}）显示区域海拔会下雨`, false); }
-    if (recent >= 2) say(`气象站 72 小时雪深增加 ${recent}″`, true);
-    // NWAC station, last 24 h: what actually fell, how dense it is, and whether it rained.
-    if (obs) {
-      if (obs.snow24In != null && obs.snow24In >= 2) { snow += Math.min(10, obs.snow24In); say(`${obs.name} 过去 24 小时新雪 ${obs.snow24In}″`, true); }
-      if (obs.densityPct != null) {
-        if (obs.densityPct < 8) { snow += 6; say(`新雪密度约 ${obs.densityPct}%：轻粉`, true); }
-        else if (obs.densityPct >= 13) { snow -= 8; say(`新雪密度约 ${obs.densityPct}%：偏重`, false); }
-      }
-      if (obs.rainIn != null && obs.rainIn >= 0.1) { snow -= 15; say(`${obs.name} 过去 24 小时有降雨（约 ${obs.rainIn}″）：雪面可能结壳或湿重`, false); }
-    }
+    if (fc >= 1) sayN(`${src}（前一天傍晚到当天中午）`, true);
+    if (surf == null) surf = interp(fc, [[0, 30], [2, 45], [4, 60], [6, 72], [10, 85], [16, 95]]);
+    else if (surface?.accumIn != null) surf += clamp((fc - surface.accumIn) * 2, -10, 10); // trust NWAC/model blend over one model
+    if (wx.rainLikely) { surf -= 15; sayN(`多数模型（${wx.rainModels}）显示区域海拔会下雨`, false); }
     if (wx.snowLevelMaxFt != null) {
       const ls = wx.snowLevelSrc === 'NWAC' ? 'NWAC ' : '';
-      if (wx.snowLevelMaxFt > zone.topFt) { snow -= 35; say(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false); }
-      else if (wx.snowLevelMaxFt > zone.baseFt) { snow -= 12; say(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false); }
+      if (wx.snowLevelMaxFt > zone.topFt) { surf -= 25; sayN(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft，高于区域顶部：可能下雨`, false); }
+      else if (wx.snowLevelMaxFt > zone.baseFt) { surf -= 8; sayN(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false); }
     }
-    if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { snow -= 10; say(`白天最高约 ${wx.tempMaxF}°F：雪面可能变湿重`, false); }
-    snow = clamp(snow, 0, 100);
+    if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { surf -= 8; sayN(`白天最高约 ${wx.tempMaxF}°F：雪面会变湿重`, false); }
   }
+  if (surf != null) surf = clamp(surf, 0, 100);
 
-  // Weather
   let weather = null;
   if (wx) {
     weather = 100;
-    // NWAC ridgeline wind (sustained, upper end of range) when available, else NWS gusts.
     const ridge = wx.windMph != null;
     const gs = [wx.gustMaxMph, wx.modelGustMph].filter(v => v != null);
     const g = ridge ? wx.windMph : gs.length ? Math.max(...gs) : null;
     const what = ridge ? 'NWAC 山脊风' : '阵风';
     if (g != null) {
       const lim = ridge ? [40, 30, 20] : [45, 35, 25];
-      if (g > lim[0]) { weather -= 45; say(`${what}可达 ${g} mph：风很大，注意新形成的风板`, false); }
-      else if (g > lim[1]) { weather -= 30; say(`${what}可达 ${g} mph`, false); }
+      if (g > lim[0]) { weather -= 45; sayN(`${what}可达 ${g} mph：风很大，山脊雪面会被吹硬`, false); }
+      else if (g > lim[1]) { weather -= 30; sayN(`${what}可达 ${g} mph`, false); }
       else if (g > lim[2]) weather -= 12;
-      else say(`风不大（${what} ${g} mph 以内）`, true);
+      else sayN(`风不大（${what} ${g} mph 以内）`, true);
     }
     if (wx.popMax != null && wx.popMax >= 80) weather -= 12;
-    if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; say('全天阴天：能见度和平光可能是问题', false); }
-    else if (wx.skyAvg != null && wx.skyAvg <= 40) say('天气比较晴朗', true);
+    if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; sayN('全天阴天：能见度和平光可能是问题', false); }
+    else if (wx.skyAvg != null && wx.skyAvg <= 40) sayN('天气比较晴朗', true);
     weather = clamp(weather, 0, 100);
   }
 
-  // Access
   let driveMin = zone.driveMin;
   let access = 100;
   let blocked = false;
   const sc = zone.seasonalClosure;
   if (pass?.closed) {
-    if (sc) { driveMin = sc.altDriveMin; say(sc.note, false); }
-    else { blocked = true; say(`${pass.name}：封路`, false); }
+    if (sc) { driveMin = sc.altDriveMin; sayN(sc.note, false); }
+    else { blocked = true; sayN(`${pass.name}：封路`, false); }
   } else if (!pass && sc && sc.months.includes(month)) {
     driveMin = sc.altDriveMin;
-    say(sc.note + '（按季节推测，未取得实时路况）', false);
+    sayN(sc.note + '（按季节推测，未取得实时路况）', false);
   }
-  if (pass?.chains) { access -= 15; say(`${pass.name}：要求雪链`, false); }
-  else if (pass?.traction) { access -= 6; say(`${pass.name}：建议雪地胎`, false); }
-  if (zone.accessNote) say(zone.accessNote, null);
+  if (pass?.chains) { access -= 15; sayN(`${pass.name}：要求雪链`, false); }
+  else if (pass?.traction) { access -= 6; sayN(`${pass.name}：建议雪地胎`, false); }
+  if (zone.accessNote) sayN(zone.accessNote, null);
   access -= clamp((driveMin - 50) * 0.4, 0, 80);
   access = clamp(access, 0, 100);
 
-  // Combine
-  let score = null, verdict = '无预报';
-  if (safety != null) {
-    const w = (v, x) => (v == null ? 0 : v * x);
-    const wsum = 0.45 + (snow != null ? 0.30 : 0) + (weather != null ? 0.15 : 0) + 0.10;
-    score = (w(safety, 0.45) + w(snow, 0.30) + w(weather, 0.15) + w(access, 0.10)) / wsum;
+  let snow = null;
+  if (surf != null) {
+    snow = 0.65 * surf + 0.2 * (weather ?? 70) + 0.15 * access;
+    if (blocked) snow = Math.min(snow, 10);
+    snow = clamp(snow, 0, 100);
+  }
+
+  // ---- Overall: both must be good. ----
+  let score = null, verdict = safety == null ? '无雪崩预报' : '无预报';
+  if (safety != null && snow != null) {
+    score = 0.55 * safety + 0.45 * snow;
     const top = Math.max(btl, ntl);
     if (top >= 4) score = Math.min(score, 20);
     else if (top >= 3) score = Math.min(score, 54);
     if (blocked) score = Math.min(score, 10);
     score = Math.round(score);
     verdict = score >= 76 ? '推荐' : score >= 60 ? '可以考虑' : score >= 42 ? '谨慎' : '不推荐';
-  } else {
-    say('NWAC 今天没有发布这个区域的危险等级', null);
   }
   const r = x => (x == null ? null : Math.round(x));
   return {
     score, verdict, blocked, driveMin,
-    parts: { safety: r(safety), snow: r(snow), weather: r(weather), access: r(access) },
-    reasons,
+    safety: r(safety), snow: r(snow),
+    parts: { safety: r(safety), snow: r(snow), surface: r(surf), weather: r(weather), access: r(access) },
+    surface,
+    safetyReasons, snowReasons,
+    reasons: [...safetyReasons, ...snowReasons],
   };
 }
 
-// ---------- blending forecasts ----------
-
-/**
- * One weather picture for a zone-day, preferring NWAC's human forecast, then the model consensus, then NWS.
- * nws: summariseGrid() | null; nwac: nwacWeatherFor() | null; models: [{label, days:[{snowIn, rainIn, gustMaxMph}]}]
- */
 export function blendWx({ nws, nwac, models = [], i }) {
   if (!nws && !nwac && !models.length) return null;
   const vals = [...models.map(m => m.days[i]?.snowIn), nws?.snowIn].filter(v => v != null).sort((a, b) => a - b);

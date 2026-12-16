@@ -52,3 +52,57 @@ test('AI input is compact and the key ignores the build time', () => {
   assert.equal(inp.zones[0].stations[0].hourly, undefined);
   assert.equal(inputKey(data), inputKey({ ...data, generated: '2026-12-16T16:00:00Z' }));
 });
+
+import { surfaceAt, surfaceHints } from '../scripts/snowpack.mjs';
+import { agreement, parseEnsemble } from '../scripts/ensemble.mjs';
+
+const HR = 3600e3;
+function hours(spec) { // spec: [[n, {tF, pIn, gust, sw}], ...]
+  const out = []; let t = Date.UTC(2026, 11, 10);
+  for (const [n, h] of spec) for (let i = 0; i < n; i++) {
+    t += HR;
+    const p = h.pIn || 0;
+    out.push({ t, tF: h.tF, pIn: p, snowIn: h.tF < 34 ? p * (h.tF >= 32 ? 7 : h.tF >= 28 ? 10 : 13) : 0, rainIn: h.tF >= 34 ? p : 0, gust: h.gust ?? 10, sw: h.sw ?? 0 });
+  }
+  return out;
+}
+
+test('surface: rain then a cold night makes a rain crust', () => {
+  const H = hours([[24, { tF: 25 }], [10, { tF: 37, pIn: 0.05 }], [20, { tF: 24 }]]);
+  const s = surfaceAt(H, H[H.length - 1].t, { now: 0 });
+  assert.equal(s.crust, '雨壳');
+  assert.ok(s.score < 25, `score ${s.score}`);
+});
+
+test('surface: a foot of cold snow on the crust is good skiing', () => {
+  const H = hours([[24, { tF: 25 }], [10, { tF: 37, pIn: 0.05 }], [10, { tF: 24 }], [20, { tF: 22, pIn: 0.05 }], [6, { tF: 20 }]]);
+  const s = surfaceAt(H, H[H.length - 1].t, { now: 0 });
+  assert.ok(s.newIn >= 12);
+  assert.ok(s.score >= 75, `score ${s.score}`);
+  assert.match(s.label, /雨壳/);
+});
+
+test('surface: NWAC wording is picked up', () => {
+  const h = surfaceHints('Expect a breakable crust on solar aspects and wind-affected snow near ridges');
+  assert.deepEqual(h.map(x => x.k).sort(), ['breakable', 'wind']);
+});
+
+test('agreement levels', () => {
+  assert.equal(agreement({ lo: 0, mid: 0.5, hi: 1 }).level, 'good');
+  assert.equal(agreement({ lo: 4, mid: 6, hi: 8 }).level, 'good');
+  assert.equal(agreement({ lo: 0, mid: 3, hi: 12 }).level, 'poor');
+  assert.equal(agreement({ lo: 1, mid: 1, hi: 1, rainSplit: true }).level, 'poor');
+});
+
+test('ensemble parsing gives quantiles and probabilities', () => {
+  const daily = { time: ['2026-12-18'] };
+  for (let m = 0; m < 10; m++) {
+    daily[`snowfall_sum_member${String(m).padStart(2, '0')}_ecmwf_ifs025_ensemble`] = [m];
+    daily[`rain_sum_member${String(m).padStart(2, '0')}_ecmwf_ifs025_ensemble`] = [m >= 8 ? 0.2 : 0];
+    daily[`temperature_2m_max_member${String(m).padStart(2, '0')}_ecmwf_ifs025_ensemble`] = [30];
+  }
+  const [d] = parseEnsemble({ daily });
+  assert.equal(d.snow.p50, 4.5);
+  assert.equal(d.pSnow6, 40);
+  assert.equal(d.pRain, 20);
+});

@@ -28,12 +28,20 @@ jobs:
       - run: npm ci
       - name: Unit tests
         run: node --test test/*.test.mjs
+      - name: NWAC public observations (headless browser on nwac.us)
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          npm install --no-save playwright@1
+          npx playwright install --with-deps chromium
+          node scripts/nwac-obs.mjs "$RUNNER_TEMP/obs.json"
       - name: Fetch data and score zones
         env:
           WSDOT_ACCESS_CODE: ${{ secrets.WSDOT_ACCESS_CODE }}
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          OBS_FILE: ${{ runner.temp }}/obs.json
         run: node scripts/build-data.mjs
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3

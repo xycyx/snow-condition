@@ -81,7 +81,10 @@ test('scoring: high danger caps the verdict, good day is recommended', () => {
   const none = scoreZone({ zone, danger: { btl: -1, ntl: -1, atl: -1 }, wx, month: 12 });
   assert.equal(none.score, null);
   const rain = scoreZone({ zone, danger: { btl: 1, ntl: 2, atl: 2 }, wx: { ...wx, snowLevelMaxFt: 7000 }, month: 12 });
-  assert.ok(rain.parts.snow < good.parts.snow - 30);
+  assert.ok(rain.parts.surface < good.parts.surface - 20);
+  assert.ok(rain.snow < good.snow);
+  assert.equal(none.verdict, "无雪崩预报");
+  assert.ok(none.snow > 0, "snow index exists without an avalanche rating");
 });
 
 test('closed pass with a seasonal alternative lengthens the drive', () => {
