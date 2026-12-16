@@ -243,6 +243,8 @@
     }
   ],
   "windyModels": [
-    "namConus"
+    "namConus",
+    "gfs",
+    "hrrrConus"
   ]
 }
