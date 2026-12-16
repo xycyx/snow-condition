@@ -140,4 +140,4 @@ crontab -e
 
 
 ### 测试构建不重新拉天气
-每小时定时运行和手动运行（Run workflow）会重新拉所有数据，并把 API 响应和直播截图存进 GitHub Actions 缓存。push 触发的构建只用来测网页和管线：用 12 小时内缓存的响应重新解析、打分，跳过 NWAC 观测和摄像头抓取。想在 push 时强制刷新，在 commit message 里写 `[refresh]`。
+每小时定时运行和手动运行（Run workflow）会重新拉所有数据，并把 API 响应和直播截图存进 GitHub Actions 缓存。push 触发的构建只用来测网页和管线：用 12 小时内缓存的响应重新解析、打分，跳过 NWAC 观测和摄像头抓取。想在 push 时强制刷新，在 commit message 里写 `[refresh]`。手动运行时把 refresh 勾掉，也只用缓存。

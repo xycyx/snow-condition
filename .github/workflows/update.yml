@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '17 * * * *'   # hourly (UTC); GitHub may delay scheduled runs
   workflow_dispatch:
+    inputs:
+      refresh:
+        description: 'Fetch fresh data (off = reuse cached responses, for testing the site)'
+        type: boolean
+        default: true
   push:
     branches: [main]
 
@@ -22,7 +27,7 @@ jobs:
     env:
       # Hourly and manual runs fetch fresh data. Push builds test the site and pipeline on cached responses
       # (up to 12 h old) and skip the scrapers; put [refresh] in the commit message to fetch anyway.
-      REFRESH: ${{ github.event_name != 'push' || contains(github.event.head_commit.message, '[refresh]') }}
+      REFRESH: ${{ github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.refresh) || contains(github.event.head_commit.message, '[refresh]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
