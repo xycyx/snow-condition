@@ -88,7 +88,7 @@
         -121.09
       ],
       "baseFt": 4000,
-      "topFt": 6000,
+      "topFt": 5800,
       "driveMin": 100,
       "pass": "Stevens",
       "camCenter": [
@@ -296,7 +296,7 @@
         -123.5
       ],
       "baseFt": 5200,
-      "topFt": 6400,
+      "topFt": 5800,
       "driveMin": 165,
       "pass": null,
       "accessNote": "Hurricane Ridge 公路冬季只在部分日子开放，出发前查 NPS 奥林匹克公园路况",
