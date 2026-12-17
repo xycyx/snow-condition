@@ -332,7 +332,11 @@ if (process.env.OBS_FILE) {
   });
 }
 if (!observations && previous?.observations) {
-  observations = { ...previous.observations, reused: true };
+  // The site-wide list is published without photos and with short text; the zones' own lists keep
+  // both, so put them back from there (otherwise a build without scraping drops every photo).
+  const full = new Map((previous.zones || []).flatMap(z => z.observations || []).map(({ km, tags, gist, tagSrc, ...o }) => [o.id, o]));
+  observations = { ...previous.observations, reused: true,
+    items: previous.observations.items.map(o => full.has(o.id) ? { ...o, ...full.get(o.id) } : { ...o, photos: o.photos || [] }) };
   status['NWAC 用户观测'] ||= { ok: 0, fail: 0, errors: [] };
   status['NWAC 用户观测'].errors.push(`沿用 ${previous.observations.fetched} 抓取的观测`);
 }
