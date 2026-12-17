@@ -407,6 +407,6 @@ svg.slc .med.bad{stroke:#c0392b}
 svg.slc .ski{stroke:var(--mute);stroke-dasharray:3 3;stroke-width:1;opacity:.6}
 table.heat td.x .xc .xl{position:absolute;left:0;right:0;bottom:-1px;font-size:9.5px}
 .sd .hb .rainic{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;line-height:1}
-table.heat td:not(.wk):not(.x){min-width:52px}
+table.heat td:not(.wk):not(.x){min-width:44px}
 table.heat td .v{white-space:nowrap}
 table.heat .rg{font-size:9px}

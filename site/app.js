@@ -772,7 +772,9 @@ function renderOutlook() {
     const cells = ens.map((e, i) => {
       // Spread: the members' 25–75% range in brackets after the median (older data has only 10–90%).
       const lo = e.p25 ?? e.p10, hi = e.p75 ?? e.p90;
-      const rg = hi >= 1 ? `<span class="rg">(${Math.round(lo)}–${Math.round(hi)})</span>` : '';
+      // Written as ± half the 25–75% width: shorter than a range; the exact range is in the tooltip.
+      const pm = (a, b) => `±${Math.max(1, Math.round((b - a) / 2))}`;
+      const rg = hi >= 1 ? `<span class="rg">(${pm(lo, hi)})</span>` : '';
       // Snow and rain icons: ❄ when snow is the median outcome, 🌧 with the median rain (water) when it rains.
       const ic = `${e.p50 >= 0.5 ? '<span class="ic sn" aria-hidden="true">❄</span>' : ''}${e.rain >= 0.05 ? `<span class="ic rn2">🌧${String(e.rain).replace(/^0/, '')}</span>` : e.pRain >= 40 ? '<span class="ic rn2">🌧</span>' : ''}`;
       return `<td class="${cls(e, i)}" style="background:${col(e.p50)};color:${e.p50 >= 4 ? '#fff' : 'inherit'}"
@@ -780,7 +782,7 @@ function renderOutlook() {
       ${ic}<span class="v">${e.p50 >= 0.5 ? Math.round(e.p50) : e.p50 != null && hi >= 1 ? '0' : ''}${rg}</span></td>`;
     }).join('');
     const w = z.weeks || [];
-    const wk = x => x ? `<td class="wk" title="10–90%: ${Math.round(x.p10)}–${Math.round(x.p90)}″"><b>${Math.round(x.p50)}″</b><br><span class="fine">(${Math.round(x.p25 ?? x.p10)}–${Math.round(x.p75 ?? x.p90)})</span></td>` : '<td class="wk">—</td>';
+    const wk = x => x ? `<td class="wk" title="25–75%: ${Math.round(x.p25 ?? x.p10)}–${Math.round(x.p75 ?? x.p90)}″ · 10–90%: ${Math.round(x.p10)}–${Math.round(x.p90)}″"><b>${Math.round(x.p50)}″</b><br><span class="fine">(±${Math.max(1, Math.round(((x.p75 ?? x.p90) - (x.p25 ?? x.p10)) / 2))})</span></td>` : '<td class="wk">—</td>';
     // Second row, like NWAC's table: snow-to-liquid ratio, snow level, ridge wind.
     // Snow level as one curve across the row (cell by cell, joined at the edges), median with the 25–75% band,
     // scaled to this row's own range so the swings show; dashed line = this zone's skiing elevation.
@@ -811,7 +813,7 @@ function renderOutlook() {
     <div class="legend">${T('每天新雪中位数（英寸）：', 'Median new snow per day (in):')}
       ${[['<0.5', 'var(--c0)'], ['0.5–2', 'var(--c1)'], ['2–4', 'var(--c2)'], ['4–8', 'var(--c3)'], ['8–12', 'var(--c4)'], ['12+', 'var(--c5)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
       <span>❄ ${T('以雪为主', 'snow')}</span><span>🌧.3 ${T('雨量中位数（水，英寸）；只有 🌧 = 下雨概率 ≥ 40%', 'median rain (water, in); 🌧 alone = rain chance ≥ 40%')}</span>
-      <span>${T('括号：成员 25%–75% 的范围（英寸）；周合计是每个成员一周加起来再取 25%–75%', 'brackets: the members’ 25–75% range (in); weekly: each member’s week added up, then 25–75%')}</span></div>
+      <span>${T('括号 ±：成员 25%–75% 范围宽度的一半（英寸），鼠标悬停看具体范围；雪量分布偏向多的一侧，所以上下不完全对称。周合计是每个成员一周加起来再算', 'brackets ±: half the width of the members’ 25–75% range (in); hover for the exact range. Snow amounts skew high, so it is not quite symmetric. Weekly: each member’s week added up first')}</span></div>
     ${showX ? `<div class="legend">${T('第二行：', 'Second row: ')}${T('雪水比（颜色同上面的说明）', 'snow-to-liquid ratio (colours as elsewhere)')} ·
       ${T('雪线曲线（每行按自己的范围缩放，阴影 = 成员 25%–75%，虚线 = 滑雪海拔；数字是千英尺，<b class="warnc">橙</b> 高于滑雪海拔，<b class="bad">红</b> 高于区域顶部）', 'snow-level curve (each row on its own scale, shading = members 25–75%, dashed = skiing elevation; numbers in thousand ft, <b class="warnc">orange</b> above the skiing elevation, <b class="bad">red</b> above the top)')} ·
       ${T('山脊风 mph，箭头指向风吹去的方向：', 'ridge wind mph, arrow points downwind:')} ${[['15–25', 'var(--w1)'], ['25–40', 'var(--w2)'], ['40+', 'var(--w3)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>` : ''}
