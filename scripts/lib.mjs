@@ -341,6 +341,27 @@ export function parseSynoptic(json, now = Date.now()) {
 
 const SAFETY = { '-1': null, 0: 100, 1: 100, 2: 72, 3: 35, 4: 5, 5: 0 };
 const PERSISTENT = /persistent/i;
+// Safety weights by elevation band: we ski and get exposed mostly near and above treeline.
+export const SAFETY_W = { atl: 0.45, ntl: 0.4, btl: 0.15 };
+// Avalanche problems only rank days WITHIN a danger level: at most PROBLEM_MAX points off, less than the
+// gap between two levels (100 / 72 / 35 / 5), so a Moderate day never scores below a Considerable one.
+export const PROBLEM_MAX = 10;
+const LIKE_I = { unlikely: 0, possible: 1, likely: 2, 'very likely': 3, certain: 4 };
+const BAND_W = { upper: SAFETY_W.atl, middle: SAFETY_W.ntl, lower: SAFETY_W.btl };
+
+/** Points off for one problem: (likelihood + size) × how much of the weighted terrain it covers × type. */
+export function problemPoints(p) {
+  const like = LIKE_I[String(p.likelihood || '').toLowerCase()] ?? 1;
+  const sizes = (p.size || []).map(Number).filter(Number.isFinite);
+  const size = sizes.length ? Math.max(...sizes) : 1.5;
+  const sizeI = Math.max(0, Math.min(2, size - 1));          // D1 → 0, D2 → 1, D3+ → 2
+  const elev = p.elev?.length ? p.elev : ['lower', 'middle', 'upper'];
+  const cover = elev.reduce((a, e) => a + (BAND_W[e] || 0), 0); // 0–1, alpine/NTL weigh most
+  const aspects = new Set((p.aspects || []).map(l => String(l).split(' ')[0])).size;
+  const spread = aspects ? 0.6 + 0.4 * Math.min(8, aspects) / 8 : 1; // few aspects = easier to avoid
+  const type = PERSISTENT.test(p.name) ? 1.5 : /loose/i.test(p.name) ? 0.6 : 1;
+  return Math.round((1.2 * like + 1.6 * sizeI) * cover * spread * type * 10) / 10;
+}
 
 function interp(x, pts) {
   if (x <= pts[0][0]) return pts[0][1];
@@ -407,18 +428,24 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   let safety = null;
   const btl = danger?.btl, ntl = danger?.ntl, atl = danger?.atl;
   if (danger && btl > 0 && ntl > 0) {
-    safety = 0.45 * SAFETY[btl] + 0.4 * SAFETY[ntl] + 0.15 * SAFETY[atl > 0 ? atl : ntl];
-    const persistent = problems.filter(p => PERSISTENT.test(p.name));
-    if (persistent.length) {
-      safety -= 12;
-      sayS(`有${persistent.map(p => p.zh).join('、')}问题：难以预测，需保守选线`, false, `${persistent.map(p => p.name).join(', ')}: hard to predict, choose terrain conservatively`);
+    const a = atl > 0 ? atl : ntl; // no alpine rating (e.g. the Olympics): use near treeline
+    safety = SAFETY_W.atl * SAFETY[a] + SAFETY_W.ntl * SAFETY[ntl] + SAFETY_W.btl * SAFETY[btl];
+    const pts = problems.map(p => ({ p, v: problemPoints(p) }));
+    const off = Math.min(PROBLEM_MAX, pts.reduce((x, q) => x + q.v, 0));
+    safety -= off;
+    const ELZ = { upper: '林线以上', middle: '林线附近', lower: '林线以下' }, ELE = { upper: 'above', middle: 'near', lower: 'below' };
+    const LZ = { unlikely: '不太可能', possible: '可能', likely: '很可能', 'very likely': '非常可能', certain: '几乎肯定' };
+    for (const { p, v } of pts.slice(0, 3)) {
+      const sz = (p.size || []).length ? `D${p.size.join('–')}` : '';
+      sayS(`${p.zh}：${(p.elev || []).map(e => ELZ[e]).join('、') || '各海拔'}，${LZ[String(p.likelihood).toLowerCase()] || p.likelihood || ''}${sz ? '，' + sz : ''}${PERSISTENT.test(p.name) ? '，持久弱层难以预测' : ''}（−${v}）`, false,
+        `${p.name}: ${(p.elev || []).map(e => ELE[e]).join('/') || 'all'} treeline, ${p.likelihood || ''}${sz ? ', ' + sz : ''}${PERSISTENT.test(p.name) ? ', persistent: hard to predict' : ''} (−${v})`);
     }
+    if (pts.length) sayS(`雪崩问题合计扣 ${Math.round(off)} 分（最多 ${PROBLEM_MAX}，只在同一危险等级内排先后）`, null, `Problems: −${Math.round(off)} in total (at most ${PROBLEM_MAX}; they only rank days within a danger level)`);
     const top = Math.max(btl, ntl, atl || 0);
     if (btl < ntl) sayS(`林线以下${DANGER[btl]}，林线附近${DANGER[ntl]}：林间更稳妥`, btl <= 2, `${DE[btl]} below treeline, ${DE[ntl]} near treeline: trees are the better choice`);
     else sayS(`雪崩危险：林线以下及附近均为${DANGER[ntl]}`, ntl <= 2, `Avalanche danger ${DE[ntl]} below and near treeline`);
     if (atl && atl > ntl) sayS(`高山区${DANGER[atl]}，避开林线以上`, false, `${DE[atl]} in the alpine: stay below treeline`);
     if (top >= 4) sayS('危险等级为高或以上：不建议进入雪崩地形', false, 'High danger or above: stay out of avalanche terrain');
-    for (const p of problems.filter(p => !PERSISTENT.test(p.name)).slice(0, 2)) sayS(`雪崩问题：${p.zh}`, null, `Avalanche problem: ${p.name}`);
     safety = clamp(safety, 0, 100);
   } else {
     sayS('没有 NWAC 雪崩预报（NWAC 只发今明两天）', null, 'No NWAC avalanche forecast (NWAC covers today and tomorrow only)');

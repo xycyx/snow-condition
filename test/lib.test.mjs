@@ -92,3 +92,17 @@ test('closed pass with a seasonal alternative lengthens the drive', () => {
     pass: { name: 'SR 20', closed: false } });
   assert.equal(open.driveMin, 195);
 });
+
+test('safety: alpine and near treeline weigh most; problems rank within a level', async () => {
+  const { problemPoints, PROBLEM_MAX } = await import('../scripts/lib.mjs');
+  const zone = { id: 'z', baseFt: 4000, topFt: 6000 };
+  const wx = { snowIn: 0 };
+  const s = (danger, problems = []) => scoreZone({ zone, danger, problems, wx, month: 12, depthIn: 90 }).safety;
+  assert.ok(s({ btl: 2, ntl: 2, atl: 3 }) < s({ btl: 3, ntl: 2, atl: 2 }));  // alpine 3 is worse than below-treeline 3
+  const slab = { name: 'Wind Slab', likelihood: 'likely', size: ['1', '2'], elev: ['upper', 'middle'], aspects: ['north upper', 'northeast upper', 'east upper'] };
+  const pwl = { name: 'Persistent Slab', likelihood: 'possible', size: ['2', '3'], elev: ['upper', 'middle', 'lower'], aspects: ['north upper', 'northeast upper', 'east upper', 'southeast upper', 'south upper', 'southwest upper', 'west upper', 'northwest upper'] };
+  assert.ok(problemPoints(pwl) > problemPoints(slab));
+  const mod = s({ btl: 2, ntl: 2, atl: 2 }, [slab, pwl, pwl]), cons = s({ btl: 3, ntl: 3, atl: 3 });
+  assert.ok(mod >= s({ btl: 2, ntl: 2, atl: 2 }) - PROBLEM_MAX && mod > cons);
+  assert.ok(s({ btl: 2, ntl: 2, atl: 2 }, [slab]) < s({ btl: 2, ntl: 2, atl: 2 }));
+});
