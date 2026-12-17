@@ -37,7 +37,7 @@ Rules:
 - Keep these terms in English, not translated: avalanche problem names (wind slab, storm slab, persistent slab,
   deep persistent slab, wet slab, wet loose, dry loose, cornice, glide), layer and crystal names (surface hoar,
   facets, near-surface facets, depth hoar, graupel, rime, crust, rain crust, melt-freeze crust, sun crust),
-  danger level names (Low, Moderate, Considerable, High, Extreme), SLR, SWE, ATL/NTL/BTL,
+  danger level names (Low, Moderate, Considerable, High, Extreme), SLR, SWE, ATL/NTL/BTL, whiteout,
   and place names (zones, peaks, passes, ski areas, stations).
 - Everything else in natural, concise Chinese a skier would write; no notes, no added advice.
 - Answer with one JSON object only: {"<id>": "<Chinese>", ...}, one entry per input id, no prose, no code fence.`;

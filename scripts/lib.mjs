@@ -419,7 +419,7 @@ export const DEPTH_THIN = 30, DEPTH_OK = 60;
 
 // "4 of 9 touring hours in cloud, 2 whiteout" style note for a visibility blend.
 const T_HRS = (v, en = false) => en ? `in cloud or heavy snow ${v.poor}% of touring hours${v.whiteout ? `, whiteout ${v.whiteout}%` : ''}, ${v.n} models`
-  : `出行时段 ${v.poor}% 的时间在云里或大雪${v.whiteout ? `，${v.whiteout}% 白茫茫` : ''}，${v.n} 个模型`;
+  : `出行时段 ${v.poor}% 的时间在云里或大雪${v.whiteout ? `，${v.whiteout}% whiteout` : ''}，${v.n} 个模型`;
 
 /**
  * Gate status from the NPS road / alert lines (Mount Rainier: Longmire–Paradise). → { closed: Set(dates), note, noteEn }
@@ -528,7 +528,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
       weather = storm ? 100 - (100 - v.index) * 0.7 : v.index;
       kind = 'vis';
       const hrs = `${T_HRS(v)}`;
-      if (v.level === 'whiteout') sayN(`能见度：白茫茫（${hrs}）${storm ? '，林线以上难导航，林子里好些' : ''}`, false, `Visibility: whiteout (${T_HRS(v, true)})${storm ? '; hard to navigate above treeline, better in the trees' : ''}`);
+      if (v.level === 'whiteout') sayN(`能见度：whiteout（${hrs}）${storm ? '，林线以上难导航，林子里好些' : ''}`, false, `Visibility: whiteout (${T_HRS(v, true)})${storm ? '; hard to navigate above treeline, better in the trees' : ''}`);
       else if (v.level === 'poor') sayN(`能见度差：滑雪海拔多在云里（${hrs}）`, false, `Poor visibility: skiing elevation mostly in cloud (${T_HRS(v, true)})`);
       else if (v.level === 'mixed') sayN(`能见度时好时坏（${hrs}）`, null, `Visibility on and off (${T_HRS(v, true)})`);
       else if (v.level === 'flat') sayN('阴天平光，但不在云里', null, 'Overcast, flat light, but below the cloud');

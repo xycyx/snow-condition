@@ -149,8 +149,13 @@ export function ensExtrasUrl(lat, lon, elevM) {
 export function freezingLevelFt(profile) {
   const p = profile.filter(([, t]) => t != null);
   if (p.length < 2) return null;
-  if (p[0][1] <= 32) { // freezing at the ground: extend the lowest layer's lapse rate downward (at least 3 °F / 1,000 ft)
-    const lapse = Math.max(3, (p[0][1] - p[1][1]) / ((p[1][0] - p[0][0]) / 1000));
+  // Outside the profile, extend it with the lowest (or highest) layer's lapse rate, held between a moist
+  // (3.5 °F / 1,000 ft) and a dry adiabat (5.4 °F / 1,000 ft). A 2 m temperature only a few hundred feet from
+  // 850 hPa can give an unphysical gradient (a cold surface layer under milder air: 16 °F at 850 hPa, 4 °F at
+  // 2 m 300 ft higher reads as 40 °F / 1,000 ft), which would leave the freezing level stuck near 850 hPa.
+  const lapseOf = (a, b) => Math.min(5.4, Math.max(3.5, (a[1] - b[1]) / ((b[0] - a[0]) / 1000)));
+  if (p[0][1] <= 32) { // freezing at the lowest point: extend downward
+    const lapse = lapseOf(p[0], p[p.length - 1]);
     return Math.max(0, Math.round(p[0][0] - (32 - p[0][1]) / lapse * 1000));
   }
   for (let i = 1; i < p.length; i++) {
@@ -158,7 +163,7 @@ export function freezingLevelFt(profile) {
     if (t1 <= 32) return Math.round(z0 + (t0 - 32) / (t0 - t1) * (z1 - z0));
   }
   const [z0, t0] = p[p.length - 2], [z1, t1] = p[p.length - 1]; // still above freezing at 700 hPa
-  const lapse = Math.max(3, (t0 - t1) / ((z1 - z0) / 1000));
+  const lapse = lapseOf([z0, t0], [z1, t1]);
   return Math.round(z1 + (t1 - 32) / lapse * 1000);
 }
 

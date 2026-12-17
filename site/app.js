@@ -596,12 +596,12 @@ function obsSection(z) {
 // Sky over touring hours: the models' median cloud cover (NWS sky cover where the models have none).
 const SKY = [[20, '☀️', T('晴', 'clear')], [45, '🌤', T('少云', 'mostly sunny')], [75, '⛅', T('多云', 'partly cloudy')], [101, '☁️', T('阴', 'overcast')]];
 // Visibility at skiing elevation (models): in cloud, heavy or blowing snow, flat light.
-const VIS = { good: ['👁', T('好', 'good'), ''], flat: ['🌫', T('平光', 'flat light'), ''], mixed: ['🌫', T('时好时坏', 'on and off'), 'warnc'], poor: ['🌫', T('差', 'poor'), 'bad'], whiteout: ['⬜', T('白茫茫', 'whiteout'), 'bad'] };
+const VIS = { good: ['👁', T('好', 'good'), ''], flat: ['🌫', T('平光', 'flat light'), ''], mixed: ['🌫', T('时好时坏', 'on and off'), 'warnc'], poor: ['🌫', T('差', 'poor'), 'bad'], whiteout: ['⬜', T('whiteout', 'whiteout'), 'bad'] };
 function visCell(w) {
   const v = w.vis;
   if (!v) return '—';
   const [ic, word, c] = VIS[v.level] || VIS.good;
-  return `<span class="${c}" title="${esc(T(`出行时段（7–16 点）：${v.poor}% 的小时在云里或大雪/吹雪，${v.whiteout}% 白茫茫，${v.flat}% 至少平光；${v.n} 个模型中位数。能见度指数 ${v.index}`, `Touring hours (7 am–4 pm): ${v.poor}% in cloud or heavy/blowing snow, ${v.whiteout}% whiteout, ${v.flat}% at least flat light; median of ${v.n} models. Visibility index ${v.index}`))}">${ic} ${word}<br><span class="fine">${v.index}</span></span>`;
+  return `<span class="${c}" title="${esc(T(`出行时段（7–16 点）：${v.poor}% 的小时在云里或大雪/吹雪，${v.whiteout}% whiteout，${v.flat}% 至少平光；${v.n} 个模型中位数。能见度指数 ${v.index}`, `Touring hours (7 am–4 pm): ${v.poor}% in cloud or heavy/blowing snow, ${v.whiteout}% whiteout, ${v.flat}% at least flat light; median of ${v.n} models. Visibility index ${v.index}`))}">${ic} ${word}<br><span class="fine">${v.index}</span></span>`;
 }
 function skyCell(w) {
   const c = w.cloudPct ?? w.skyAvg;
