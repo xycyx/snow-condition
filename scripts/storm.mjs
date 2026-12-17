@@ -16,8 +16,12 @@ export function mergeHistory(old = [], add = [], now = Date.now(), days = 14) {
 export function stormStats(rows, now = Date.now()) {
   if (!rows?.length) return null;
   const n = rows.length;
-  // Depth sensors spike: smooth with a 3-hour median.
-  const d = rows.map((_, i) => median([rows[i - 1]?.[2], rows[i][2], rows[i + 1]?.[2]]));
+  // Depth sensors spike: drop readings more than 15″ from the 7-hour median around them, then smooth with a 3-hour median.
+  const raw = rows.map((r, i) => {
+    const m = median(rows.slice(Math.max(0, i - 3), i + 4).map(x => x[2]));
+    return r[2] != null && m != null && Math.abs(r[2] - m) > 15 ? null : r[2];
+  });
+  const d = raw.map((_, i) => median([raw[i - 1], raw[i], raw[i + 1]]));
   const hasPcp = rows.some(r => r[3] != null);
   // New snow per hour from the board: its rises, smoothed (3-hour median) so a one-hour spike does not count.
   // A drop is a clearing, not negative snow. Rises over 3″ in one hour are glitches.
@@ -72,6 +76,9 @@ export function stormStats(rows, now = Date.now()) {
       out.stormSnowIn = Math.max(0, Math.round(depthNow - base));
       out.stormPeakIn = Number.isFinite(peak) ? Math.max(0, Math.round(peak - base)) : null;
       out.src = 'depth';
+      // More than 6″ an hour on average, or 80″+ in one storm, is a sensor fault, not snow.
+      const hrs = Math.max(1, (rows[n - 1][0] - rows[S][0]) / H);
+      if (out.stormPeakIn > 80 || out.stormPeakIn / hrs > 6) { out.stormSnowIn = out.stormPeakIn = null; out.src = 'depth-fault'; }
     }
     if (hasPcp) {
       const swe = rows.slice(S, L + 1).reduce((s, r) => s + (r[3] > 0 && (r[1] == null || r[1] <= 33) ? r[3] : 0), 0);

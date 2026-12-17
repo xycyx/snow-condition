@@ -161,7 +161,10 @@ export function roadLines(blocks, words) {
   const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
   const out = [];
   for (const b of blocks) {
-    const t = b.replace(/\s+/g, ' ').trim();
+    // NPS alert boxes repeat their labels ("Alert, Severity, closure,") and the title: drop both.
+    let t = b.replace(/\s+/g, ' ').replace(/\bAlert,\s*Severity,\s*[\w -]+?,\s*/gi, '').trim();
+    const half = t.match(/^(.{12,120}?) \1\b/);
+    if (half) t = t.slice(half[1].length + 1);
     if (t.length < 12 || t.length > 600 || !re.test(t)) continue;
     if (out.some(o => o.includes(t) || t.includes(o))) { const k = out.findIndex(o => t.includes(o)); if (k >= 0 && t.length < 400) out[k] = t; continue; }
     out.push(t);
@@ -182,7 +185,9 @@ async function main() {
       if (!/^https:\/\//.test(rp.url)) continue;
       const page = await browser.newPage();
       try {
-        const res = await page.goto(rp.url, { waitUntil: 'networkidle', timeout: 45000 });
+        // NPS pages keep loading widgets: don't wait for the network to go quiet, give the alerts a few seconds.
+        const res = await page.goto(rp.url, { waitUntil: 'domcontentloaded', timeout: 45000 });
+        await page.waitForTimeout(5000);
         const blocks = await page.$$eval('main tr, main li, main p, main h2, main h3, [class*="alert" i], [id*="alert" i], table tr',
           els => els.map(e => e.innerText || '').filter(Boolean));
         const lines = roadLines(blocks, rp.words || []);
