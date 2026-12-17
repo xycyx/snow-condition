@@ -31,6 +31,10 @@ button{font:inherit;color:inherit}
 
 .warn{background:light-dark(#fff4d6,#3a3016);color:light-dark(#5b4300,#f3dc9b);font-size:14px}
 .warn .wrap{padding-block:8px}
+.warn p{margin:0}
+.warn details.note>summary{color:inherit;background:color-mix(in srgb,currentColor 10%,transparent);border-color:color-mix(in srgb,currentColor 35%,transparent)}
+.warn ul{font-size:13px;margin:6px 0 2px;padding-left:20px;max-width:90ch}
+.warn li{margin:4px 0}
 .offline{margin-top:14px;padding:10px 14px;border-radius:10px;background:light-dark(#e8eef3,#1d2b36);font-size:14px}
 
 /* top pick */
