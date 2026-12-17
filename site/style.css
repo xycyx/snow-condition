@@ -398,13 +398,7 @@ table.heat td .ic{position:absolute;top:1px;font-size:9px;line-height:1;font-wei
 table.heat td .ic.sn{left:3px;opacity:.75}
 table.heat td .ic.rn2{right:2px;color:#1f6fb5}
 table.heat td[style*="color:#fff"] .ic.rn2{color:#d8ecff}
-.wh{position:relative;display:block;height:5px;margin:3px 4px 0;border-radius:3px;background:rgba(127,127,127,.18)}
-.wh i{position:absolute;top:0;bottom:0;background:currentColor;opacity:.55;border-radius:3px}
-.wh b{position:absolute;top:-2px;width:2px;height:9px;margin-left:-1px;background:currentColor}
-.wh.demo{display:inline-block;width:40px;vertical-align:middle;color:var(--ink)}
-table.heat .rg{display:block;font-size:9.5px;font-weight:500;opacity:.85}
-i.hatch{position:absolute;inset:0;border-radius:5px;background:repeating-linear-gradient(45deg,rgba(224,150,43,.95) 0 2px,transparent 2px 5px);pointer-events:none}
-.legend i.hatch.demo{position:relative;display:inline-block;width:14px;height:14px;vertical-align:middle;margin-right:3px}
+table.heat .rg{font-size:9.5px;font-weight:500;opacity:.85;margin-left:2px}
 table.heat td.x .xc{position:relative;display:block;height:30px}
 svg.slc{position:absolute;left:-2px;right:-2px;top:0;width:calc(100% + 4px);height:30px;overflow:visible}
 svg.slc .band{fill:#e6851e;opacity:.18}
@@ -412,6 +406,7 @@ svg.slc .med{fill:none;stroke:#e6851e;stroke-width:2}
 svg.slc .med.bad{stroke:#c0392b}
 svg.slc .ski{stroke:var(--mute);stroke-dasharray:3 3;stroke-width:1;opacity:.6}
 table.heat td.x .xc .xl{position:absolute;left:0;right:0;bottom:-1px;font-size:9.5px}
-.outlook16 .otlu{font:400 12px system-ui,sans-serif;margin-left:12px;color:var(--mute)}
-.outlook16 .otlu button{font:500 12px system-ui,sans-serif;padding:3px 7px;margin-left:3px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
-.outlook16 .otlu button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.sd .hb .rainic{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;line-height:1}
+table.heat td:not(.wk):not(.x){min-width:52px}
+table.heat td .v{white-space:nowrap}
+table.heat .rg{font-size:9px}

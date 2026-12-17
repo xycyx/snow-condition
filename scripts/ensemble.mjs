@@ -64,7 +64,10 @@ export function parseEnsemble(json) {
   const colModel = (v, i, m) => Object.keys(d).filter(k => k.startsWith(v + '_') && k.includes(m)).map(k => d[k][i]).filter(x => x != null);
   return d.time.map((date, i) => {
     const adj = memKeys.map(k => [k, mem[k][date]]).filter(([, v]) => v);
-    const s = (adj.length ? adj.map(([, v]) => v.snow) : col('snowfall_sum', i)).sort((a, b) => a - b);
+    // Each member's snow this day, kept so weekly totals can add up members (not quantiles).
+    const byMember = adj.length ? Object.fromEntries(adj.map(([k, v]) => [k, v.snow]))
+      : Object.fromEntries(keys('snowfall_sum').filter(k => d[k][i] != null).map(k => [k, d[k][i]]));
+    const s = Object.values(byMember).sort((a, b) => a - b);
     if (!s.length) return null;
     const slrs = adj.filter(([, v]) => v.water >= 0.05).map(([, v]) => v.snow / v.water).sort((a, b) => a - b);
     const adjMed = m => { const a = adj.filter(([k]) => k.includes(m)).map(([, v]) => v.snow).sort((x, y) => x - y); return a.length ? quantile(a, 0.5) : null; };
@@ -72,7 +75,8 @@ export function parseEnsemble(json) {
     const med = (v, m) => { const a = (m ? colModel(v, i, m) : col(v, i)).sort((x, y) => x - y); return quantile(a, 0.5); };
     return {
       date, n: s.length,
-      snow: { p10: r1(quantile(s, 0.1)), p50: r1(quantile(s, 0.5)), p90: r1(quantile(s, 0.9)) },
+      snow: { p10: r1(quantile(s, 0.1)), p25: r1(quantile(s, 0.25)), p50: r1(quantile(s, 0.5)), p75: r1(quantile(s, 0.75)), p90: r1(quantile(s, 0.9)) },
+      members: byMember,
       pSnow6: Math.round(100 * s.filter(x => x >= 6).length / s.length),
       pRain: rain.length ? Math.round(100 * rain.filter(x => x >= 0.1).length / rain.length) : null,
       rainP50: r1(quantile(rain.sort((a, b) => a - b), 0.5)),
@@ -101,13 +105,23 @@ export function agreement({ lo, mid, hi, rainSplit = false }) {
   return { level: 'poor', zh: '分歧大', en: 'disagree' };
 }
 
-/** Weekly totals from ensemble days, using member-independent medians (approximate). */
+/**
+ * Weekly totals: each member's snow added up over the week, then the quantiles of those totals. (Adding the daily
+ * 10% and 90% instead made the range far too wide: a member's dry days and snowy days don't line up like that.)
+ * Falls back to adding daily quantiles when the members aren't there.
+ */
 export function weekTotals(days) {
-  const wk = (a) => a.length ? {
-    from: a[0].date, to: a[a.length - 1].date,
-    p10: r1(a.reduce((s, d) => s + d.snow.p10, 0)), p50: r1(a.reduce((s, d) => s + d.snow.p50, 0)), p90: r1(a.reduce((s, d) => s + d.snow.p90, 0)),
-    rainDays: a.filter(d => d.pRain >= 40).length,
-  } : null;
+  const wk = a => {
+    if (!a.length) return null;
+    const ids = Object.keys(a[0].members || {}).filter(k => a.every(d => d.members?.[k] != null));
+    const base = { from: a[0].date, to: a[a.length - 1].date, rainDays: a.filter(d => d.pRain >= 40).length };
+    if (ids.length >= 5) {
+      const t = ids.map(k => a.reduce((s, d) => s + d.members[k], 0)).sort((x, y) => x - y);
+      return { ...base, p10: r1(quantile(t, 0.1)), p25: r1(quantile(t, 0.25)), p50: r1(quantile(t, 0.5)), p75: r1(quantile(t, 0.75)), p90: r1(quantile(t, 0.9)), n: ids.length };
+    }
+    const sum = k => r1(a.reduce((s, d) => s + (d.snow[k] ?? 0), 0));
+    return { ...base, p10: sum('p10'), p25: sum('p25'), p50: sum('p50'), p75: sum('p75'), p90: sum('p90'), approx: true };
+  };
   return [wk(days.slice(1, 8)), wk(days.slice(8, 16))];
 }
 

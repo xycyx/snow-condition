@@ -21,7 +21,7 @@ export function openMeteoUrl(lat, lon, elevM) {
   const el = [].concat(elevM);
   const p = new URLSearchParams({
     latitude: el.map(() => lat).join(','), longitude: el.map(() => lon).join(','), elevation: el.map(Math.round).join(','),
-    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa',
+    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa,cloud_cover',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
     timezone: 'GMT', past_days: '1', forecast_days: '9',
   });
@@ -71,6 +71,7 @@ export function parseOpenMeteo(json) {
       precip: series(`precipitation_${m.id}`, conv.mmToIn) || [],
       gust: series(`wind_gusts_10m_${m.id}`, conv.kmhToMph) || [],
       temp: series(`temperature_2m_${m.id}`, conv.cToF) || [],
+      cloud: series(`cloud_cover_${m.id}`, v => v) || [],
       end: snow[snow.length - 1].end,
     };
   }
@@ -168,6 +169,8 @@ export function summariseModel(m, wins, now) {
       rainIn: r1(rainIn),
       gustMaxMph: covered ? Math.round(max(valuesOver(m.gust, w.tour)) ?? NaN) || null : null,
       tempMaxF: covered ? Math.round(max(valuesOver(m.temp, w.tour)) ?? NaN) || null : null,
+      // Mean cloud cover (%) over touring hours.
+      cloudPct: covered && m.cloud?.length ? (v => (v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null))(valuesOver(m.cloud, w.tour)) : null,
     };
   });
   const t0 = now.getTime();

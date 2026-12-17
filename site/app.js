@@ -179,7 +179,7 @@ function renderPick() {
   const tot = s => halves ? (s.day?.snow ?? 0) + (s.night?.snow ?? 0) : s.snow ?? 0;
   const peak = Math.max(4, ...strip.flatMap(s => halves ? [s.day?.snowMax ?? 0, s.night?.snowMax ?? 0] : [s.snowMax ?? 0]));
   const bar = (h, k) => !h ? '<span class="hb"></span>' : `<span class="hb ${k}" title="${k === 'day' ? T('白天 6–18 点', 'day 6 am–6 pm') : T('夜间 18 点–次日 6 点', 'night 6 pm–6 am')}: ${h.snow ?? 0}″${h.fzl != null ? ` · ${T('冻结高度', 'freezing level')} ${ftx(h.fzl)} ft` : ''}${h.rain?.length ? ` · ${T('可能下雨', 'rain possible')}: ${esc(h.rain.join(', '))}` : ''}">
-      ${h.rain?.length ? '<i class="drop" aria-hidden="true"></i>' : ''}<i class="mx" style="height:${(h.snowMax ?? 0) / peak * H}px"></i><i class="md" style="height:${(h.snow ?? 0) / peak * H}px"></i></span>`;
+      ${h.rain?.length ? '<span class="rainic" aria-hidden="true">🌧</span>' : ''}<i class="mx" style="height:${(h.snowMax ?? 0) / peak * H}px"></i><i class="md" style="height:${(h.snow ?? 0) / peak * H}px"></i></span>`;
   // Freezing level as one line across the strip, two points a day (day, night), on its own scale (0–8,000 ft).
   const FZMAX = 8000;
   const fzPts = halves ? strip.flatMap((s, i) => [['day', 0.27], ['night', 0.73]].map(([k, x]) => s[k]?.fzl != null ? [i + x, s[k].fzl] : null)).filter(Boolean) : [];
@@ -200,7 +200,7 @@ function renderPick() {
         <h2>${esc(EN ? b.headline.en : b.headline.zh)}</h2>
         <p class="story">${esc(ai && !EN ? ai : EN ? b.text.en : b.text.zh)}</p>
         <div class="stripw"><div class="strip" role="group" aria-label="${T('未来 7 天', 'Next 7 days')}">${cols}</div>${curve}</div>
-        <p class="fine">${halves ? T('每天两根柱：<b>白天</b>（6–18 点）和<b class="nt">夜间</b>（18 点–次日 6 点）；顶上是两者合计。深色 = 各区新雪中位数，浅色 = 最多的区域，滑雪海拔。<b class="fzk">橙线</b>：冻结高度（各区中位数，0–8,000 ft，标的是白天的值）。💧：有区域滑雪海拔可能下雨。彩色小字：雪水比。点一天切换。', 'Two bars a day: <b>day</b> (6 am–6 pm) and <b class="nt">night</b> (6 pm–6 am); the number on top is both together. Dark = median new snow across zones, light = the snowiest zone, at skiing elevation. <b class="fzk">Orange line</b>: freezing level (median across zones, 0–8,000 ft; labels are the daytime value). 💧: rain possible at skiing elevation somewhere. Coloured ratio: snow-to-liquid. Tap a day to switch.') : T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：雪水比。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio. Tap a day to switch.')}</p>
+        <p class="fine">${halves ? T('每天两根柱：<b>白天</b>（6–18 点）和<b class="nt">夜间</b>（18 点–次日 6 点）；顶上是两者合计。深色 = 各区新雪中位数，浅色 = 最多的区域，滑雪海拔。<b class="fzk">橙线</b>：冻结高度（各区中位数，0–8,000 ft，标的是白天的值）。🌧：有区域滑雪海拔可能下雨。彩色小字：雪水比。点一天切换。', 'Two bars a day: <b>day</b> (6 am–6 pm) and <b class="nt">night</b> (6 pm–6 am); the number on top is both together. Dark = median new snow across zones, light = the snowiest zone, at skiing elevation. <b class="fzk">Orange line</b>: freezing level (median across zones, 0–8,000 ft; labels are the daytime value). 🌧: rain possible at skiing elevation somewhere. Coloured ratio: snow-to-liquid. Tap a day to switch.') : T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：雪水比。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio. Tap a day to switch.')}</p>
         ${pts ? `<details class="more"><summary>${T('预报员讨论要点（关键词提取）', 'Forecaster discussion points (keywords)')}</summary><ul>${pts}</ul>
           ${src.nws?.synopsis ? `<p class="en">NWS Seattle: ${esc(src.nws.synopsis)}</p>` : ''}</details>` : ''}
         <p class="src fine">${ai && !EN ? `${esc(aiLabel(data.ai))} · ${esc(fmtTime(data.ai.generated))}` : T('按各模型数字和 NWAC / NWS 讨论关键词自动生成', 'Generated from the model numbers and NWAC / NWS discussion keywords')}${src.nwac ? ` · NWAC ${esc(src.nwac.author || '')} ${esc(src.nwac.issued || '')}` : ''}${src.nws ? ` · NWS ${esc(fmtTime(src.nws.issued))}` : ''}</p>
@@ -539,6 +539,16 @@ function obsSection(z) {
   </section>`;
 }
 
+// Sky over touring hours: the models' median cloud cover (NWS sky cover where the models have none).
+const SKY = [[20, '☀️', T('晴', 'clear')], [45, '🌤', T('少云', 'mostly sunny')], [75, '⛅', T('多云', 'partly cloudy')], [101, '☁️', T('阴', 'overcast')]];
+function skyCell(w) {
+  const c = w.cloudPct ?? w.skyAvg;
+  if (c == null) return '—';
+  const [, icon, word] = SKY.find(([lim]) => c < lim);
+  const snowy = (w.snowIn ?? 0) >= 2;
+  return `<span title="${T('云量', 'cloud cover')} ${c}%${w.cloudPct != null ? ` (${T('模型中位数', 'model median')}, ${w.cloudN})` : ' (NWS)'}${w.skyAvg != null ? ` · NWS ${w.skyAvg}%` : ''}">${snowy && c >= 75 ? '🌨' : icon} ${word}<br><span class="fine">${c}%</span></span>`;
+}
+
 function wxSection(z, d) {
   const ai = data.ai?.summary?.disagreements || [];
   const rows = z.days.map((x, i) => {
@@ -554,11 +564,12 @@ function wxSection(z, d) {
       <td class="n">${w.snowLevelMaxFt != null ? ftx(w.snowLevelMaxFt) : '—'}</td>
       <td class="n">${num(w.windMph ?? w.modelGustMph ?? w.gustMaxMph)}</td>
       <td class="n">${num(w.tempMinF)}–${num(w.tempMaxF)}</td>
+      <td class="n">${skyCell(w)}</td>
       <td class="n">${e?.pRain != null ? e.pRain + '%' : '—'}</td></tr>`;
   }).join('');
   return `<section class="wide"><h3>${T('天气预报 · 模型共识', 'Forecast · model consensus')}</h3>
     <div class="scroll"><table class="cons">
-      <thead><tr><th>${T('日期', 'Day')}</th><th>${T('新雪', 'New snow')}<br><span class="fine">${T('前晚到中午', 'eve. to noon')}</span></th><th>${T('模型一致度', 'Agreement')}</th><th>${T('雪水比', 'SLR')}</th><th>${T('冻结高度 ft', 'Freezing lvl ft')}<br><span class="fine">${T('中位 · 模型范围 · 最高', 'median · models · peak')}</span></th><th>${T('雪线 ft', 'Snow lvl ft')}<br><span class="fine">NWAC / NWS</span></th><th>${T('风 mph', 'Wind mph')}</th><th>${T('气温 °F', 'Temp °F')}</th><th>${T('下雨概率', 'Rain chance')}</th></tr></thead>
+      <thead><tr><th>${T('日期', 'Day')}</th><th>${T('新雪', 'New snow')}<br><span class="fine">${T('前晚到中午', 'eve. to noon')}</span></th><th>${T('模型一致度', 'Agreement')}</th><th>${T('雪水比', 'SLR')}</th><th>${T('冻结高度 ft', 'Freezing lvl ft')}<br><span class="fine">${T('中位 · 模型范围 · 最高', 'median · models · peak')}</span></th><th>${T('雪线 ft', 'Snow lvl ft')}<br><span class="fine">NWAC / NWS</span></th><th>${T('风 mph', 'Wind mph')}</th><th>${T('气温 °F', 'Temp °F')}</th><th>${T('天空', 'Sky')}<br><span class="fine">${T('7–16 点云量', 'cloud 7 am–4 pm')}</span></th><th>${T('下雨概率', 'Rain chance')}</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     ${slrLegend()}
     <p class="fine">${T(`<b>雪水比</b>是 1 英寸水能下出几英寸雪（10:1 = 密度 10%），越高越轻，Cascades 平均约 10:1。按滑雪海拔（${ftx(z.bands?.ski)} ft）降水时的湿球温度和风估算：0°C 左右约 7:1，−2°C 约 10:1，−6°C 约 16:1，−10°C 左右最轻；阵风大会压实。<b>冻结高度</b>由每个模型的温度廓线（滑雪海拔、850、700 hPa）用同一种方法算出（ECMWF AIFS、GFS、ICON、HRDPS、HRRR），大字是中位数，小字是各模型之间的范围（不是一天里的起伏）和最高的那个小时；和其他模型差 2,000 ft 以上的单个模型不计。红色 = 高过区域顶部（${ftx(z.topFt)} ft），橙色 = 最高时超过底部（${ftx(z.baseFt)} ft）。`,
@@ -751,7 +762,6 @@ function renderOutlook() {
     return `<th class="${d < today ? 'past' : ''} ${i >= 8 ? 'lr' : ''}">${EN ? WEEK[wdOf(d)].slice(0, 2) : WEEK[wdOf(d)].slice(1)}<br>${m}/${dd}</th>`;
   }).join('');
   const showX = localStorage.getItem('otlx') !== '0';
-  const uMode = ['bar', 'range', 'hatch'].includes(localStorage.getItem('otlu')) ? localStorage.getItem('otlu') : 'bar';
   const kft = ft => ft == null ? '' : ft >= 9950 ? `${Math.round(ft / 1000)}k` : `${(ft / 1000).toFixed(1)}k`;
   const arr = deg => deg == null ? '' : `<svg width="11" height="11" viewBox="-6 -6 12 12" aria-hidden="true"><g transform="rotate(${deg + 180})"><path d="M0,-5 L3,3 L0,1 L-3,3Z" fill="currentColor"/></g></svg>`;
   // Ridge wind shading in NWAC's purple: light under 15 mph, darker with speed.
@@ -760,21 +770,17 @@ function renderOutlook() {
     const cls = (e, i) => `${e.date < today ? 'past' : ''} ${i >= 8 ? 'lr' : ''}`;
     const ens = z.ens || [];
     const cells = ens.map((e, i) => {
-      const spread = e.p90 - e.p10;
-      // Spread, three ways to compare: a whisker (10–90% on a fixed 0–24″ scale), the range as text, or hatching
-      // that gets stronger the less the members agree.
-      const sc = v => Math.min(100, Math.max(0, v / 24 * 100));
-      const sp = uMode === 'bar' ? `<span class="wh"><i style="left:${sc(e.p10)}%;width:${Math.max(2, sc(e.p90) - sc(e.p10))}%"></i><b style="left:${sc(e.p50)}%"></b></span>`
-        : uMode === 'range' ? (e.p90 >= 1 ? `<span class="rg">${Math.round(e.p10)}–${Math.round(e.p90)}</span>` : '')
-        : e.p90 >= 1 ? `<i class="hatch" style="opacity:${Math.min(0.6, spread / (e.p50 + 4) / 3).toFixed(2)}"></i>` : '';
-      // Snow and rain icons: ❄ when snow is the median outcome, a drop with the median rain (water) when it rains.
-      const ic = `${e.p50 >= 0.5 ? '<span class="ic sn" aria-hidden="true">❄</span>' : ''}${e.rain >= 0.05 ? `<span class="ic rn2">💧${String(e.rain).replace(/^0/, '')}</span>` : e.pRain >= 40 ? '<span class="ic rn2">💧</span>' : ''}`;
+      // Spread: the members' 25–75% range in brackets after the median (older data has only 10–90%).
+      const lo = e.p25 ?? e.p10, hi = e.p75 ?? e.p90;
+      const rg = hi >= 1 ? `<span class="rg">(${Math.round(lo)}–${Math.round(hi)})</span>` : '';
+      // Snow and rain icons: ❄ when snow is the median outcome, 🌧 with the median rain (water) when it rains.
+      const ic = `${e.p50 >= 0.5 ? '<span class="ic sn" aria-hidden="true">❄</span>' : ''}${e.rain >= 0.05 ? `<span class="ic rn2">🌧${String(e.rain).replace(/^0/, '')}</span>` : e.pRain >= 40 ? '<span class="ic rn2">🌧</span>' : ''}`;
       return `<td class="${cls(e, i)}" style="background:${col(e.p50)};color:${e.p50 >= 4 ? '#fff' : 'inherit'}"
-      title="${esc(z.name)} ${esc(e.date)}: ${T('新雪中位数', 'median')} ${e.p50}″ (10–90%: ${e.p10}–${e.p90}″), ≥6″ ${e.pSnow6}%${e.water != null ? `, ${T('降水', 'precip')} ${e.water}″` : ''}, ${T('下雨', 'rain')} ${e.pRain ?? '—'}%${e.rain ? ` (${e.rain}″)` : ''}${e.slr ? `, ${Math.round(e.slr)}:1` : ''}, ${T('最高', 'high')} ${e.tMax}°F · ECMWF ${e.ecmwf}″ / GEFS ${e.gefs}″">
-      ${ic}<span class="v">${e.p50 >= 0.5 ? Math.round(e.p50) : ''}</span>${sp}</td>`;
+      title="${esc(z.name)} ${esc(e.date)}: ${T('新雪中位数', 'median')} ${e.p50}″ (25–75%: ${e.p25 ?? '—'}–${e.p75 ?? '—'}″, 10–90%: ${e.p10}–${e.p90}″), ≥6″ ${e.pSnow6}%${e.water != null ? `, ${T('降水', 'precip')} ${e.water}″` : ''}, ${T('下雨', 'rain')} ${e.pRain ?? '—'}%${e.rain ? ` (${e.rain}″)` : ''}${e.slr ? `, ${Math.round(e.slr)}:1` : ''}, ${T('最高', 'high')} ${e.tMax}°F · ECMWF ${e.ecmwf}″ / GEFS ${e.gefs}″">
+      ${ic}<span class="v">${e.p50 >= 0.5 ? Math.round(e.p50) : e.p50 != null && hi >= 1 ? '0' : ''}${rg}</span></td>`;
     }).join('');
     const w = z.weeks || [];
-    const wk = x => x ? `<td class="wk"><b>${Math.round(x.p50)}″</b><br><span class="fine">${Math.round(x.p10)}–${Math.round(x.p90)}</span></td>` : '<td class="wk">—</td>';
+    const wk = x => x ? `<td class="wk" title="10–90%: ${Math.round(x.p10)}–${Math.round(x.p90)}″"><b>${Math.round(x.p50)}″</b><br><span class="fine">(${Math.round(x.p25 ?? x.p10)}–${Math.round(x.p75 ?? x.p90)})</span></td>` : '<td class="wk">—</td>';
     // Second row, like NWAC's table: snow-to-liquid ratio, snow level, ridge wind.
     // Snow level as one curve across the row (cell by cell, joined at the edges), median with the 25–75% band,
     // scaled to this row's own range so the swings show; dashed line = this zone's skiing elevation.
@@ -800,20 +806,17 @@ function renderOutlook() {
     return `<tr><th class="zn"><a href="#${esc(z.id)}">${esc(z.name)}</a><br><span class="fine">${esc((tx(z.days[0]?.surface, 'label') || '').slice(0, EN ? 30 : 18))}</span></th>${cells}${wk(w[0])}${wk(w[1])}</tr>
       ${showX ? `<tr class="xrow"><th class="zn fine">${T('雪水比 · 雪线 · 山脊风', 'SLR · snow level · ridge wind')}</th>${xcells}<td></td><td></td></tr>` : ''}`;
   }).join('');
-  $('#outlook').innerHTML = `<h2>${T('未来 16 天 · 集合预报', 'Next 16 days · ensembles')} <button class="otlx">${showX ? T('简洁', 'Compact') : T('显示雪水比 / 雪线 / 风', 'Show SLR / snow level / wind')}</button>
-    <span class="otlu" role="group" aria-label="${T('成员分歧的显示方式', 'How to show the spread')}">${T('分歧：', 'Spread: ')}${[['bar', T('须线', 'whisker')], ['range', T('范围数字', 'range')], ['hatch', T('斜线阴影', 'hatching')]].map(([k, l]) => `<button data-u="${k}" aria-pressed="${k === uMode}">${l}</button>`).join('')}</span></h2>
+  $('#outlook').innerHTML = `<h2>${T('未来 16 天 · 集合预报', 'Next 16 days · ensembles')} <button class="otlx">${showX ? T('简洁', 'Compact') : T('显示雪水比 / 雪线 / 风', 'Show SLR / snow level / wind')}</button></h2>
     <div class="scroll"><table class="heat"><thead><tr><th class="zn">${T('区域 · 现在雪面', 'Zone · surface now')}</th>${head}<th class="wk">${T('第 1 周', 'Week 1')}</th><th class="wk">${T('第 2 周', 'Week 2')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="legend">${T('每天新雪中位数（英寸）：', 'Median new snow per day (in):')}
       ${[['<0.5', 'var(--c0)'], ['0.5–2', 'var(--c1)'], ['2–4', 'var(--c2)'], ['4–8', 'var(--c3)'], ['8–12', 'var(--c4)'], ['12+', 'var(--c5)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
-      <span>❄ ${T('以雪为主', 'snow')}</span><span>💧.3 ${T('雨量中位数（水，英寸）；只有 💧 = 下雨概率 ≥ 40%', 'median rain (water, in); 💧 alone = rain chance ≥ 40%')}</span>
-      <span>${uMode === 'bar' ? `<span class="wh demo"><i style="left:15%;width:45%"></i><b style="left:30%"></b></span> ${T('须线：成员 10%–90% 的范围（0–24″），竖线是中位数；越长越没把握', 'whisker: the members’ 10–90% range (0–24″), tick = median; longer = less certain')}`
-        : uMode === 'range' ? T('小字：成员 10%–90% 的范围（英寸）', 'small print: the members’ 10–90% range (in)') : `<i class="hatch demo"></i>${T('斜线越浓，成员分歧越大', 'the stronger the hatching, the more the members disagree')}`}</span></div>
+      <span>❄ ${T('以雪为主', 'snow')}</span><span>🌧.3 ${T('雨量中位数（水，英寸）；只有 🌧 = 下雨概率 ≥ 40%', 'median rain (water, in); 🌧 alone = rain chance ≥ 40%')}</span>
+      <span>${T('括号：成员 25%–75% 的范围（英寸）；周合计是每个成员一周加起来再取 25%–75%', 'brackets: the members’ 25–75% range (in); weekly: each member’s week added up, then 25–75%')}</span></div>
     ${showX ? `<div class="legend">${T('第二行：', 'Second row: ')}${T('雪水比（颜色同上面的说明）', 'snow-to-liquid ratio (colours as elsewhere)')} ·
       ${T('雪线曲线（每行按自己的范围缩放，阴影 = 成员 25%–75%，虚线 = 滑雪海拔；数字是千英尺，<b class="warnc">橙</b> 高于滑雪海拔，<b class="bad">红</b> 高于区域顶部）', 'snow-level curve (each row on its own scale, shading = members 25–75%, dashed = skiing elevation; numbers in thousand ft, <b class="warnc">orange</b> above the skiing elevation, <b class="bad">red</b> above the top)')} ·
       ${T('山脊风 mph，箭头指向风吹去的方向：', 'ridge wind mph, arrow points downwind:')} ${[['15–25', 'var(--w1)'], ['25–40', 'var(--w2)'], ['40+', 'var(--w3)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>` : ''}
     <p class="fine">${T('ECMWF 集合（51 个成员）和 GEFS（31 个成员），滑雪海拔，雪量按湿球温度的雪水比换算。雪线和山脊风只有 ECMWF 集合（GEFS 在 Open-Meteo 上没有高空层）：雪线 = 温度廓线（滑雪海拔、850、700 hPa）降到 0°C 的高度减 1,000 ft；山脊风 = 区域顶部高度的自由大气风 × 0.8，白天（6–18 点）平均，取成员中位数。第 9 天以后（浅色）只看趋势。', 'ECMWF ensemble (51 members) and GEFS (31 members) at the skiing elevation, snow from a wet-bulb snow-to-liquid ratio. Snow level and ridge wind come from the ECMWF ensemble only (GEFS has no upper levels on Open-Meteo): snow level = the 0°C height of the temperature profile (skiing elevation, 850, 700 hPa) minus 1,000 ft; ridge wind = 0.8 × free-air wind at the zone top, daytime (6 am–6 pm) mean, member median. After day 9 (faded) look at trends only.')}</p>`;
   $('#outlook .otlx').onclick = () => { localStorage.setItem('otlx', showX ? '0' : '1'); renderOutlook(); };
-  for (const b of document.querySelectorAll('#outlook .otlu button')) b.onclick = () => { localStorage.setItem('otlu', b.dataset.u); renderOutlook(); };
 }
 
 function renderAfd() {

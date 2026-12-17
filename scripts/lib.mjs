@@ -687,6 +687,8 @@ export function blendWx({ nws, nwac, models = [], i }) {
     slr: slrs.length ? slrs[slrs.length >> 1] : null,
     slrRange: slrs.length > 1 ? [slrs[0], slrs[slrs.length - 1]] : null,
     fzlFt: fz,
+    cloudPct: (c => (c.length ? c[c.length >> 1] : null))(models.map(m => m.days[i]?.cloudPct).filter(v => v != null).sort((a, b) => a - b)),
+    cloudN: models.filter(m => m.days[i]?.cloudPct != null).length,
     rainModels: rains.length ? `${rainy}/${rains.length}` : null,
     rainLikely: rains.length >= 3 && rainy / rains.length >= 0.5,
     snowLevelMaxFt: nwac?.snowLevelMaxFt ?? nws?.snowLevelMaxFt ?? null,
