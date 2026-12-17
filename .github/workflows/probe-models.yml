@@ -1,20 +1,16 @@
-name: Probe GitHub Models (temporary)
+name: Probe offline translation (temporary)
 on: workflow_dispatch
 permissions:
   contents: read
-  models: read
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          for u in https://models.github.ai/inference/chat/completions https://models.inference.ai.azure.com/chat/completions; do
-            echo "== $u"
-            curl -sS -i -X POST "$u" -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" \
-              -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"Translate to Chinese: wind slab"}]}' | head -c 1500; echo
-          done
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.12' }
+      - run: |
+          time pip install -q argostranslate
+          echo '["wind slab","storm slab","persistent slab","wet loose","dry loose","cornice","surface hoar","facets","crust","Considerable","Moderate","Low","High","Stevens Pass","Snoqualmie Pass"]' > /tmp/terms.json
+          echo '{"a":"Expect increasingly stormy weather and rising avalanche danger Thursday afternoon. Avoid slopes holding wind-drifted snow and steer toward more sheltered terrain, where you will also find the best snow conditions.","b":"Light to moderate snowfall overnight will add to the wind slab problem near ridgelines. Watch for shooting cracks and cornice growth near Stevens Pass; danger rises to Considerable above treeline.","c":"Buried surface hoar was reported 40 cm down on a crust at 5000 ft on north aspects."}' > /tmp/in.json
+          time python scripts/argos-translate.py /tmp/terms.json < /tmp/in.json
