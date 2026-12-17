@@ -42,6 +42,7 @@ jobs:
         with:
           path: |
             .http-cache
+            .station-hist
             site/cams
           key: http-${{ github.run_id }}
           restore-keys: http-
@@ -78,6 +79,7 @@ jobs:
         with:
           path: |
             .http-cache
+            .station-hist
             site/cams
           key: http-${{ github.run_id }}
       - uses: actions/configure-pages@v5

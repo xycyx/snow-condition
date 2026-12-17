@@ -209,12 +209,24 @@ for (const st of cfg.nwacStationPages || []) {
 // Station pages show only 24 hours. Keep a rolling 14-day history (in the deployed site) so each
 // station can report the snow since the last storm began and the snow above the last crust.
 const histFile = join(dirname(out), 'station-hist.json');
+// Two copies, merged: the Actions cache (.station-hist, restored before this step) and the deployed site.
+// Either can be missing on a given run; the deployed one alone kept failing and the history never grew past a day.
+const cacheHistFile = join(root, '.station-hist', 'station-hist.json');
 const prevHist = await (async () => {
+  const parts = [];
+  try { parts.push(JSON.parse(await readFile(cacheHistFile, 'utf8'))); } catch {}
   if (repo) {
     const [owner, name] = repo.split('/');
-    try { return await get(`https://${owner.toLowerCase()}.github.io/${name}/data/station-hist.json`, { tries: 1, noCache: true }); } catch { return {}; }
+    try { parts.push(await get(`https://${owner.toLowerCase()}.github.io/${name}/data/station-hist.json`, { tries: 2, noCache: true })); }
+    catch (e) { console.log(`  站点历史：读部署的 station-hist.json 失败：${e.message.slice(0, 120)}`); }
+  } else {
+    try { parts.push(JSON.parse(await readFile(histFile, 'utf8'))); } catch {}
   }
-  try { return JSON.parse(await readFile(histFile, 'utf8')); } catch { return {}; }
+  const out = {};
+  for (const p of parts) for (const [k, v] of Object.entries(p || {})) out[k] = mergeHistory(out[k], v, now.getTime());
+  const span = v => v?.length ? Math.round((v[v.length - 1][0] - v[0][0]) / 36e5) : 0;
+  console.log(`  站点历史：读到 ${parts.length} 份，最长 ${Math.max(0, ...Object.values(out).map(span))} 小时`);
+  return out;
 })();
 const stationHist = {};
 for (const s of Object.values(nwacSt)) {
@@ -571,6 +583,7 @@ if (CACHE_MAX_MS) {
 }
 await writeFile(out, JSON.stringify(data));
 await writeFile(histFile, JSON.stringify(stationHist));
+await mkdir(dirname(cacheHistFile), { recursive: true }).then(() => writeFile(cacheHistFile, JSON.stringify(stationHist))).catch(() => {});
 console.log(`wrote ${out}`);
 for (const [k, v] of Object.entries(status)) console.log(`  ${k}: ok ${v.ok}, fail ${v.fail}${v.errors.length ? ' — ' + v.errors.join('; ') : ''}`);
 for (const z of zones.slice(2, 5)) {
