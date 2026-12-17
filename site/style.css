@@ -404,13 +404,15 @@ table.heat td .ic.rn2{right:2px;color:#1f6fb5}
 table.heat td[style*="color:#fff"] .ic.rn2{color:#d8ecff}
 table.heat td .ic.sky{position:static;display:block;font-size:14px;line-height:1.1;font-weight:400}
 table.heat .rg{font-size:9.5px;font-weight:500;opacity:.85;margin-left:2px}
-table.heat td.x .xc{position:relative;display:block;height:30px}
-svg.slc{position:absolute;left:-2px;right:-2px;top:0;width:calc(100% + 4px);height:30px;overflow:visible}
-svg.slc .band{fill:#e6851e;opacity:.18}
-svg.slc .med{fill:none;stroke:#e6851e;stroke-width:2}
+table.heat.sl td:not(.x):not(.wk){height:56px}
+svg.slc{position:absolute;left:-1px;top:0;width:calc(100% + 2px);height:100%;overflow:visible;pointer-events:none}
+svg.slc .band{fill:#f39c34;opacity:.28}
+svg.slc .med{fill:none;stroke:#f39c34;stroke-width:2.2}
 svg.slc .med.bad{stroke:#c0392b}
-svg.slc .ski{stroke:var(--mute);stroke-dasharray:3 3;stroke-width:1;opacity:.6}
-table.heat td.x .xc .xl{position:absolute;left:0;right:0;bottom:-1px;font-size:9.5px}
+svg.slc .ski{stroke:#8a96a8;stroke-dasharray:3 3;stroke-width:1;opacity:.8}
+table.heat td .xl{position:absolute;right:3px;bottom:1px;font-size:9px;font-weight:600;line-height:1;opacity:.9}
+table.heat td .xl.warnc{color:#f39c34}table.heat td .xl.bad{color:#e74c3c}
+table.heat td .v,table.heat td .ic{position:relative;z-index:1}table.heat td .ic{position:absolute}
 .sd .hb .rainic{position:absolute;top:-16px;left:50%;transform:translateX(-50%);font-size:12px;line-height:1}
 table.heat td:not(.wk):not(.x){min-width:44px}
 table.heat td .v{white-space:nowrap}

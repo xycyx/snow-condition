@@ -838,6 +838,24 @@ function renderOutlook() {
   const rows = data.zones.map(z => {
     const cls = (e, i) => `${e.date < today ? 'past' : ''} ${i >= 8 ? 'lr' : ''}`;
     const ens = z.ens || [];
+    // Snow level as one curve across the snow row, drawn over the cells (cell by cell, joined at the edges):
+    // median with the 25–75% band, scaled to this row's own range so the swings show; dashed = skiing elevation.
+    const CH = 56, PAD = 7;
+    const slAll = ens.flatMap(e => [e.snowLevel?.p25, e.snowLevel?.p75]).concat(z.bands?.ski).filter(v => v != null);
+    const sLo = Math.max(0, Math.min(...slAll) - 300), sHi = Math.max(...slAll) + 300;
+    const yS = v => (CH - PAD - (Math.min(sHi, Math.max(sLo, v)) - sLo) / (sHi - sLo || 1) * (CH - 2 * PAD)).toFixed(1);
+    const slv = ens.map(e => e.snowLevel);
+    const edge = (i, k, side) => { const a = slv[i]?.[k], b = slv[i + side]?.[k]; return a == null ? null : b == null ? a : (a + b) / 2; };
+    const skiY = yS(z.bands?.ski ?? 0);
+    const slCurve = (e, i) => {
+      const sl = e.snowLevel;
+      if (sl?.p50 == null) return '';
+      const slc = sl.p50 > z.topFt ? 'bad' : sl.p50 > (z.bands?.ski ?? z.baseFt) ? 'warnc' : '';
+      return `<svg class="slc" viewBox="0 0 100 ${CH}" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" x2="100" y1="${skiY}" y2="${skiY}" class="ski" vector-effect="non-scaling-stroke"/>
+          ${sl.p25 != null && sl.p75 != null ? `<polygon class="band" points="0,${yS(edge(i, 'p75', -1))} 50,${yS(sl.p75)} 100,${yS(edge(i, 'p75', 1))} 100,${yS(edge(i, 'p25', 1))} 50,${yS(sl.p25)} 0,${yS(edge(i, 'p25', -1))}"/>` : ''}
+          <polyline class="med ${slc}" points="0,${yS(edge(i, 'p50', -1))} 50,${yS(sl.p50)} 100,${yS(edge(i, 'p50', 1))}" vector-effect="non-scaling-stroke"/></svg><span class="xl ${slc}">${kft(sl.p50)}</span>`;
+    };
     const cells = ens.map((e, i) => {
       // Spread: the members' 25–75% range in brackets after the median (older data has only 10–90%).
       const lo = e.p25 ?? e.p10, hi = e.p75 ?? e.p90;
@@ -851,43 +869,27 @@ function renderOutlook() {
       const ic = `${e.p50 >= 0.5 ? '<span class="ic sn" aria-hidden="true">❄</span>' : ''}${e.rain >= 0.05 ? `<span class="ic rn2">🌧${String(e.rain).replace(/^0/, '')}</span>` : e.pRain >= 40 ? '<span class="ic rn2">🌧</span>' : ''}${sk ? `<span class="ic sky">${sk[1]}</span>` : ''}`;
       return `<td class="${cls(e, i)}" style="background:${col(e.p50)};color:${e.p50 >= 4 ? '#fff' : 'inherit'}"
       title="${esc(z.name)} ${esc(e.date)}: ${T('新雪中位数', 'median')} ${e.p50}″ (25–75%: ${e.p25 ?? '—'}–${e.p75 ?? '—'}″, 10–90%: ${e.p10}–${e.p90}″), ≥6″ ${e.pSnow6}%${e.water != null ? `, ${T('降水', 'precip')} ${e.water}″` : ''}, ${T('下雨', 'rain')} ${e.pRain ?? '—'}%${e.rain ? ` (${e.rain}″)` : ''}${e.slr ? `, ${Math.round(e.slr)}:1` : ''}${e.sky ? `, ${T('云量', 'cloud')} ${e.sky.p50}% (${T('晴天概率', 'clear-day chance')} ${e.sky.pClear}%)` : ''}, ${T('最高', 'high')} ${e.tMax}°F · ECMWF ${e.ecmwf}″ / GEFS ${e.gefs}″">
-      ${ic}<span class="v">${e.p50 >= 0.5 ? Math.round(e.p50) : e.p50 != null && hi >= 1 ? '0' : ''}${rg}</span></td>`;
+      ${showX ? slCurve(e, i) : ''}${ic}<span class="v">${e.p50 >= 0.5 ? Math.round(e.p50) : e.p50 != null && hi >= 1 ? '0' : ''}${rg}</span></td>`;
     }).join('');
     const w = z.weeks || [];
     const wk = x => x ? `<td class="wk" title="25–75%: ${Math.round(x.p25 ?? x.p10)}–${Math.round(x.p75 ?? x.p90)}″ · 10–90%: ${Math.round(x.p10)}–${Math.round(x.p90)}″"><b>${Math.round(x.p50)}″</b><br><span class="fine">(±${Math.max(1, Math.round(((x.p75 ?? x.p90) - (x.p25 ?? x.p10)) / 2))})</span></td>` : '<td class="wk">—</td>';
-    // Second row, like NWAC's table: snow-to-liquid ratio, snow level, ridge wind.
-    // Snow level as one curve across the row (cell by cell, joined at the edges), median with the 25–75% band,
-    // scaled to this row's own range so the swings show; dashed line = this zone's skiing elevation.
-    const CH = 30;
-    const slAll = ens.flatMap(e => [e.snowLevel?.p25, e.snowLevel?.p75]).concat(z.bands?.ski).filter(v => v != null);
-    const sLo = Math.max(0, Math.min(...slAll) - 300), sHi = Math.max(...slAll) + 300;
-    const yS = v => (CH - (Math.min(sHi, Math.max(sLo, v)) - sLo) / (sHi - sLo || 1) * CH).toFixed(1);
-    const slv = ens.map(e => e.snowLevel);
-    const edge = (i, k, side) => { const a = slv[i]?.[k], b = slv[i + side]?.[k]; return a == null ? null : b == null ? a : (a + b) / 2; };
-    const skiY = yS(z.bands?.ski ?? 0);
     const xcells = ens.map((e, i) => {
       const k = e.p50 >= 0.5 ? slrInfo(e.slr) : null, sl = e.snowLevel, wd = e.wind;
-      const slc = sl?.p50 == null ? '' : sl.p50 > z.topFt ? 'bad' : sl.p50 > (z.bands?.ski ?? z.baseFt) ? 'warnc' : '';
-      const cv = sl?.p50 == null ? '' : `<svg class="slc" viewBox="0 0 100 ${CH}" preserveAspectRatio="none" aria-hidden="true">
-          <line x1="0" x2="100" y1="${skiY}" y2="${skiY}" class="ski" vector-effect="non-scaling-stroke"/>
-          ${sl.p25 != null && sl.p75 != null ? `<polygon class="band" points="0,${yS(edge(i, 'p75', -1))} 50,${yS(sl.p75)} 100,${yS(edge(i, 'p75', 1))} 100,${yS(edge(i, 'p25', 1))} 50,${yS(sl.p25)} 0,${yS(edge(i, 'p25', -1))}"/>` : ''}
-          <polyline class="med ${slc}" points="0,${yS(edge(i, 'p50', -1))} 50,${yS(sl.p50)} 100,${yS(edge(i, 'p50', 1))}" vector-effect="non-scaling-stroke"/></svg>`;
       return `<td class="x ${cls(e, i)}" title="${esc(e.date)}: ${T('SLR', 'SLR')} ${e.slr ? Math.round(e.slr) + ':1' : '—'}${sl ? ` · ${T('雪线', 'snow level')} ${ftx(sl.p50)} ft (${ftx(sl.p25)}–${ftx(sl.p75)})` : ''}${wd ? ` · ${T('山脊风', 'ridge wind')} ${T(`${dirTxt(compass(wd.dir))}风`, `from ${compass(wd.dir)}`)} ${wd.p25}–${wd.p75} mph` : ''}${e.gust != null ? ` · ${T('最大阵风', 'max gust')} ${e.gust} mph` : ''}">
         <span class="xs" style="color:${k ? k[1] : 'var(--mute)'}">${k ? `${Math.round(e.slr)}:1` : '·'}</span>
-        <span class="xc">${cv}<span class="xl ${slc}">${sl ? kft(sl.p50) : ''}</span></span>
         <span class="xw" style="background:${wcol(wd?.p50)}">${wd ? `${arr(wd.dir)}${wd.p50}` : ''}${e.gust != null ? `<span class="xg${e.gust >= 40 ? ' bad' : ''}">(${e.gust})</span>` : ''}</span></td>`;
     }).join('');
     return `<tr><th class="zn"><a href="#${esc(z.id)}">${esc(z.name)}</a><br><span class="fine">${esc((tx(z.days[0]?.surface, 'label') || '').slice(0, EN ? 30 : 18))}</span></th>${cells}${wk(w[0])}${wk(w[1])}</tr>
-      ${showX ? `<tr class="xrow"><th class="zn fine">${T('SLR · 雪线 · 山脊风', 'SLR · snow level · ridge wind')}</th>${xcells}<td></td><td></td></tr>` : ''}`;
+      ${showX ? `<tr class="xrow"><th class="zn fine">${T('SLR · 山脊风', 'SLR · ridge wind')}</th>${xcells}<td></td><td></td></tr>` : ''}`;
   }).join('');
   $('#outlook').innerHTML = `<h2>${T('全州未来 16 天 · 集合预报', 'Statewide · next 16 days · ensembles')} <button class="otlx">${showX ? T('简洁', 'Compact') : T('显示 SLR / 雪线 / 风', 'Show SLR / snow level / wind')}</button></h2>
-    <div class="scroll"><table class="heat"><thead><tr><th class="zn">${T('区域 · 现在雪况', 'Zone · snow now')}</th>${head}<th class="wk">${T('第 1 周', 'Week 1')}</th><th class="wk">${T('第 2 周', 'Week 2')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+    <div class="scroll"><table class="heat${showX ? ' sl' : ''}"><thead><tr><th class="zn">${T('区域 · 现在雪况', 'Zone · snow now')}</th>${head}<th class="wk">${T('第 1 周', 'Week 1')}</th><th class="wk">${T('第 2 周', 'Week 2')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="legend">${T('每天新雪中位数（英寸）：', 'Median new snow per day (in):')}
       ${[['<0.5', 'var(--c0)'], ['0.5–2', 'var(--c1)'], ['2–4', 'var(--c2)'], ['4–8', 'var(--c3)'], ['8–12', 'var(--c4)'], ['12+', 'var(--c5)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
       <span>❄ ${T('以雪为主', 'snow')}</span><span>☀️🌤⛅☁️ ${T('不下雪的日子：出行时段（7–16 点）云量，ECMWF 成员中位数', 'dry days: touring-hours (7–16) cloud cover, ECMWF member median')}</span><span>🌧.3 ${T('雨量中位数（水，英寸）；只有 🌧 = 下雨概率 ≥ 40%', 'median rain (water, in); 🌧 alone = rain chance ≥ 40%')}</span>
       <span>${T('括号 ±：成员 25%–75% 范围宽度的一半（英寸），鼠标悬停看具体范围；雪量分布偏向多的一侧，所以上下不完全对称。周合计是每个成员一周加起来再算', 'brackets ±: half the width of the members’ 25–75% range (in); hover for the exact range. Snow amounts skew high, so it is not quite symmetric. Weekly: each member’s week added up first')}</span></div>
-    ${showX ? `<div class="legend">${T('第二行：', 'Second row: ')}${T('SLR（颜色同上面的说明）', 'snow-to-liquid ratio (colours as elsewhere)')} ·
-      ${T('雪线曲线（每行按自己的范围缩放，阴影 = 成员 25%–75%，虚线 = 滑雪海拔；数字是千英尺，<b class="warnc">橙</b> 高于滑雪海拔，<b class="bad">红</b> 高于区域顶部）', 'snow-level curve (each row on its own scale, shading = members 25–75%, dashed = skiing elevation; numbers in thousand ft, <b class="warnc">orange</b> above the skiing elevation, <b class="bad">red</b> above the top)')} ·
+    ${showX ? `<div class="legend">${T('雪格子里的橙线：雪线（每行按自己的范围缩放，阴影 = 成员 25%–75%，虚线 = 滑雪海拔，线在虚线上方就是滑雪海拔可能下雨；右下角数字是千英尺，<b class="warnc">橙</b> 高于滑雪海拔，<b class="bad">红</b> 高于区域顶部）', 'orange line in the snow cells: snow level (each row on its own scale, shading = members 25–75%, dashed = skiing elevation, so a line above the dash means rain is possible there; the corner number is thousand ft, <b class="warnc">orange</b> above the skiing elevation, <b class="bad">red</b> above the top)')} ·
+      ${T('第二行：', 'Second row: ')}${T('SLR（颜色同上面的说明）', 'snow-to-liquid ratio (colours as elsewhere)')} ·
       ${T('山脊风 mph（白天平均持续风，箭头指向风吹去的方向），括号里是当天最大阵风中位数（10 m，红 ≥ 40）：', 'ridge wind mph (daytime mean sustained, arrow points downwind); in brackets the median daily max gust (10 m, red ≥ 40):')} ${[['15–25', 'var(--w1)'], ['25–40', 'var(--w2)'], ['40+', 'var(--w3)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>` : ''}
     ${note(`${T('ECMWF 集合（51 个成员）和 GEFS（31 个成员），滑雪海拔，雪量按湿球温度的 SLR 换算。雪线和山脊风只有 ECMWF 集合（GEFS 在 Open-Meteo 上没有高空层）：雪线 = 温度廓线（滑雪海拔、850、700 hPa）降到 0°C 的高度减 1,000 ft；山脊风 = 区域顶部高度的自由大气风 × 0.8，白天（6–18 点）平均，取成员中位数。第 9 天以后（浅色）只看趋势。', 'ECMWF ensemble (51 members) and GEFS (31 members) at the skiing elevation, snow from a wet-bulb snow-to-liquid ratio. Snow level and ridge wind come from the ECMWF ensemble only (GEFS has no upper levels on Open-Meteo): snow level = the 0°C height of the temperature profile (skiing elevation, 850, 700 hPa) minus 1,000 ft; ridge wind = 0.8 × free-air wind at the zone top, daytime (6 am–6 pm) mean, member median. After day 9 (faded) look at trends only.')}`, '集合预报怎么算的', 'How the ensembles work')}`;
   $('#outlook .otlx').onclick = () => { localStorage.setItem('otlx', showX ? '0' : '1'); renderOutlook(); };
