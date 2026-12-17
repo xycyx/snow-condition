@@ -26,12 +26,13 @@ Write in Simplified Chinese. Be concrete and short: name zones, aspects, elevati
 - "weatherBriefEn": the same paragraph as "weatherBrief", in English.
 - "discussion.points": 5–8 key points from the NWAC and NWS forecast discussions, each with its source ("NWAC" / "NWS Seattle" / …) and a Chinese and an English version. Faithful to what the forecasters wrote, including their stated confidence and timing.
 - "discussion.lesson": a detailed explainer in Chinese, 3–6 sections, that teaches the weather systems behind this forecast to a skier who wants to learn mountain weather. For each section: name the feature (keep the English term in parentheses on first use, e.g. 低压槽 (trough), 高压脊 (ridge), 大气河 (atmospheric river), 冷锋 (cold front), Puget Sound Convergence Zone, 东风 (east flow / offshore flow), 雪线 (snow level), 冻结高度 (freezing level), 地形抬升 (orographic lift), 雨影 (rain shadow)); explain the mechanism in plain words; tie it to this week's numbers and zones (why the west slopes get more than Blewett, why the snow level rises, why one pass gets east wind); and say what to watch in future forecasts or on the stations to see it happening. Only explain features that are actually in this forecast. Accurate meteorology, no padding; 120–250 Chinese characters per section.
+- "obsNotes": for every item in "observationsToRead", its id, a one-sentence Chinese gist (what the observer found: surface, instability, weather, access; keep snow-science terms in English), and 2–6 tags. Each tag: "zh" (short Chinese label; snow-science terms such as wind slab, rain crust, surface hoar, facets, graupel, wind buff stay English), "en", and "kind": inst (signs of instability: shooting cracks, collapsing, avalanches, failed tests), ok (looked and found no instability), surf (snow surface quality), wx (weather), access (cover, obstacles, road/trail). Only what the text says.
 - Do not give terrain advice beyond what the NWAC problems and bands support. Remind that the final call is made in the field.`;
 
 export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['headline', 'weatherBrief', 'weatherBriefEn', 'discussion', 'days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
+  required: ['headline', 'weatherBrief', 'weatherBriefEn', 'discussion', 'obsNotes', 'days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
   properties: {
     headline: {
       type: 'object', additionalProperties: false, required: ['zh', 'en'],
@@ -94,6 +95,22 @@ export const SCHEMA = {
       },
     },
     hazards: { type: 'array', items: { type: 'string' }, description: 'Key avalanche and weather hazards to watch' },
+    obsNotes: {
+      type: 'array',
+      items: {
+        type: 'object', additionalProperties: false, required: ['id', 'gist', 'tags'],
+        properties: {
+          id: { type: 'string' }, gist: { type: 'string' },
+          tags: {
+            type: 'array',
+            items: {
+              type: 'object', additionalProperties: false, required: ['zh', 'en', 'kind'],
+              properties: { zh: { type: 'string' }, en: { type: 'string' }, kind: { type: 'string', enum: ['inst', 'ok', 'surf', 'wx', 'access'] } },
+            },
+          },
+        },
+      },
+    },
     uncertainty: { type: 'string', description: 'Where forecasts disagree or data is missing' },
   },
 };
@@ -112,6 +129,13 @@ export function summaryInput(data) {
       return [k, { issued: v.issued, keyMessages: trim(sec['KEY MESSAGES'], 1200), synopsis: trim(sec.SYNOPSIS, 800), shortTerm: trim(sec['SHORT TERM'], 1500), longTerm: trim(sec['LONG TERM'], 1000) }];
     })),
     regionalSummary: data.brief?.text?.en,
+    // Recent field observations near the zones, to tag and summarise one by one (obsNotes).
+    observationsToRead: (() => {
+      const seen = new Set();
+      return data.zones.flatMap(z => (z.observations || []).filter(o => (o.km ?? 99) <= 25)).filter(o => !seen.has(o.id) && seen.add(o.id))
+        .sort((a, b) => (b.date || '').localeCompare(a.date || '')).slice(0, 40)
+        .map(o => ({ id: o.id, date: o.date, place: o.place, observer: o.observer, flags: o.flags, text: trim(o.text, 700) }));
+    })(),
     zones: data.zones.map(z => ({
       zone: z.name,
       nwacZone: z.nwac?.zone,

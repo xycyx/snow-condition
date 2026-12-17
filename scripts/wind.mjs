@@ -91,13 +91,17 @@ export function flowType(deg, mph, zoneId = '') {
   return { k: 'north', zh: '西北风/北风：锋后冷空气，常有阵雪和普吉特湾汇聚带（PSCZ），雪轻', en: 'Northwesterly / northerly: post-frontal cold air, showers and the Puget Sound Convergence Zone, light snow' };
 }
 
-// Wind penalty on the snow index: fixed steps on the touring-hours sustained wind, one table for the
-// skiing elevation (what you ski in) and a gentler one for the ridges (wind crust, scoured and loaded
-// slopes; you can stay off them). The penalty is the LARGER of the two, not their sum; storm days halve it
-// (deep new snow in the trees still skis). Base-area wind is shown but not scored.
+// Wind penalty on the ski index: fixed steps on the touring-hours sustained wind, one table for the skiing
+// elevation (what you ski in) and a gentler one for the ridges (wind crust, scoured and loaded slopes; you can stay
+// off them). The penalty is the LARGER of the two, not their sum. The steps follow the blowing-snow threshold:
+// dry snow starts to drift at a 10 m wind of about 7.7 m/s ≈ 17 mph (Li & Pomeroy 1997, J. Geophys. Res.), so
+// above ~17 mph the surface is being rearranged (wind slab, wind crust, sastrugi) and the penalty climbs quickly.
+// Storm days take 40% off (deep new snow in the trees still skis), but not when the skiing elevation itself is at
+// 25 mph or more. Wind that keeps changing direction (or opposite low-level and upper winds) leaves no sheltered
+// aspect, so it costs up to 8 more.
 export const WIND_STEPS = {
-  ski: [[10, 0], [15, 3], [20, 6], [30, 12], [40, 20], [Infinity, 30]], // [below mph, points]
-  top: [[20, 0], [30, 3], [40, 6], [50, 10], [Infinity, 15]],
+  ski: [[10, 0], [17, 5], [25, 12], [32, 22], [40, 32], [Infinity, 45]], // [below mph, points]
+  top: [[20, 0], [30, 5], [40, 10], [50, 18], [Infinity, 26]],
 };
 export const stepOf = (mph, steps) => mph == null ? null : steps.find(([lim]) => mph < lim)[1];
 
@@ -121,26 +125,38 @@ export function windDay(rows, win, B, { nwacHi = null, nwacDir = null, zoneId = 
   const w850 = mean(F.map(r => r.w850));
   const flow = flowType(d850, w850, zoneId);
   const shear = d850 != null && d700 != null && Math.abs(((d700 - d850 + 540) % 360) - 180) > 90;
+  // How much the wind direction wanders over the snowfall window and the day: 1 = steady, 0 = all over the place
+  // (speed-weighted mean resultant length of the 850 and 700 hPa winds above 10 mph).
+  const vec = F.flatMap(r => [[r.w850, r.d850], [r.w700, r.d700]]).filter(([sp, d]) => sp != null && d != null && sp >= 10);
+  let su = 0, sv = 0, sw = 0;
+  for (const [sp, d] of vec) { su += sp * Math.sin(d * Math.PI / 180); sv += sp * Math.cos(d * Math.PI / 180); sw += sp; }
+  const steady = vec.length >= 4 && sw ? Math.round(Math.hypot(su, sv) / sw * 100) / 100 : null;
   const ridgeDeg = nwacDir && COMPASS_DEG[nwacDir.toUpperCase()] != null ? COMPASS_DEG[nwacDir.toUpperCase()] : d700 ?? d850;
   return {
     bands,
     flow: flow && { ...flow, deg: d850 == null ? null : Math.round(d850), dir: compass(d850), mph: w850 == null ? null : Math.round(w850) },
     aloft: d700 == null ? null : { deg: Math.round(d700), dir: compass(d700), mph: Math.round(mean(F.map(r => r.w700)) ?? 0) },
-    shear,
+    shear, steady,
     ridgeDir: compass(ridgeDeg), ridgeDirSrc: nwacDir ? 'NWAC' : 'model',
     lee: leeAspects(ridgeDeg),
   };
 }
 
-/** → { total, ski: {mph, pts}, top: {mph, pts}, from: 'ski'|'top'|null, raw, storm } */
+/** → { total, ski: {mph, pts}, top: {mph, pts}, from: 'ski'|'top'|null, raw, storm, vary: {pts, steady, shear} } */
 export function windPenalty(w, { storm = false } = {}) {
   if (!w?.bands) return null;
   const ski = { mph: w.bands.ski?.mph ?? null }, top = { mph: w.bands.top?.mph ?? null };
   ski.pts = stepOf(ski.mph, WIND_STEPS.ski); top.pts = stepOf(top.mph, WIND_STEPS.top);
   if (ski.pts == null && top.pts == null) return null;
-  const raw = Math.max(ski.pts ?? 0, top.pts ?? 0);
-  const from = raw === 0 ? null : (ski.pts ?? 0) >= (top.pts ?? 0) ? 'ski' : 'top';
-  return { total: storm ? Math.round(raw / 2) : raw, raw, ski, top, from, storm };
+  const base = Math.max(ski.pts ?? 0, top.pts ?? 0);
+  const from = base === 0 ? null : (ski.pts ?? 0) >= (top.pts ?? 0) ? 'ski' : 'top';
+  // Wandering or sheared wind only matters when it is strong enough to move snow.
+  const moving = (ski.mph ?? 0) >= 12 || (top.mph ?? 0) >= 25;
+  const varyPts = !moving ? 0 : (w.steady != null && w.steady < 0.5) ? 8 : (w.steady != null && w.steady < 0.7) || w.shear ? 4 : 0;
+  const raw = base + varyPts;
+  const soften = storm && (ski.mph ?? 0) < 25;
+  return { total: soften ? Math.round(raw * 0.6) : raw, raw, ski, top, from, storm: soften,
+    vary: varyPts ? { pts: varyPts, steady: w.steady ?? null, shear: !!w.shear } : null };
 }
 
 export { ASP_ZH };

@@ -32,3 +32,12 @@ test('station SLR: loose bounds lean on temperature, tight bounds keep the measu
   const big = slrEstimate({ snowIn: 12, sweIn: 1, tempF: 28 });
   assert.equal(big.src, 'obs'); assert.equal(big.slr, 12);
 });
+
+import { npsGate } from '../scripts/lib.mjs';
+test('NPS gate: dated and undated closures', () => {
+  const g = npsGate(['Paradise Road Status: Gate closed at Longmire, projected to remain closed',
+    'The road is open to Longmire. The gate at Longmire to Paradise is closed for the night to support public safety and is NOT projected to open tomorrow, Thursday 12-17-2026'], '2026-12-17T03:19:00Z');
+  assert.deepEqual([...g.closed].sort(), ['2026-12-16', '2026-12-17']);
+  assert.match(g.note, /12\/17/);
+  assert.equal(npsGate(['Nisqually Entrance to Longmire OPEN'], '2026-12-17T03:19:00Z').closed.size, 0);
+});

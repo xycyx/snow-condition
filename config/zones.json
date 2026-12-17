@@ -257,6 +257,17 @@
             "gate",
             "chain"
           ]
+        },
+        {
+          "url": "https://www.nps.gov/mora/planyourvisit/conditions.htm",
+          "label": "NPS 雷尼尔山公告",
+          "labelEn": "NPS Mount Rainier alerts & conditions",
+          "words": [
+            "Longmire",
+            "Paradise",
+            "gate",
+            "projected to"
+          ]
         }
       ]
     },

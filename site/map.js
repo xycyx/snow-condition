@@ -59,6 +59,8 @@
       steps: [[0, '#eef2f5', '0'], [0.1, '#a1d99b', '0.1–0.4'], [0.5, '#41ab5d', '0.5–0.9'], [1, '#006d2c', '1–1.9'], [2, '#00441b', '2+']] },
     rain: { label: T('24h 降雨', '24h rain'), get: s => s.rainIn,
       steps: [[0, '#eef2f5', T('无', 'none')], [0.05, '#fdae6b', T('少量', 'trace')], [0.2, '#f16913', '0.2–0.5'], [0.5, '#a63603', '0.5+']] },
+    wind: { label: T('当前风速', 'Wind now'), get: s => s.windMph,
+      steps: [[0, '#eef2f5', '<10'], [10, '#fdd49e', '10–19'], [20, '#fc8d59', '20–29'], [30, '#d7301f', '30–39'], [40, '#7f0000', '40+']] },
     gust: { label: T('24h 最大阵风', '24h max gust'), get: s => s.gustMax24Mph,
       steps: [[0, '#eef2f5', '<15'], [15, '#fdd49e', '15–29'], [30, '#fc8d59', '30–49'], [50, '#d7301f', '50–69'], [70, '#7f0000', '70+']] },
     temp: { label: T('当前气温', 'Temp now'), get: s => s.tempF,
@@ -127,11 +129,11 @@
       const icon = L.divIcon({ className: 'zsc', iconSize: null,
         html: `<div class="zcard${d.blocked ? ' closed' : ''}" style="--c:${c}"><b>${d.snow ?? '—'}</b><span><em>${d.blocked ? '🚧 ' : ''}${esc(z.name)}</em><small>${'Avy'} ${digits}</small></span></div>` });
       L.marker(z.point, { icon, title: z.name, zIndexOffset: d.blocked ? 400 : 500 })
-        .bindPopup(`<div class="pop"><b>${esc(z.name)}</b><p>${d.blocked ? T('🚧 这一天路不通<br>', '🚧 Road closed this day<br>') : ''}${T('雪况', 'Snow')} ${d.snow ?? '—'} · ${esc(window.verdict(d.verdict))}<br>${T('安全', 'Safety')} ${d.safety ?? '—'}</p>${d.surface ? `<p>${T('雪面', 'Surface')}: ${esc(window.tx(d.surface, 'label'))}</p>` : ''}<a href="#${esc(z.id)}">${T('看详情', 'Details')}</a></div>`)
+        .bindPopup(`<div class="pop"><b>${esc(z.name)}</b><p>${d.blocked ? T('🚧 这一天路不通<br>', '🚧 Road closed this day<br>') : ''}${T('滑雪指数', 'Ski index')} ${d.snow ?? '—'} · ${esc(window.verdict(d.verdict))}<br>${T('安全', 'Safety')} ${d.safety ?? '—'}</p>${d.surface ? `<p>${T('雪面', 'Surface')}: ${esc(window.tx(d.surface, 'label'))}</p>` : ''}<a href="#${esc(z.id)}">${T('看详情', 'Details')}</a></div>`)
         .addTo(layers.scores);
     }
     const rated = data.zones.some(z => z.days[day]?.safety != null);
-    $('legend').innerHTML = `<b>${T('雪况', 'Snow')}</b>` +
+    $('legend').innerHTML = `<b>${T('滑雪指数', 'Ski index')}</b>` +
       Object.entries({ 推荐: '80+', 可以考虑: '65–79', 谨慎: '50–64', 不推荐: '<50' }).map(([k, t]) => `<span><i style="background:${VCOL[k]}"></i>${esc(window.verdict(k))} ${t}</span>`).join('') +
       `<span><i style="background:#8a96a0"></i>🚧 ${T('路不通', 'road closed')}</span>` + `<span>${T('小字：Avy 林线以上/附近/以下', 'small: Avy above/near/below treeline')}</span>` +
       `<b style="margin-inline-start:10px">${T('底色：NWAC Avy', 'Fill: NWAC Avy')}</b>` + DANGER.slice(1).map((k, i) => `<span><i style="background:${DHEX[i + 1]}"></i>${k}</span>`).join('');
@@ -227,7 +229,7 @@
     if (t === 'score') {
       if (raster) { map.removeLayer(raster); raster = null; }
       drawZones(0.38); drawScores(); layers.scores.addTo(map);
-      $('mapNote').innerHTML = T('大数字是雪况分；小字是 NWAC Avy 等级（林线以上/附近/以下），安全不混进分数。底色是 NWAC 当天各区最高的 Avy 等级。🚧 灰色 = 当天路不通。点标签看详情。', 'The big number is the snow score; the small digits are the NWAC Avy rating (above / near / below treeline), kept separate from the score. The fill is the highest NWAC danger in each zone that day. 🚧 grey = road closed that day. Tap a label for details.');
+      $('mapNote').innerHTML = T('大数字是滑雪指数；小字是 NWAC Avy 等级（林线以上/附近/以下），安全不混进分数。底色是 NWAC 当天各区最高的 Avy 等级。🚧 灰色 = 当天路不通。点标签看详情。', 'The big number is the ski index; the small digits are the NWAC Avy rating (above / near / below treeline), kept separate from the score. The fill is the highest NWAC danger in each zone that day. 🚧 grey = road closed that day. Tap a label for details.');
     } else {
       drawStations(); drawObs();
       layers.stations.addTo(map); layers.obs.addTo(map);

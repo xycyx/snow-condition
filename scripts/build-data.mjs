@@ -10,12 +10,14 @@ import {
   dayWindows, summariseGrid, gridOutlook, parseNwacProduct, parsePass, pickCameras,
   parseSynoptic, scoreZone, pacificDate, pacificHour, pacificDay, pacificTime, stripHtml,
   blendWx, km, zoneBands, bandOf, bandDay,
+  npsGate,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
 import { collectTexts } from './translate.mjs';
+import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
@@ -414,6 +416,13 @@ function dangerFor(prod, date) {
 
 const matchPass = key => key ? passes.find(p => p.name.toLowerCase().includes(key.toLowerCase())) || null : null;
 
+// Claude's reading of the field observations (tags + one-line gist), from the last local summary.
+const aiObs = new Map();
+try {
+  const s = JSON.parse(await readFile(join(root, 'ai/summary.json'), 'utf8'));
+  if (Date.now() - Date.parse(s.generated) < 48 * 36e5) for (const n of s.summary?.obsNotes || []) aiObs.set(n.id, n);
+} catch {}
+
 const zones = cfg.zones.map(z => {
   const nk = z.nwacZone.toLowerCase();
   const nz = nwacZones[nk];
@@ -459,6 +468,10 @@ const zones = cfg.zones.map(z => {
   const depthIn = depthSt ? Math.round(depthSt.depthIn + Math.min(10 * dKft, 0.4 * dKft * depthSt.depthIn)) : null;
   // Future days: today's measured depth, minus the settling of the recent snow, plus the forecast snow
   // before that day settled the way the layer model settles it (scripts/layers.mjs).
+  // NPS gate (Paradise): this run's road page lines, else the last run's.
+  const rnNow = foundCams?.roads?.[z.id] && !foundCams.reused ? { fetched: foundCams.fetched, pages: foundCams.roads[z.id] }
+    : previous?.zones?.find(p => p.id === z.id)?.roadNotes || null;
+  const gate = rnNow ? npsGate(rnNow.pages.flatMap(p => p.lines || []), rnNow.fetched) : null;
   const newSnow = [];
   let fcSnow = 0;
   const scored = days.map((win, i) => {
@@ -485,11 +498,16 @@ const zones = cfg.zones.map(z => {
     const hints = surfaceHints([i <= 1 ? `${prod?.bottomLine || ''} ${prod?.discussion || ''}` : '', i === 0 ? obsText : ''].join(' '));
     const surface = H.length ? surfaceAt(H, win.accum[1], { obs: i === 0 ? obs : null, month, hints, now: now.getTime(), lat: z.point[0], lon: z.point[1] }) : null;
     if (surface) surface.accumIn = Math.round(H.filter(h => h.t > win.accum[0] && h.t <= win.accum[1]).reduce((s, h) => s + h.snowIn, 0) * 10) / 10;
+    // Layering for future days: the same replay carried on through the forecast hours (the history feed has 8 days ahead).
+    const lastH = H.length ? H[H.length - 1].t : 0;
+    const spDay = i >= 1 && H.length && win.accum[1] <= lastH
+      ? snowpackAt(H, win.accum[1], { depthIn: depthIn == null ? null : Math.max(0, depthIn + (newSnow[i] || 0)) }) : null;
     return {
       date: win.date,
       danger,
       wx,
-      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month, date: win.date,
+      snowpack: spDay,
+      ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month, date: win.date, gate,
         depthIn: depthIn == null ? null : Math.max(0, depthIn + (newSnow[i] || 0)), depthNewIn: newSnow[i] || 0 }),
     };
   });
@@ -508,7 +526,9 @@ const zones = cfg.zones.map(z => {
       days: m.days })),
     nwacStation: z.nwacStation,
     snowpack: H.length ? snowpackAt(H, now.getTime(), { depthIn }) : null,
-    recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, now.getTime()) : [],
+    // Daily recap from 7 days back through the forecast hours; days after today are forecast (fc: true).
+    recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, H[H.length - 1].t)
+      .map(r => r.date > pacificDay(now) ? { ...r, fc: true } : r) : [],
     ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p25: d.snow.p25, p50: d.snow.p50, p75: d.snow.p75, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
       tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS,
       rain: d.rainP50, water: d.waterP50, wind: ensX[z.id]?.days?.[d.date]?.wind || null, snowLevel: ensX[z.id]?.days?.[d.date]?.snowLevel || null, sky: ensX[z.id]?.days?.[d.date]?.sky || null })),
@@ -516,10 +536,13 @@ const zones = cfg.zones.map(z => {
     halves: halves[z.id] || null,
     // NPS road status / alerts lines (browser step, every 6 h); the last run's when this run has none.
     roadPages: (z.roadPages || []).filter(r => /^https:\/\//.test(r.url)).map(r => ({ url: r.url, label: r.label, labelEn: r.labelEn })),
-    roadNotes: foundCams?.roads?.[z.id] && !foundCams.reused ? { fetched: foundCams.fetched, pages: foundCams.roads[z.id] }
-      : previous?.zones?.find(p => p.id === z.id)?.roadNotes || null,
+    roadNotes: rnNow,
     weeks: E.length ? weekTotals(E) : null,
-    observations: zObs.slice(0, 10).map(o => ({ ...o, text: o.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
+    observations: zObs.slice(0, 10).map(o => {
+      const text = o.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+      const ai = aiObs.get(o.id);   // Claude's reading (scripts/local-summary.mjs), else keywords
+      return { ...o, text, tags: ai?.tags?.length ? ai.tags : obsTags(text), gist: ai?.gist || null, tagSrc: ai?.tags?.length ? 'ai' : 'kw' };
+    }),
     photos,
     nwacStations: zst.map(({ hourly, ...rest }) => ({ ...rest, band: bandOf(z, rest.snowElev || rest.tempElev), hourly }))
       .sort((a, b) => (b.snowElev || b.tempElev || 0) - (a.snowElev || a.tempElev || 0)),
@@ -579,7 +602,7 @@ const localAgeH = local?.generated ? (Date.now() - Date.parse(local.generated)) 
 if (process.env.ANTHROPIC_API_KEY) {
   data.ai = await safe('AI 总结', () => aiSummary(data, previous));
   if (!data.ai && previous?.ai) data.ai = { ...previous.ai, stale: true };
-} else if (local?.summary && localAgeH < 12) {
+} else if (local?.summary && localAgeH < 16) {
   data.ai = local;
   status['AI 总结'] = { ok: 1, fail: 0, errors: [`本地生成于 ${local.generated}（${local.model || '本地'}）`] };
   console.log(`  AI 总结：用本地生成的（${local.generated}）`);

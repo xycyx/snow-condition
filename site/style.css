@@ -428,8 +428,20 @@ details.note>.fine{max-width:80ch}
 .legend.mini{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0 0}
 .legend.mini i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .legend.mini .lg-day{background:#2171b5}.legend.mini .lg-night{background:#3f3a8f}
-table.heat td.x .xg{display:block;font-size:10px;line-height:1.1}
+table.heat td.x .xg{font-size:.85em;opacity:.8;margin-left:1px}
+table.heat td.x .xg.bad{color:#c0392b;opacity:1;font-weight:600}
 details.disc .lesson{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);max-width:75ch}
 details.disc .lesson h3{font-size:15px;margin:4px 0 6px}
 details.disc .lesson h4{font-size:13.5px;margin:12px 0 3px;color:var(--accent)}
 details.disc .lesson p{margin:0;line-height:1.65}
+.recap .fc{opacity:.75}
+.recap .fc .rs{background:repeating-linear-gradient(135deg,var(--accent) 0 3px,color-mix(in srgb,var(--accent) 45%,transparent) 3px 6px)}
+.recap .fc .rd{font-style:italic}
+.ob .tags{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}
+.ob .tag{font-size:12px;padding:1px 7px;border-radius:9px;border:1px solid var(--line)}
+.ob .tag.t-inst{color:#fff;background:#c0392b;border-color:#c0392b}
+.ob .tag.t-ok{color:#2e7d32;border-color:color-mix(in srgb,#2e7d32 50%,transparent)}
+.ob .tag.t-surf{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 45%,transparent)}
+.ob .tag.t-wx{color:#b26a00;border-color:color-mix(in srgb,#b26a00 45%,transparent)}
+.ob .tag.t-access{color:var(--mute)}
+.ob .gist{margin:4px 0;font-size:14px}

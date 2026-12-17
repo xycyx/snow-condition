@@ -421,7 +421,26 @@ export const DEPTH_THIN = 30, DEPTH_OK = 60;
 const T_HRS = (v, en = false) => en ? `in cloud or heavy snow ${v.poor}% of touring hours${v.whiteout ? `, whiteout ${v.whiteout}%` : ''}, ${v.n} models`
   : `出行时段 ${v.poor}% 的时间在云里或大雪${v.whiteout ? `，${v.whiteout}% 白茫茫` : ''}，${v.n} 个模型`;
 
-export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null, depthNewIn = 0 }) {
+/**
+ * Gate status from the NPS road / alert lines (Mount Rainier: Longmire–Paradise). → { closed: Set(dates), note, noteEn }
+ * "NOT projected to open tomorrow, Thursday 12-17-2026" closes that date; "Gate closed at Longmire, projected to remain
+ * closed" closes the day the page was read (Pacific) when no date is given.
+ */
+export function npsGate(lines, fetchedIso) {
+  const text = (lines || []).join(' \n ');
+  const closed = new Set();
+  if (!text) return { closed, note: null, noteEn: null };
+  const ymd = (m, d, y) => `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+  for (const m of text.matchAll(/not\s+(?:projected|expected|planned)\s+to\s+open[^.\n]*?(\d{1,2})[-/](\d{1,2})[-/](\d{4})/gi)) closed.add(ymd(m[1], m[2], m[3]));
+  for (const m of text.matchAll(/(?:will\s+)?remain\s+closed\s+(?:on\s+|through\s+)?(?:\w+day,?\s+)?(\d{1,2})[-/](\d{1,2})[-/](\d{4})/gi)) closed.add(ymd(m[1], m[2], m[3]));
+  const gateClosed = /gate\s+(?:is\s+)?closed\s+at\s+Longmire|Longmire\s+to\s+Paradise\s+is\s+closed|Paradise\s+Road\s+Status:\s*Gate\s+closed/i.test(text);
+  if (gateClosed && fetchedIso) closed.add(pacificDay(new Date(fetchedIso)));
+  if (!closed.size) return { closed, note: null, noteEn: null };
+  const ds = [...closed].sort().map(d => d.slice(5).replace('-', '/')).join('、');
+  return { closed, note: `NPS：Longmire–Paradise 闸门关闭（${ds} 预计不开）`, noteEn: `NPS: Longmire–Paradise gate closed (not expected to open ${ds.replace(/、/g, ', ')})` };
+}
+
+export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null, depthNewIn = 0, gate = null }) {
   const safetyReasons = [], snowReasons = [];
   // Every reason in Chinese (t) and English (en).
   const sayS = (t, good, en = t) => safetyReasons.push({ t, en, good });
@@ -539,7 +558,8 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   if (pass?.chains) { sayN(`${pass.name}：要求雪链`, false, `${pass.name}: chains required`); }
   else if (pass?.traction) { sayN(`${pass.name}：建议雪地胎`, null, `${pass.name}: traction tires advised`); }
   const road = roadOpen(zone, date);
-  if (!road.open) { blocked = true; sayN(road.note, false, road.noteEn); }
+  if (gate?.closed?.has(date)) { blocked = true; sayN(gate.note, false, gate.noteEn); }
+  else if (!road.open) { blocked = true; sayN(road.note, false, road.noteEn); }
   else if (road.note) sayN(road.note, true, road.noteEn);
   if (zone.accessNote) sayN(zone.accessNote, null, zone.accessNoteEn);
   kind = undefined;
@@ -605,7 +625,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   let verdict = blocked ? '路不通' : score == null ? '无预报' : score >= 80 ? '推荐' : score >= 65 ? '可以考虑' : score >= 50 ? '谨慎' : '不推荐';
   const r = x => (x == null ? null : Math.round(x));
   return {
-    score, verdict, blocked, driveMin,
+    score, verdict, blocked, driveMin, depthIn: depthIn == null ? null : Math.round(depthIn),
     safety: r(safety), snow: r(snow),
     parts: { safety: r(safety), snow: r(snow), surface: r(surf), cover: r(cover), weather: r(weather), wind: wind ? -wind.total : null },
     windPen: wind,

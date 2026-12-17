@@ -1,6 +1,6 @@
 {
-  "name": "华盛顿州野雪",
-  "short_name": "WA 野雪",
+  "name": "华盛顿州雪况全景",
+  "short_name": "WA 雪况",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

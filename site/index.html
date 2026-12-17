@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title data-en="Washington Backcountry">华盛顿州野雪</title>
-<meta name="description" content="华盛顿州野雪每日看板：NWAC 雪崩预报、NWS 天气、WSDOT 山口路况、气象站和摄像头，按安全性和雪况给各区域排序。">
+<title data-en="Washington snow, the big picture">华盛顿州雪况全景</title>
+<meta name="description" content="华盛顿州雪况全景：每日看板：NWAC 雪崩预报、NWS 天气、WSDOT 山口路况、气象站和摄像头，按安全性和雪况给各区域排序。">
 <meta name="theme-color" content="#13232f">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
@@ -21,7 +21,7 @@
 <header class="top">
   <div class="wrap">
     <div class="brand">
-      <h1 data-en="WA Backcountry">华盛顿州野雪</h1>
+      <h1 data-en="Washington snow, the big picture">华盛顿州雪况全景</h1>
       <p id="meta" data-en="Loading…">正在加载数据…</p>
     </div>
     <div class="ctl">
@@ -77,14 +77,14 @@
     <h2 data-en="How the scores work">评分怎么算</h2>
     <div class="rows" id="weights"></div>
     <details class="note"><summary data-en="ⓘ How scores work ▾">ⓘ 评分怎么算 ▾</summary><div class="fine">
-    <p data-en="Two separate indices, never combined: the ranking follows snow, safety sits beside it. Everything is computed at the &lt;b&gt;skiing elevation&lt;/b&gt; (about two thirds of the way from the base to the top), not at the base.">分两个独立的指数，不合成总分：排名只看雪况，安全指数放在旁边自己判断。天气和雪面都按<b>滑雪海拔</b>算（底部到顶部约三分之二处），不是按底部。</p>
+    <p data-en="Two separate indices, never combined: the ranking follows the ski index, safety sits beside it. Everything is computed at the &lt;b&gt;skiing elevation&lt;/b&gt; (about two thirds of the way from the base to the top), not at the base.">分两个独立的指数，不合成总分：排名只看滑雪指数，安全指数放在旁边自己判断。天气和雪况都按<b>滑雪海拔</b>算（底部到顶部约三分之二处），不是按底部。</p>
     <p data-en="&lt;b&gt;Safety&lt;/b&gt; comes only from the NWAC avalanche forecast: above treeline 45%, near treeline 40%, below treeline 15% (each level → low 100, moderate 72, considerable 35, high 5, extreme 0). The avalanche problems then take up to 10 points off by likelihood, size, how much of the alpine/near-treeline terrain and how many aspects they cover, persistent slabs 1.5×: they only order days within a danger level, never across a level step above or near treeline. NWAC forecasts two days; later days have no safety index.">
       <b>安全指数</b>只看 NWAC 雪崩预报：林线以上 45%、林线附近 40%、林线以下 15%（每层按等级换算：低 100、中等 72、显著 35、高 5、极高 0）。再按雪崩问题扣最多 10 分：看可能性、规模、覆盖多少林线以上/附近地形和几个坡向，持久弱层 ×1.5。问题只在同一危险等级里排先后，不会抵过林线以上或附近差一级的分差。NWAC 只发今明两天，之后没有安全指数。</p>
     <p data-en="&lt;b&gt;Snow&lt;/b&gt; = (surface 70% + visibility/weather 30%) × (0.4 + 0.6 × snowpack factor), minus wind; above 70 the scale is linear 70–110 → 70–100 instead of a cut at 100, so great days stay apart. Depth works on thresholds: under 30″ is too thin (0.6× or less), 30–60″ recovers, past 60″ it no longer matters. Zones with a closed road are still scored but shown grey with 🚧. The surface is modelled from the last 7 days of hourly temperature, rain, snow, wind and sun: rain or melt that refreezes makes a crust, new snow covers it. Each of eight aspects (35° slopes) gets its own sun and night-sky radiation; one warm spell of 15 °F-hours above freezing since the last snowfall ruins powder on that aspect (after Ullr&#39;s Secret). New snow depth = precipitation × snow-to-liquid ratio from the wet-bulb temperature. Depth comes from the zone&#39;s highest NWAC station, adjusted up to the skiing elevation.">
-      <b>雪况指数</b> =（雪面 70% + 能见度/天气 30%）×（0.4 + 0.6 × 积雪深度系数）− 风扣分；70 分以上按 70–110 → 70–100 线性缩放，不截到 100，好日子之间还能分出高低。积雪深度按阈值：低于 30″ 底子太薄（×0.6 以下），30–60″ 逐步回升，60″ 以上不再影响。路不通的区域照样算分，但显示成灰色并标 🚧。雪面按过去 7 天逐小时的气温、雨雪、风和日照推算：下雨或融化后再冻成壳，新雪会盖住它。8 个坡向（35° 坡）分别算日照和夜间辐射降温，上次下雪后某个坡向单次升温超过冰点 15 °F·小时，那个坡向的粉雪就毁了（参考 Ullr&#39;s Secret）。新雪深度 = 降水 × 按湿球温度算的 SLR。积雪深度取区域最高的 NWAC 气象站，再换算到滑雪海拔。</p>
+      <b>滑雪指数</b> =（雪况 70% + 能见度/天气 30%）×（0.4 + 0.6 × 积雪深度系数）− 风扣分；70 分以上按 70–110 → 70–100 线性缩放，不截到 100，好日子之间还能分出高低。积雪深度按阈值：低于 30″ 底子太薄（×0.6 以下），30–60″ 逐步回升，60″ 以上不再影响。路不通的区域照样算分，但显示成灰色并标 🚧。雪面按过去 7 天逐小时的气温、雨雪、风和日照推算：下雨或融化后再冻成壳，新雪会盖住它。8 个坡向（35° 坡）分别算日照和夜间辐射降温，上次下雪后某个坡向单次升温超过冰点 15 °F·小时，那个坡向的粉雪就毁了（参考 Ullr&#39;s Secret）。新雪深度 = 降水 × 按湿球温度算的 SLR。积雪深度取区域最高的 NWAC 气象站，再换算到滑雪海拔。</p>
     
     <p data-en="&lt;b&gt;Verdict&lt;/b&gt; (snow only): 80+ great, 65–79 good, 50–64 fair, below poor. The NWAC danger is shown next to it as digits (above / near / below treeline); how much avalanche risk to accept is up to you.">
-      <b>评语</b>只看雪况：80 以上“雪很好”，65–79“雪不错”，50–64“一般”，更低“差”。NWAC Avy 等级用数字（林线以上/附近/以下）放在旁边，接受多大风险由你自己决定。</p>
+      <b>评语</b>只看滑雪指数：80 以上“雪很好”，65–79“雪不错”，50–64“一般”，更低“差”。NWAC Avy 等级用数字（林线以上/附近/以下）放在旁边，接受多大风险由你自己决定。</p>
     <p data-en="&lt;b&gt;Model agreement&lt;/b&gt;: for the first two days, the range of 7 models; after that, the 10–90% range of the ECMWF (51) and GEFS (31) ensembles.">
       <b>模型一致度</b>：近两天看 7 个模型的范围，之后看集合预报（ECMWF 51 个 + GEFS 31 个成员）的 10%–90% 范围。</p>
     </div></details>

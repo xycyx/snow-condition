@@ -55,6 +55,7 @@ function check(s) {
   if (!Array.isArray(s.days)) throw new Error('"days" is not a list');
   for (const d of s.days) { d.picks ||= []; d.avoid ||= []; }
   s.hazards ||= []; s.disagreements ||= [];
+  s.obsNotes ||= [];
   s.discussion ||= { points: [], lesson: [] }; s.discussion.points ||= []; s.discussion.lesson ||= [];
   return s;
 }
