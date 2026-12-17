@@ -93,9 +93,9 @@
       <table>
         ${row(T('24h 新雪', '24h snow'), s.snow24In != null ? `${s.snow24In}″${s.snowDerived ? T('（雪深变化）', ' (depth change)') : ''}` : null)}
         ${row(T('24h 降水 SWE', '24h SWE'), s.swe24In != null ? `${s.swe24In}″` : null)}
-        ${row(T('本轮风暴', 'This storm'), s.storm?.stormSnowIn != null ? `${s.storm.partial ? '≥' : ''}${s.storm.stormSnowIn}″${s.storm.stormSlr ? ` · ${Math.round(s.storm.stormSlr)}:1` : ''}${s.storm.ongoing ? T('（还在下）', ' (ongoing)') : ''}` : null)}
+        ${row(T('本轮风暴', 'This storm'), s.storm?.stormSnowIn != null ? `${s.storm.partial ? '≥' : ''}${s.storm.stormSnowIn}″${s.storm.stormSlr ? ` · ${s.storm.stormSlrSrc === 'temp' ? '≈' : ''}${Math.round(s.storm.stormSlr)}:1` : ''}${s.storm.ongoing ? T('（还在下）', ' (ongoing)') : ''}` : null)}
         ${row(T('壳上新雪', 'Above crust'), s.storm?.aboveCrustIn != null ? `${s.storm.aboveCrustIn}″ (${s.storm.crustKind === 'rain' ? T('雨壳', 'rain crust') : T('融冻壳', 'melt crust')})` : null)}
-        ${row(T('雪水比', 'SLR'), s.densityPct != null ? `${Math.round(100 / s.densityPct)}:1 · ${esc(METRICS.slr.steps.reduce((a, [t, , l]) => (100 / s.densityPct >= t ? l : a), '').replace(/^\S+ /, ''))}` : null)}
+        ${row(T('雪水比', 'SLR'), s.densityPct != null ? `${s.slrSrc === 'temp' ? '≈' : ''}${Math.round(100 / s.densityPct)}:1 · ${esc(METRICS.slr.steps.reduce((a, [t, , l]) => (100 / s.densityPct >= t ? l : a), '').replace(/^\S+ /, ''))}${s.slrSrc === 'temp' && s.slrRange ? `<br><span class="fine">${T(`雪量太小，读数只能说明 ${s.slrRange[0]}–${s.slrRange[1]}:1，按下雪时气温取值`, `too little to measure well: readings allow ${s.slrRange[0]}–${s.slrRange[1]}:1, value from the temperature while snowing`)}</span>` : ''}` : null)}
         ${row(T('其中降雨', 'of which rain'), s.rainIn ? `${s.rainIn}″` : null)}
         ${row(T('雪深', 'Depth'), s.depthIn != null ? `${s.depthIn}″` : null)}
         ${row(T('气温', 'Temp'), s.tempF != null ? `${s.tempF}°F (24h ${s.tempMin24F ?? '—'}–${s.tempMax24F ?? '—'})` : null)}

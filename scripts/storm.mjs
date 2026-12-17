@@ -3,6 +3,8 @@
 // Rows: [tMs, tempF, depthIn, pcpIn, boardIn] (pcp = hourly precipitation, or null when there is no gauge;
 // board = the 24Sno new-snow board, null when the station has none).
 
+import { slrEstimate } from './lib.mjs';
+
 const H = 3600e3;
 const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
 
@@ -13,7 +15,8 @@ export function mergeHistory(old = [], add = [], now = Date.now(), days = 14) {
   return [...m.values()].filter(r => r[0] >= now - days * 864e5).sort((a, b) => a[0] - b[0]);
 }
 
-export function stormStats(rows, now = Date.now()) {
+// res: sensor resolution for the ratio (NWAC board and gauge by default; SNOTEL passes { snowRes: 1, sweRes: 0.1 }).
+export function stormStats(rows, now = Date.now(), res = { snowRes: 0.5, sweRes: 0.03 }) {
   if (!rows?.length) return null;
   const n = rows.length;
   // Depth sensors spike: drop readings more than 15″ from the 7-hour median around them, then smooth with a 3-hour median.
@@ -98,10 +101,10 @@ export function stormStats(rows, now = Date.now()) {
       const swe = rows.slice(S, L + 1).reduce((s, r) => s + (r[3] > 0 && (r[1] == null || r[1] <= 33) ? r[3] : 0), 0);
       out.stormSweIn = Math.round(swe * 100) / 100;
       const snow = out.stormPeakIn;
-      if (snow >= 3 && swe >= 0.2) {
-        const slr = snow / swe;
-        if (slr >= 4 && slr <= 30) out.stormSlr = Math.round(slr * 10) / 10;
-      }
+      const wetT = rows.slice(S, L + 1).filter(r => r[3] > 0 && r[1] != null).map(r => r[1]);
+      const tempF = wetT.length ? wetT.reduce((a, b) => a + b, 0) / wetT.length : null;
+      const e = snow >= 3 && swe >= 0.1 ? slrEstimate({ snowIn: snow, sweIn: swe, tempF, ...res }) : null;
+      if (e && e.slr >= 4 && e.slr <= 30) { out.stormSlr = e.slr; out.stormSlrSrc = e.src; out.stormSlrRange = [e.lo, e.hi]; }
     }
   }
 

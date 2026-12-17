@@ -658,7 +658,7 @@ function nwacStationSection(z) {
   const sp = (s, k, c) => window.bcSpark ? window.bcSpark(window.bcSeries(s.hourly, k), 90, 24, c) : '';
   const rows = st.map(s => `<tr class="${s.band === '底部' ? 'lowst' : ''}"><td><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a><br><span class="fine">${ftx(s.snowElev || s.tempElev)} ft${s.band ? ` · <b>${esc(EN ? BAND_EN[s.band] : s.band)}</b>` : ''} · ${s.time ? esc(ago(s.time)) : '—'}</span></td>
     <td class="n">${num(s.snow24In, '″')}${s.snowDerived && s.snow24In != null ? '<span class="fine">*</span>' : ''}<br><span class="fine">SWE ${num(s.swe24In, '″')}</span></td>
-    <td class="n">${s.densityPct != null ? `${slrTag(100 / s.densityPct, true)}<br><span class="fine">${esc(slrInfo(100 / s.densityPct)[2])}</span>` : `<span class="fine">${(s.snow24In ?? 0) < 1.5 ? T('24h 没下', 'no new snow') : T('无雪量计', 'no gauge')}</span>`}</td>
+    <td class="n">${s.densityPct != null ? `${s.slrSrc === 'temp' ? '<span class="fine">≈</span>' : ''}${slrTag(100 / s.densityPct, true)}<br><span class="fine"${s.slrSrc === 'temp' && s.slrRange ? ` title="${esc(T(`读数只能说明 ${s.slrRange[0]}–${s.slrRange[1]}:1，按下雪时气温取值`, `readings allow ${s.slrRange[0]}–${s.slrRange[1]}:1; value from the temperature`))}"` : ''}>${esc(slrInfo(100 / s.densityPct)[2])}${s.slrSrc === 'temp' ? T(' · 按气温', ' · by temp') : ''}</span>` : `<span class="fine">${(s.snow24In ?? 0) < 1.5 ? T('24h 没下', 'no new snow') : T('无雪量计', 'no gauge')}</span>`}</td>
     <td class="n">${num(s.depthIn, '″')}</td>
     <td class="n">${stormCell(s)}</td>
     <td class="n">${crustCell(s)}</td>

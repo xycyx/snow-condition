@@ -1,4 +1,5 @@
 import { stormStats } from './storm.mjs';
+import { slrEstimate } from './lib.mjs';
 // NRCS SNOTEL stations (USDA AWDB REST API, no key). Map supplement only: NWAC stations stay the
 // source for zone scores, and a SNOTEL site within a few km of an NWAC station is dropped.
 const API = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1';
@@ -26,9 +27,17 @@ export function parseSnotelStation(meta, data, now = Date.now()) {
   const temps = (el.TOBS || []).filter(p => p[0] >= last - 24 * 3600e3).map(p => p[1]);
   const snow24In = depth != null && depth24 != null ? Math.max(0, depth - depth24) : null;
   const swe24In = swe != null && swe24 != null ? Math.max(0, Math.round((swe - swe24) * 10) / 10) : null;
-  // Depth sensors settle and SWE pillows drift: only trust a ratio from a real snowfall, within 4:1–30:1.
-  const dens = snow24In >= 3 && swe24In >= 0.2 ? swe24In / snow24In * 100 : null;
-  const densityPct = dens != null && dens >= 3.3 && dens <= 25 ? Math.round(dens * 10) / 10 : null;
+  // Depth (±1″) and the SWE pillow (0.1″ steps) are coarse: a small snowfall bounds the ratio only loosely,
+  // so the temperature while the pillow was gaining decides within those bounds (slrEstimate).
+  const wetT = (() => {
+    const W = el.WTEQ || [], Tm = new Map((el.TOBS || []).map(p => [p[0], p[1]]));
+    const t = [];
+    for (let i = 1; i < W.length; i++) if (W[i][0] >= last - 24 * 3600e3 && W[i][1] > W[i - 1][1] && Tm.has(W[i][0])) t.push(Tm.get(W[i][0]));
+    const use = t.length ? t : temps;
+    return use.length ? use.reduce((a, b) => a + b, 0) / use.length : null;
+  })();
+  const est = snow24In >= 3 && swe24In >= 0.1 ? slrEstimate({ snowIn: snow24In, sweIn: swe24In, tempF: wetT, snowRes: 1, sweRes: 0.1 }) : null;
+  const densityPct = est && est.slr >= 4 && est.slr <= 30 ? Math.round((est.src === 'obs' ? swe24In / snow24In * 100 : 100 / est.slr) * 10) / 10 : null;
   const hours = [...new Set(Object.values(el).flat().map(p => p[0]))].filter(t => t >= last - 48 * 3600e3).sort((a, b) => a - b);
   const byT = k => new Map((el[k] || []).map(p => [p[0], p[1]]));
   const T = byT('TOBS'), D = byT('SNWD');
@@ -42,12 +51,13 @@ export function parseSnotelStation(meta, data, now = Date.now()) {
     if (w != null) prevW = w;
     return [t, T.get(t) ?? null, D.get(t) ?? null, pcp];
   });
-  const storm = stormStats(hist, now);
+  const storm = stormStats(hist, now, { snowRes: 1, sweRes: 0.1 });
   return {
     storm,
     source: 'SNOTEL', slug: `snotel-${id}`, name: meta.name, lat: meta.latitude, lon: meta.longitude,
     snowElev: Math.round(meta.elevation), time: new Date(last).toISOString(),
     depthIn: depth, snow24In, snowDerived: true, swe24In, densityPct, sweIn: swe,
+    slrSrc: densityPct != null ? est.src : null, slrRange: densityPct != null ? [est.lo, est.hi] : null,
     tempF: nowV('TOBS') != null ? Math.round(nowV('TOBS')) : null,
     tempMin24F: temps.length ? Math.round(Math.min(...temps)) : null,
     tempMax24F: temps.length ? Math.round(Math.max(...temps)) : null,

@@ -609,6 +609,26 @@ export function slrFromTw(tw, gustMph = 0) {
   return Math.round(r * 10) / 10;
 }
 
+/**
+ * Snow-to-liquid ratio from a station's new snow and water, allowing for how coarse the sensors are.
+ * SNOTEL reads depth to about ±1″ and SWE to 0.1″, so 4″ on 0.2″ could be anything from 10:1 to 50:1.
+ * The readings bound the ratio (lo–hi); inside those bounds the ratio expected from the air temperature
+ * during the snow decides. A big snowfall gives tight bounds and the measurement wins; a small one leans
+ * on the temperature. Returns { slr, lo, hi, src: 'obs' | 'temp' } or null.
+ *   snowRes / sweRes: the error of one reading difference (inches).
+ */
+export function slrEstimate({ snowIn, sweIn, tempF = null, snowRes = 1, sweRes = 0.1 }) {
+  if (snowIn == null || sweIn == null || snowIn < 2 || sweIn <= 0) return null;
+  const lo = Math.max(0, snowIn - snowRes) / (sweIn + sweRes);
+  const hi = (snowIn + snowRes) / Math.max(sweIn - sweRes, sweRes / 2);
+  const mid = snowIn / sweIn;
+  // Tight bounds (within ±25 % or so): the measurement stands.
+  if (hi / lo <= 1.6) return { slr: Math.round(mid * 10) / 10, lo: Math.round(lo), hi: Math.round(hi), src: 'obs' };
+  const prior = tempF == null ? 12 : slrFromTw((tempF - 32) * 5 / 9) || 6; // near-saturated air while snowing: T ≈ Tw
+  const v = Math.min(hi, Math.max(lo, prior));
+  return { slr: Math.round(v * 10) / 10, lo: Math.round(lo), hi: Math.round(Math.min(hi, 60)), src: 'temp' };
+}
+
 /** Words for a snow-to-liquid ratio. */
 export function slrWord(r) {
   if (r == null) return null;

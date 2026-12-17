@@ -1,7 +1,7 @@
 // NWAC weather stations: parses the last-24-hour table that nwac.us/weather/stations/<slug> renders,
 // and works out new snow, water equivalent (SWE) and new-snow density for each station.
 import { tableGrid } from './nwac-weather.mjs';
-import { pacificTime, pacificDate } from './lib.mjs';
+import { pacificTime, pacificDate, slrEstimate } from './lib.mjs';
 
 const num = s => {
   const t = String(s ?? '').trim();
@@ -110,10 +110,13 @@ export function summariseStation(t) {
     rows.forEach(r => { const p = r.vals[pcp], tt = tg >= 0 ? r.vals[tg] : null; if (p > 0 && tt != null && tt >= 34) rainIn += p; });
     rainIn = r1(rainIn);
   }
-  let densityPct = null;
-  if (snow24In != null && snow24In >= 1.5 && swe24In != null && swe24In > 0) {
-    densityPct = Math.round((swe24In / snow24In) * 1000) / 10;
-    if (densityPct > 40) densityPct = null; // sensor glitch
+  // The board reads to about ±0.5″ and the gauge to 0.01″ (and under-catches blowing snow): with a few inches
+  // the ratio is only loosely bounded, so the temperature in the hours it was snowing decides within the bounds.
+  let densityPct = null, est = null;
+  if (snow24In != null && snow24In >= 2 && swe24In != null && swe24In > 0) {
+    const wetT = rows.map((r, k) => (pcps[k] > 0 ? temps[k] : null)).filter(v => v != null);
+    est = slrEstimate({ snowIn: snow24In, sweIn: swe24In, tempF: wetT.length ? wetT.reduce((a, b) => a + b, 0) / wetT.length : null, snowRes: 0.5, sweRes: 0.03 });
+    if (est && est.slr >= 2.5) densityPct = Math.round((est.src === 'obs' ? swe24In / snow24In * 100 : 100 / est.slr) * 10) / 10; else est = null;
   }
   const elevOf = i => (i >= 0 ? cols[i].elev : null);
   return {
@@ -129,6 +132,7 @@ export function summariseStation(t) {
     depthIn: last(depths),
     swe24In, rainIn,
     densityPct, density: densityLabel(densityPct), densityEn: densityLabelEn(densityPct),
+    slrSrc: est?.src ?? null, slrRange: est ? [est.lo, est.hi] : null,
     // Compact hourly series: [iso, temp, depth, pcp1, gust, board]. board = the 24Sno new-snow board, which piles up
     // between clearings (a drop = it was cleared), so its hourly rises are new snow without the depth sensor's settling.
     hourly: rows.map((r, k) => [new Date(r.t).toISOString(), temps[k] ?? null, depths[k] ?? null, pcps[k] ?? null, gusts[k] ?? null, sno24 >= 0 ? r.vals[sno24] ?? null : null]),
