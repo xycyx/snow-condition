@@ -910,31 +910,9 @@ function renderFoot() {
 }
 
 const aiLabel = a => a?.source === 'local' ? `${a.model || 'AI'}（本地运行）` : 'Claude';
-function renderAi() {
-  const box = $('#ai');
-  const a = data.ai;
-  const s = a?.summary;
-  const dd = s?.days?.find(x => x.date === data.days[day]);
-  if (!s || EN) { box.hidden = true; return; }
-  box.hidden = false;
-  const zl = list => list.map(p => `<li><b>${esc(p.zone)}</b>：${esc(p.why)}</li>`).join('');
-  box.innerHTML = `<div class="aihead"><h2>AI 总结</h2><span class="fine">${esc(aiLabel(a))} · ${esc(fmtTime(a.generated))}${a.stale ? ' · 这次更新失败，显示的是上一版' : ''}</span></div>
-    ${dd ? `<p class="headline">${esc(dd.headline)}</p>
-    <div class="aicols">${dd.picks.length ? `<div><h3 class="good">可以去</h3><ul>${zl(dd.picks)}</ul></div>` : ''}
-    ${dd.avoid.length ? `<div><h3 class="bad">不建议</h3><ul>${zl(dd.avoid)}</ul></div>` : ''}</div>` : ''}
-    <details class="more"><summary>雪况、现场观测、风险和模型分歧</summary>
-      <p><b>雪况：</b>${esc(s.snow)}</p>
-      ${s.observations ? `<p><b>现场观测：</b>${esc(s.observations)}</p>` : ''}
-      ${s.hazards.length ? `<ul>${s.hazards.map(h => `<li>${esc(h)}</li>`).join('')}</ul>` : ''}
-      ${s.disagreements?.length ? `<ul>${s.disagreements.map(x => `<li><b>${esc(x.zone)} ${esc(x.date.slice(5))}</b>：${esc(x.why)}</li>`).join('')}</ul>` : ''}
-      <p><b>不确定：</b>${esc(s.uncertainty)}</p>
-    </details>`;
-}
-
 function render() {
   renderHeader();
   renderPick();
-  renderAi();
   try { window.mapRender?.(data, day); } catch (e) { console.warn('map', e); }
   renderOutlook();
   renderList();

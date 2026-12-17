@@ -13,7 +13,7 @@
 - 首页“天气一段话”：从 NWAC 山地天气概述和 NWS 西雅图预报讨论里按关键词提取要点（锋面、汇聚带、大气河、雪线升降、逆温、风……），加上逐日新雪、SLR、冻结高度，自动拼成一段中文。设置了 ANTHROPIC_API_KEY 后由 Claude 读讨论原文重写
 - 雪面推算：取过去 14 天逐小时的气温、降水、日照、阵风（Open-Meteo），推算现在的雪面是新雪、沉降旧雪、rain crust、melt-freeze crust 还是风吹雪；再用 NWAC 气象站、NWAC 预报文字和附近观测里提到的 crust / breakable / wind slab 等修正
 - 地图：第一个标签页是“总评分”，NWAC 雪崩区按危险等级上色，每个区域标出总分和安全 / 雪况指数；“实况”标签页叠加 NOAA 图层（NOHRSC 雪深，RFC 24 小时 / 3 天 / 7 天降水，带图例）、气象站数值和最近 7 天的用户观测；还有一个标签页嵌入 Windy 地图（ECMWF、GFS、ICON、NAM、HRRR；新雪累计、降水类型、风、阵风、气温等），点预报不准的时候看图更清楚
-- AI 总结（可选）：读当天所有数据，写一段中文建议，并且只对模型分歧大的区域和日期解释原因。两种来源：GitHub 上设置 `ANTHROPIC_API_KEY`（按量付费），或者**在自己电脑上用已登录的 Claude Code / Copilot CLI 生成后推送**（不需要 API key，见下面“本地 AI 总结”）。输入没变化时沿用上一次的结果
+- AI 总结（可选）：只写天气，不替人做决定（不推荐、不排名区域）。写大局段落、预报员讨论要点、天气系统详解、模型分歧的说明和每条观测的要点；文风照 NWAC 预报员 discussion：按时间顺序、短句、少数字、说清楚把握有多大。两种来源：GitHub 上设置 `ANTHROPIC_API_KEY`（按量付费），或者**在自己电脑上用已登录的 Claude Code / Copilot CLI 生成后推送**（不需要 API key，见下面“本地 AI 总结”）。输入没变化时沿用上一次的结果
 - NWAC 用户观测（observations）：avalanche.org 的观测接口只接受来自 nwac.us 网页的请求，所以 Actions 里用无头浏览器（Playwright）像普通访客一样打开 nwac.us/observations，翻前几页，记下页面收到的观测列表（`scripts/nwac-obs.mjs`）。这一步失败时沿用上一次的结果。观测本身没有海拔，按坐标用 Open-Meteo 的地形高程估算；雪崩记录里的坡向、海拔、规模、触发方式照原样显示。照片（含说明）直接从 avalanche.org 的图床加载，详情页按“近一周、离得近、海拔接近滑雪海拔、有雪崩/裂纹/塌陷、专业观测”挑出重点照片；NWAC 预报附带的照片放在雪崩部分
 - 气象站（可选）：通过 Synoptic Data 的其他站点（需要免费 token）
 

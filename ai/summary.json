@@ -1,299 +1,1000 @@
 {
  "summary": {
   "headline": {
-   "zh": "周五暖湿重雪、局地降雨，周末转冷连降大雪，周日雪质最轻",
-   "en": "Warm, wet Friday with rain down low, then a colder weekend of heavy snow; lightest snow Sunday"
+   "zh": "周四短暂喘口气，周五偏暖偏湿，周末降温连续大雪",
+   "en": "A short Thursday lull, a mild wet Friday, then a cold and snowy weekend"
   },
-  "weatherBrief": "周三晚一道南北向冷锋扫过喀斯喀特山脉，周四上午是锋后阵雪（西风气流下火山和 Snoqualmie/Stevens 雪最多），中午可能短暂停歇。周四晚第二个锋面从不列颠哥伦比亚南下，由西北向东南推进，Mt Baker 所在的 West North 区两场之间几乎不停；周五午后第三个系统接着到来，周五是这一轮最暖的一天：冻结高度升到 4,600–5,400 ft，雪线 4,000–4,500 ft，Crystal、Paradise、White Pass、Snoqualmie 的降雨概率 72–100%，雪水比约 8–11:1，又湿又重，Crystal/White Pass 阵风 45–47 mph。周五夜到周六 NWAC 预计转冷、降雪加强，雪线降到大多数山口以下；NWS 预计到周日喀斯喀特累计 1–3 ft、奥林匹克 1–2 ft，NWS Spokane 给出 Stevens 超过 1 ft 的概率为 100%、超过 2 ft 为 50%，并预报阵风造成吹雪。周日雪线降到 1,000–2,000 ft，雪水比升到 15–17:1，雪变轻，形成上轻下重的雪层；模型显示 Crystal（周日约 23″）、White Pass 和 Paradise 雪最多，东坡 Blewett 处在雨影里明显偏少。周日降水主体随加深的低压槽南移，下周初明显转冷，NWS Spokane 预计周二最高气温只有 20 多 °F。",
-  "weatherBriefEn": "A north–south cold front crosses the Cascades Wednesday evening, followed by post-frontal showers Thursday morning (westerly flow favors the volcanoes and Snoqualmie/Stevens), with a possible short break midday. A second front drops in from British Columbia Thursday night, spreading northwest to southeast, so the West North zone around Mt Baker gets little break between systems; a third system follows Friday afternoon. Friday is the warmest day of the cycle: freezing levels rise to 4,600–5,400 ft, snow levels sit at 4,000–4,500 ft, rain chances at Crystal, Paradise, White Pass and Snoqualmie are 72–100%, snow-to-liquid ratios are about 8–11:1 (wet and heavy), and gusts reach 45–47 mph at Crystal and White Pass. From Friday night into Saturday NWAC expects colder air and heavier snowfall, with snow falling below most passes; NWS gives 1–3 ft for the Cascades and 1–2 ft for the Olympics by Sunday, and NWS Spokane puts the chance of more than a foot at Stevens at 100% (more than two feet at 50%), with blowing snow in gusty wind. Sunday snow levels fall to 1,000–2,000 ft and ratios rise to 15–17:1, so the snow gets lighter and the new snow builds right-side up; models put the most snow at Crystal (about 23″ Sunday), White Pass and Paradise, while Blewett on the east slopes sits in the rain shadow and gets much less. On Sunday the main moisture shifts south as a trough deepens, and a clear cooling trend follows early next week, with highs only in the 20s °F by Tuesday per NWS Spokane.",
+  "weatherBrief": "今晚一道快速冷锋扫过喀斯喀特，先是雨和山上的雪，夜里转成锋后阵雪。吹西风的时候，火山和 Snoqualmie、Stevens 一带下得最多。周四上午阵雪减弱，中午可能停一会儿，南边和东坡偏干，但停不了多久。周四夜里第二个系统从 BC 南下，Baker 一带基本没有间歇。周五雪线升到 4,500 ft 左右，Snoqualmie 低处的 trailhead 可能下雨。雪又湿又重，SLR 大概 8 到 10，北边风也大。周五夜里到周六雪下得最猛，气温也一路降，雪线压到大多数山口以下。到周日，喀斯喀特这个周末加起来可能有 1 到 3 英尺。雪越下越轻，周日 SLR 到 15 以上，上轻下重，是 right-side up。周日还有阵雪。再往后怎么走，预报员自己也说不太准。下周初明显转冷。",
+  "weatherBriefEn": "A fast cold front is crossing the Cascades tonight. It brings rain and mountain snow first, then showers overnight. In the westerly flow behind it, the volcanoes, Snoqualmie and Stevens pick up the most. Showers ease Thursday morning, and the south and the east slopes trend drier. A short midday break won't last. A second system drops in from British Columbia Thursday night, and the Baker area may see little or no break at all. On Friday the snow line climbs to around 4,500 ft, so it may rain at the lower Snoqualmie trailheads. The snow will be wet and dense, with an SLR of about 8 to 10, and it will be windy in the north. Snowfall rates pick up Friday night into Saturday as it gets colder, and snow reaches below most passes. NWS puts weekend totals for the Cascades at 1–3 ft. The snow gets lighter as the storm goes on, reaching 15:1 or more by Sunday, so the new snow should be right-side up. Showers linger Sunday. After that, forecasters are less sure. A colder trough arrives early next week.",
   "discussion": {
    "points": [
     {
      "src": "NWAC",
-     "zh": "周三晚一道移动很快的南北向冷锋扫过喀斯喀特，先下雨和山地雪，夜里到周四上午转为锋后阵雪；锋后的西风气流让火山、Snoqualmie 和 Stevens 雪更多，南部和东部偏干。",
-     "en": "A fast-moving north–south cold front crosses the Cascades Wednesday evening with rain and mountain snow, then post-frontal showers overnight into Thursday morning; westerly flow behind it favors the volcanoes, Snoqualmie and Stevens, while areas farther south and east trend drier."
+     "zh": "周三晚上，一道南北走向的快速冷锋扫过喀斯喀特，先是雨和山上的雪。夜里到周四早上是锋后阵雪，吹西风时火山、Snoqualmie 和 Stevens 下得最多。",
+     "en": "A fast, north-south cold front sweeps the Cascades Wednesday evening with rain and mountain snow. Post-frontal showers follow overnight into Thursday morning, favoring the volcanoes, Snoqualmie and Stevens in westerly flow."
     },
     {
      "src": "NWAC",
-     "zh": "周四中午可能短暂停歇，但不会持续多久；第二个锋面周四晚从不列颠哥伦比亚南下，由西北向东南推进，West North 区两场之间可能几乎没有间隔。",
-     "en": "There may be a brief break midday Thursday, but it won't last; a second front drops from British Columbia Thursday night, spreading northwest to southeast, and the West North zone may see little to no break between systems."
+     "zh": "周四上午阵雪减弱，越往南、往东越干。中午可能有个短暂空档，但不会持续太久。",
+     "en": "Showers lighten Thursday morning, drier farther south and east. A brief midday break is possible, but it won't last."
+    },
+    {
+     "src": "NWS Seattle",
+     "zh": "第二个锋面周四下午到周五慢慢往南推，南风又起。沿海和 Everett 以北，周四下午到晚上阵风超过 45 mph 的概率有七到八成。雪线大致在 3,500 到 5,000 ft，Stevens 到周五早上可能有几英寸雪。",
+     "en": "The second front drifts south Thursday afternoon into Friday as southerly winds pick up again. There is a 70–80% chance of gusts over 45 mph on the coast and north of Everett Thursday afternoon and evening. Snow levels run about 3,500–5,000 ft, and Stevens likely gets a few inches by Friday morning."
     },
     {
      "src": "NWAC",
-     "zh": "周五午后再来一个系统，雨雪量和前一场差不多；周五夜到周六转冷、降雪加强，雪线降到大多数山口以下；周日仍有阵雪，之后的走向不确定性更大。",
-     "en": "Another storm arrives Friday afternoon with similar rain and snow totals; colder temperatures and heavier snowfall follow Friday night into Saturday, with snow below most passes; showers continue Sunday, with greater uncertainty about what follows."
-    },
-    {
-     "src": "NWS Seattle",
-     "zh": "周四下午到晚上，海岸北部和 Everett 以北阵风超过 45 mph 的概率为 70–80%（REFS），周四夜到周五减弱；周四夜起北喀斯喀特开始下雪，周五上午移到中喀斯喀特，Stevens 约几英寸；这几天雪线大致 3,500–5,000 ft。",
-     "en": "REFS gives a 70–80% chance of gusts over 45 mph on the North Coast and from Everett northward Thursday afternoon and evening, easing late Thursday into Friday; snow picks up in the North Cascades Thursday night and shifts into the central Cascades by Friday morning, with a few inches likely at Stevens; snow levels mostly 3,500–5,000 ft."
-    },
-    {
-     "src": "NWS Seattle",
-     "zh": "周末高空转为纬向气流，扰动一个接一个，山区长时间降雪；到周日奥林匹克可能 1–2 ft、喀斯喀特 1–3 ft；周日雪线降到 1,000–2,000 ft，周一清晨 500–1,000 ft，低压槽加深后进入降温。",
-     "en": "Zonal flow over the weekend brings repeated disturbances and long-duration mountain snow; by Sunday 1–2 ft is possible in the Olympics and 1–3 ft in the Cascades; snow levels fall to 1,000–2,000 ft Sunday and 500–1,000 ft early Monday as a deepening trough starts a cooling trend."
+     "zh": "按这条风暴路径，West North（Baker 一带）两个系统之间几乎没有间歇。这个系统减弱后，周五下午还有一个，雨雪量差不多。",
+     "en": "Given the storm track, West North may see little to no break between systems. As this one tapers, another storm arrives Friday afternoon with similar rain and snow totals."
     },
     {
      "src": "NWS Spokane",
-     "zh": "周五到周日上午喀斯喀特有一场影响大的冬季风暴：Stevens 超过 1 ft 的概率 100%、超过 2 ft 的概率 50%，约 35 mph 的阵风会让 Stevens 出现吹雪；周日到周一全区可能有冬季天气影响，下周二是今季最冷，最高气温只有 20 多 °F。",
-     "en": "An impactful Cascade winter storm Friday into Sunday morning: 100% chance of more than a foot at Stevens Pass and 50% of more than two feet, with gusts around 35 mph bringing blowing snow to Stevens; winter impacts possible region-wide Sunday into Monday, and the coldest temperatures of the season by Tuesday, with highs in the 20s."
+     "zh": "周五到周日早上，喀斯喀特有一场影响很大的冬季风暴。Stevens 超过一英尺几乎是肯定的，超过两英尺有五成可能。风大约 35 mph，Stevens 会有吹雪。",
+     "en": "An impactful winter storm hits the Cascades Friday into Sunday morning: a 100% chance of more than a foot at Stevens and a 50% chance of more than two feet. Winds around 35 mph bring blowing snow to Stevens."
     },
     {
-     "src": "NWS Pendleton",
-     "zh": "周三一个来去很快的系统带来少量降水，周四基本无降水；周五到周末山区可能有大雪，风也较大。",
-     "en": "A quick-hitting system brings light precipitation Wednesday, mostly dry Thursday, then potential for significant mountain snow and breezy winds Friday through the weekend."
+     "src": "NWS Seattle",
+     "zh": "周末高空转成 zonal flow（东西向的平直气流），系统一个接一个，山上下雪的时间会很长。雪线一路下降，周日降到 1,000 到 2,000 ft。到周日，喀斯喀特可能有 1 到 3 英尺，Olympics 1 到 2 英尺。",
+     "en": "Flow aloft turns zonal over the weekend, with one system after another and a long stretch of mountain snow. Snow levels keep dropping, reaching 1,000–2,000 ft on Sunday. By then the Cascades could see 1–3 ft and the Olympics 1–2 ft."
+    },
+    {
+     "src": "NWAC / NWS",
+     "zh": "周日还有阵雪，NWAC 说之后的走向更不确定。周日以后水汽往南移，下周初一个低压槽加深，转冷。NWS Spokane 说到下周二会是今年入冬以来最冷的时候。",
+     "en": "Showers continue Sunday, and NWAC is less certain about what follows. Moisture then shifts south as a trough deepens early next week and it turns colder. NWS Spokane expects the coldest temperatures of the season so far by Tuesday."
     }
    ],
    "lesson": [
     {
-     "title": "冷锋 (cold front) 与锋后阵雪 (post-frontal showers)",
-     "body": "冷锋是冷空气楔入暖湿空气下方的边界，过境时先是一段集中的雨雪，锋后风向转西、气温下降，大气变得不稳定，变成一阵一阵的对流阵雪。阵雪分布很不均：西风直接吹向火山和 Snoqualmie、Stevens 这些缺口，所以 NWAC 说这些地方雪多，偏南偏东的 Crystal（周四约 0.5–2″）和 Blewett（约 0.5″）偏少。冷锋后的雪通常比锋前的轻：周四 Mt Baker 站密度只有 6%，Stevens Brooks 站 6.6%。观察时看站点风向是否从南转为西或西北、气温是否回落，以及每小时降雪是不是一阵多一阵少。"
+     "title": "为什么锋后是火山和 Snoqualmie、Stevens 下得多",
+     "body": "今晚冷锋过去以后，风转成西风，空气又冷又不稳定，一阵一阵地出阵雪。喀斯喀特是南北走向的，西风正好垂直撞上山，空气被迫抬升、冷却，水汽就凝结成雪。这叫地形抬升（orographic lift）。火山孤零零地高出一大截，抬升最强。Snoqualmie 和 Stevens 一带也在这股气流里。想验证的话，周四早上对比 Alpental、Paradise 和 Blewett、Mission Ridge 的 24 小时新雪，差别会很明显。"
     },
     {
-     "title": "纬向气流 (zonal flow) 与一连串的锋面",
-     "body": "纬向气流指高空急流大致由西向东直着吹，没有明显的高压脊 (ridge) 挡住，太平洋上的扰动就像传送带一样一个接一个上岸。这就是为什么 NWAC 说周四晚、周五午后、周五夜到周六接连有系统，两场之间几乎不停。急流位置决定哪一段山最湿：周四晚的锋面从不列颠哥伦比亚南下，所以 Mt Baker 先下、下得久。以后看预报时，留意讨论里出现 zonal flow、active pattern 这类词，以及卫星云图上排成一列的云带；急流南北移动一点，雪最多的区域就会跟着变。"
+     "title": "周五雪线为什么往上走",
+     "body": "第二个系统过来之前先刮南风。南风从低纬度带来暖湿空气，这叫暖平流（warm advection）。所以周五冻结高度升到 4,500 到 5,000 多 ft，南边火山最高。Snoqualmie 山口才 3,000 ft，低处就可能是雨夹雪甚至雨，上面的雪也偏湿偏重。看站点数据的时候，盯着 Snoqualmie Pass 的温度：要是一直在 32°F 上下或者更高，雨雪线就是压在山口附近了。"
     },
     {
-     "title": "冻结高度 (freezing level) 与雪线 (snow level)",
-     "body": "冻结高度是气温 0°C 的高度；雪线一般比它低约 1,000 ft，因为雪花落下时要过一段才会完全融化。周五暖空气跟着锋面过来，冻结高度升到 4,600–5,400 ft，雪线 4,000–4,500 ft：Snoqualmie（3,000–6,000 ft）和 Crystal（底部 4,400 ft）的下半部可能下雨或雨夹雪，雪水比只有 8–11:1，雪很湿。周末冷空气进来，周日雪线降到 1,000–2,000 ft，雪水比升到 15:1 以上。新雪下重上轻，叫上轻下重 (right-side up)，比反过来的上重下轻稳定。可以盯 Snoqualmie Pass 和 Paradise 站的气温，以及每小时有没有记录到降雨。"
+     "title": "zonal flow：周末系统一个接一个",
+     "body": "周末高空的西风急流拉成一条直线，从太平洋直接对着华盛顿州吹过来，这就是 zonal flow。在这种形势下，一个个小扰动沿着急流排着队过来，中间几乎不停，所以山上会连着下好几天。同时北边的冷空气慢慢渗下来，雪线从周五的 4,500 ft 一路降到周日的 1,000 到 2,000 ft。下一期预报主要看两点：急流的位置是否南移，雪线下降得快不快。"
     },
     {
-     "title": "地形抬升 (orographic lift) 与雨影 (rain shadow)",
-     "body": "潮湿的西风撞上喀斯喀特，被迫爬升、冷却、凝结，所以西坡和火山降水最多；翻过山脊后空气下沉变暖变干，东坡就落在雨影里。这周的数字很明显：周五 Paradise 约 17″、Snoqualmie 约 14″，同一天 Blewett 只有约 2″；周日 Crystal 模型给出约 23″，Blewett 中位数约 8″，集合预报 p10 是 0。Washington Pass 在东坡但紧靠山脊，有一部分降雪会被吹过山脊落到那里 (spillover)，所以比 Blewett 多。看预报时，比较西坡站（Alpental、Paradise）和东坡站（Mission Ridge、Blewett）的降水量。"
+     "title": "为什么雪越下越轻",
+     "body": "周五气温高，雪花在云里长成又湿又密的形状，落下来 SLR 只有 8 到 10。等冷空气跟上来，云里温度降到最适合长大片星状雪花的区间，同样的水量能堆得更高更松，周日 SLR 可以到 15 以上。重雪在下面、轻雪在上面，就是 right-side up。反过来，轻雪上面压着重雪，就是 upside-down，像 12 月 13 日 White Pass 观测到的那样。看站点时，拿新雪深度除以 SWE，就知道这一层有多重。"
     },
     {
-     "title": "低压槽 (trough) 加深与下周降温",
-     "body": "低压槽是高空急流向南弯下去的部分，槽里是从北方南下的冷空气。NWS 说周日低压槽在太平洋西北加深，降水主体南移，所以周日北部的 Mt Baker 和 Hurricane Ridge 模型雪量骤减，模型之间分歧也大；同时冷空气下沉，周一清晨雪线降到 500–1,000 ft，NWS Spokane 预计周二最高气温只有 20 多 °F。槽后的阵雪零散，是否持续很难预报。以后注意预报讨论里 trough deepens、cooling trend 这类说法，以及 850 hPa 温度是否降到 -8°C 以下。"
+     "title": "东坡为什么少",
+     "body": "这周 Blewett 周四只有半英寸左右，西坡却有好几英寸，这就是雨影（rain shadow）。空气翻过喀斯喀特主脊时，大部分水汽已经在西坡下掉了。翻过去以后空气往下沉、变暖、变干，所以东坡雪少，还经常刮大风。东坡什么时候能多下？要么高空气流强到能把水汽直接“甩”过主脊，要么冷空气已经在东边铺好了。周六的预报里 Blewett 跳到十几英寸，就要看是不是这种情况。"
     }
    ]
   },
-  "days": [
-   {
-    "date": "2026-12-17",
-    "headline": "周四首选 Stevens Pass，次选 Paradise。新雪轻，NWAC 林线附近及以上为 2 级（中等），主要问题是风板；午后风会变强，在那之前结束。",
-    "picks": [
-     {
-      "zone": "Stevens Pass",
-      "why": "NWAC 林线以下 1 级、林线附近 2 级、林线以上 2 级，风板在中高海拔，可能发生（possible），1–2 级规模；NWAC 提醒较高处避开冠檐下的陡坡和封闭的高山地形。Brooks 站 24 小时新雪 2″，密度 6.6%，很轻；NWAC 预计周四 3–5″。NWAC 提到有雨壳（模型示意约 18″ 深处有 12/10 的雨壳）。车程 100 分钟，在推荐区里最近。"
-     },
-     {
-      "zone": "Mt Rainier · Paradise",
-      "why": "NWAC 1/2/2，风板会在山脊沿线和崖底形成，注意硬而鼓的枕状积雪。近 3 天约 32″（仪表盘估算）；Paradise 站 24 小时 4″，密度 10%，中等；NWAC 预计周四 4–6″。这个区 5,400–7,500 ft，大部分在林线附近及以上。车程 135 分钟。"
-     }
-    ],
-    "avoid": [
-     {
-      "zone": "Mt Baker",
-      "why": "林线以上 3 级（显著），风板很可能发生（likely）；NWAC 预计周四傍晚随风和降雪加强，危险会明显上升。雪本身很好（5″，6%），但安全不支持去，车程 160 分钟。"
-     },
-     {
-      "zone": "Blewett Pass",
-      "why": "站点雪深只有 6″，新雪约 0.5″，下面是雨壳，NWAC 还提到近地表的多面体雪 (near-surface facets)；Mission Ridge 阵风 47 mph。"
-     },
-     {
-      "zone": "Snoqualmie Pass",
-      "why": "雪很轻（Alpental 7.5%），但积雪薄：Snoqualmie Pass 站雪深 11″，Alpental 17″，模型示意约 22″ 深处有雨壳。适合一日快攻，但不优先。"
-     },
-     {
-      "zone": "Hurricane Ridge",
-      "why": "没有 NWAC 评级（下次预报周四晚 6 点发布）；新雪约 1″，集合预报的降雨概率为 100%。"
-     },
-     {
-      "zone": "Washington Pass",
-      "why": "仪表盘标注路不通。"
-     }
-    ]
-   },
-   {
-    "date": "2026-12-18",
-    "headline": "周五多数区林线附近及以上升到 3 级（显著），雪又湿又重，雪线以下下雨。要出门只考虑 Stevens Pass 的缓坡和背风林地，否则休息一天。",
-    "picks": [
-     {
-      "zone": "Stevens Pass",
-      "why": "数据中 NWAC 仍为 1/2/2，风板可能发生；NWAC 预计新雪 10–14″，但雪水比约 8.3:1，偏重，冻结高度最高 5,100 ft，雪线 4,000 ft，降雨概率 41%，所以下半段可能下雨夹雪。新雪后有 4 小时阵风超过 35 mph，迎风坡会被吹硬或吹秃。风暴周五午后加强，出发前看周四晚的 NWAC 更新；如果升级，就放弃。"
-     }
-    ],
-    "avoid": [
-     {
-      "zone": "Snoqualmie Pass",
-      "why": "林线附近及以上 3 级；雪线 4,500 ft，比区内 3,000 ft 的下限高得多，降雨概率 100%。"
-     },
-     {
-      "zone": "Crystal",
-      "why": "林线附近及以上 3 级；阵风 45 mph，降雨概率 72%，冻结高度最高 5,400 ft。"
-     },
-     {
-      "zone": "White Pass",
-      "why": "林线附近及以上 3 级；阵风 47 mph，降雨概率 94%。"
-     },
-     {
-      "zone": "Mt Rainier · Paradise",
-      "why": "林线附近及以上 3 级；NWAC 预计新雪 14–20″，但冻结高度达到 4,900–5,400 ft，正好在区内 5,400 ft 下限附近，降雨概率 88%。"
-     },
-     {
-      "zone": "Mt Baker",
-      "why": "林线附近及以上 3 级，NWAC 预计新雪 15–21″，风大；车程 160 分钟。"
-     },
-     {
-      "zone": "Blewett Pass",
-      "why": "林线附近及以上 3 级，新雪只有约 2″，底子薄，阵风 37 mph。"
-     },
-     {
-      "zone": "Hurricane Ridge",
-      "why": "没有评级；雪线 5,000 ft，降雨概率 100%。"
-     }
-    ]
-   },
-   {
-    "date": "2026-12-19",
-    "headline": "周六是大雪日，NWAC 还没有评级：先暂定 Stevens Pass，等周五晚的 NWAC 预报出来再决定；如果评级上升或道路状况不明，就放弃。",
-    "picks": [
-     {
-      "zone": "Stevens Pass",
-      "why": "模型中位数 12.1″（集合 p50 18″），雪水比 12.5:1，冻结高度约 3,300 ft，比周五明显转冷；车程 100 分钟。NWS Spokane 预报 Stevens 会有吹雪，周五夜里有降雪；道路状况数据缺失。没有 NWAC 评级前，不能把这一天当作推荐日。"
-     }
-    ],
-    "avoid": [
-     {
-      "zone": "Snoqualmie Pass",
-      "why": "降雨概率 57%，雪线约 3,400 ft，高于区内 3,000 ft 的下限；周五降雨后上面压了重雪，积雪本来就薄。"
-     },
-     {
-      "zone": "Blewett Pass",
-      "why": "处在雨影里，只有约 5″，底子薄。"
-     },
-     {
-      "zone": "Hurricane Ridge",
-      "why": "没有评级，模型分歧大（2.9–15.1″）。"
-     },
-     {
-      "zone": "Washington Pass",
-      "why": "仪表盘标注路不通。"
-     }
-    ]
-   },
-   {
-    "date": "2026-12-20",
-    "headline": "周日雪质最好：新雪轻，而且上轻下重，Crystal 雪最多。但三天累计接近 5 ft，NWAC 又没有评级，一定要看周六晚的预报再定，选地形要保守。",
-    "picks": [
-     {
-      "zone": "Crystal",
-      "why": "模型中位数 22.6″，各模型一致（14.5–31.5″），雪水比 15.2:1，很轻，近 3 天约 57″；车程 105 分钟。阵风 35 mph，山脊和崖底会有新风板；降雨概率仍有 44%（偏低海拔）。"
-     },
-     {
-      "zone": "Stevens Pass",
-      "why": "约 9.9″，雪水比 14.7:1，阵风 18 mph，风较小；车程 100 分钟。是更近的备选。"
-     }
-    ],
-    "avoid": [
-     {
-      "zone": "Hurricane Ridge",
-      "why": "约 1.7″，降水南移，模型分歧大，没有评级。"
-     },
-     {
-      "zone": "Blewett Pass",
-      "why": "模型分歧大（集合 p10 为 0），底子薄。"
-     },
-     {
-      "zone": "Mt Baker",
-      "why": "约 5.2″，模型分歧大，车程 160 分钟。"
-     },
-     {
-      "zone": "Washington Pass",
-      "why": "仪表盘标注路不通。"
-     }
-    ]
-   }
-  ],
-  "snow": "现在：周三的冷锋后雪很轻。Mt Baker 5″，密度 6%；Stevens Brooks 2″，6.6%（WSDOT 站 8.7%）；Alpental 4″，7.5%；Chinook Pass 4″，6.6%；Crystal 2″，6.9%；这些都是轻雪。Paradise 4″，10%，Snoqualmie Pass 站 3″，10.5%，属中等。风的影响很明显：Crystal 雪场站阵风 62 mph，Mt Baker 51，White Pass 50，Chinook 49，Mission Ridge 47，Hurricane 37，所以山脊和开阔坡面多半被吹硬或吹秃，好雪在背风林地。积雪深度：Snoqualmie Pass 11″，Alpental 17″，Blewett 6″，Hurricane 19″，都偏薄；Mt Baker 42″，Washington Pass 42″，Stevens 43″，Paradise 45″，Crystal Green Valley 45″，White Pass 44″。埋藏层（大多来自仪表盘的模型示意，不是观测）：12/10 的雨壳在 Stevens 约 18″ 深、Snoqualmie 约 22″、White Pass 约 15″、Hurricane 约 12–14″（模型还提示约 17″ 处可能有埋藏表面霜）；Crystal 约 11.5″ 深处有融冻壳；Blewett 的雨壳只有约 7″ 深。NWAC 也提到 Stevens 有雨壳、Blewett 有近地表多面体雪、Washington Pass 有融冻壳。接下来：周四是轻雪；周五暖湿，雪水比 8–11:1，雪又湿又重，4,000–4,500 ft 以下会下雨或雨夹雪，Snoqualmie、Crystal、White Pass、Paradise 的下半部最可能淋湿结壳；周六转冷；周日雪水比 15–17:1，形成上轻下重的雪层，雪质最好在 Crystal、White Pass、Paradise 的背风坡。",
-  "observations": "数据里没有任何区的近期 NWAC 公众或专业观测，所以这里无法提供现场报告的裂纹、塌陷、雪崩或雪面情况。到现场请自己留意 NWAC 提到的信号：吹雪、尖锐的冠檐、有纹理的风吹雪面，以及硬而鼓的枕状积雪。",
   "disagreements": [
    {
     "zone": "Mt Baker",
     "date": "2026-12-20",
-    "why": "6 个模型从 0.1″ 到 13.8″ 都有，中位数 5.2″；集合 p50 9.8″，p90 25.2″。分歧来自 NWS 说的周日低压槽加深、降水主体南移：北喀斯喀特可能很快干下来，也可能还有持续阵雪。可以看周六的 NWS 讨论有没有提到北部阵雪继续，以及 Mt Baker 站周六夜的降水。"
+    "why": "周日模型从几乎没雪到将近一英尺半都有。关键是阵雪还会不会留在北边，还是水汽像 NWS 说的那样往南移。"
    },
    {
     "zone": "Washington Pass",
     "date": "2026-12-17",
-    "why": "模型 1.3–8.2″（中位数 3.3″），NWAC 预计 1–3″。差别在于锋后西风阵雪有多少能越过山脊落到东坡。仪表盘标注路不通，所以对出行影响不大。"
+    "why": "周四锋后有多少雪能翻过主脊下到东坡，模型说法不一，从一英寸到将近十英寸。NWAC 给的是一到三英寸，偏少的那一头。"
    },
    {
     "zone": "Washington Pass",
     "date": "2026-12-19",
-    "why": "模型 4.9–26.2″（中位数 9.9″），集合 p90 30.1″。周五夜到周六降雪加强，越过山脊的量差别很大；雪水比约 17:1，雪轻，所以总量对风板的形成影响大。仪表盘标注路不通。"
+    "why": "周六大约 5 英寸到 2 英尺都有可能。偏多的模型让西风把更多水汽甩过主脊，偏少的模型则让东边吃雨影。"
    },
    {
-    "zone": "Stevens Pass",
+    "zone": "Washington Pass",
+    "date": "2026-12-20",
+    "why": "周日大多数模型只给几英寸，少数给到将近 20 英寸。分歧在于阵雪能不能持续到东坡北段。"
+   },
+   {
+    "zone": "Snoqualmie Pass",
     "date": "2026-12-17",
-    "why": "模型 2.4–10.2″（中位数 4.3″），NWAC 预计 3–5″。NWAC 说锋后西风有利于 Stevens，阵雪可能比预计多。可以看 Brooks 站周三夜到周四早上的累计降雪：超过 5″ 时，新风板会更多。"
+    "why": "周四从一英寸多到十英寸都有，集合预报里下雨的成员也接近一半。差别在于锋后阵雪有多强，以及山口高度的雪线到底压在哪。"
    },
    {
     "zone": "Snoqualmie Pass",
     "date": "2026-12-18",
-    "why": "这是最关键的一条：NWAC 预计 12–16″，7 个模型中位数只有 6.2″（0.6–13.5″），其中 1 个模型给出降雨，集合预报的降雨概率为 100%，雪线 4,500 ft。分歧的核心是雨雪分界：低处可能大部分是雨。可以看 Snoqualmie Pass 站周五的气温，以及降水是雨还是雪。"
+    "why": "周五雪线约 4,500 ft，比山口高，所以关键是山口下雨还是下雪。模型中位数只有六英寸左右，NWAC 给了一英尺多，差的那部分主要就是高处的雪量。"
    },
    {
     "zone": "Blewett Pass",
     "date": "2026-12-20",
-    "why": "模型 1.7–16.2″（中位数 7.9″），集合 p10 0、p50 4.1″。东坡处在雨影里，周日降水又在南移，所以可能几乎没雪，也可能有一场像样的雪。可以比较 Mission Ridge 和 Blewett 站周六夜的数据。"
+    "why": "周日东坡从不到两英寸到十几英寸都有。偏多的模型让水汽翻过主脊，偏少的模型则让雨影占上风。"
    },
    {
     "zone": "Crystal",
     "date": "2026-12-17",
-    "why": "模型 0.2–6.5″（中位数 2″），NWAC 预计 0.5–2″。Crystal 在锋后西风有利区的南缘，NWAC 说南部和东部偏干，阵雪落在哪里决定雪量。"
+    "why": "周四锋后阵雪在南边偏弱，模型从几乎没有到半英尺都有。阵雪落在哪里很难说准。"
    },
    {
     "zone": "Crystal",
     "date": "2026-12-18",
-    "why": "模型 3.8–16.4″（中位数 4.5″），NWAC 预计 5–9″，集合 p50 10.4″，降雨概率 72%，冻结高度最高 5,400 ft，高过区内 4,400 ft 的下限。分歧在于周五午后系统到达的时间和雪线：雪线偏高就会变成雨淋在雪上。可以看 Crystal 和 Chinook Pass 站的气温是否超过 32°F。"
+    "why": "周五冻结高度可能升到 5,000 ft 以上，低处有下雨的风险。模型对降水强度和雪线高低意见不一，雪量从几英寸到一英尺多都有。"
    },
    {
     "zone": "Mt Rainier · Paradise",
     "date": "2026-12-17",
-    "why": "模型 2.4–16″（中位数 4.1″），NWAC 预计 4–6″。西风打到火山上时地形抬升很强，个别模型给出的雪量大很多。可以看 Paradise 站周四早上的累计。"
+    "why": "周四多数模型只有几英寸，个别模型给到一英尺多。分歧在于火山迎风面的地形抬升能把阵雪放大多少。"
    },
    {
     "zone": "Mt Rainier · Paradise",
     "date": "2026-12-18",
-    "why": "模型 7.3–35.2″（中位数 13.1″），NWAC 预计 14–20″，降雨概率 88%，冻结高度 4,100–5,400 ft，大约就在 Paradise 的海拔。可能是 2–3 ft 的重雪，也可能底部下雨，这一点很关键。"
+    "why": "周五从七英寸到三英尺多都有，差距很大。另外冻结高度可能升到 Paradise 附近，雪会偏湿重。"
    },
    {
     "zone": "Mt Rainier · Paradise",
     "date": "2026-12-19",
-    "why": "模型 10.7–53″（中位数 17.3″），有一个模型给出 53″ 的极端值，集合是 7.7–29″。这取决于周五夜到周六最强降雪带停在哪里；如果偏向高值，积雪负荷增加得很快。"
+    "why": "周六大约十英寸到四英尺都有。差别在于连续系统的降水强度落在哪，地形抬升又加了多少。"
    },
    {
     "zone": "White Pass",
     "date": "2026-12-17",
-    "why": "模型 0.8–7.2″（中位数 3.7″），NWAC 预计 2–4″。在锋后阵雪偏少的南部，量不确定，但对决策影响不大。"
+    "why": "周四南边偏干，模型从不到一英寸到七英寸左右都有，取决于锋后阵雪能不能下到这里。"
    },
    {
     "zone": "Hurricane Ridge",
     "date": "2026-12-19",
-    "why": "模型 2.9–15.1″（中位数 6.3″），集合 p90 17.6″；NWS 预计到周日奥林匹克 1–2 ft，比模型中位数多。可以看 Hurricane Ridge 站周五夜的降水。"
+    "why": "周六 Olympics 从三英寸左右到一英尺半都有。偏多的模型让降水带更多停在半岛上。"
    },
    {
     "zone": "Hurricane Ridge",
     "date": "2026-12-20",
-    "why": "模型 0.8–8.9″（中位数 1.7″），集合 p90 16.1″。周日降水南移，奥林匹克可能就此停雪，也可能还有槽后阵雪。"
+    "why": "周日大多数模型只有一两英寸，少数给到十英寸左右，集合预报的高端更多。关键是周日水汽南移以后，半岛上还有没有阵雪。"
    }
   ],
-  "hazards": [
-   "风板（Wind Slab）是所有已评级区的主要问题，分布在中高海拔：Mt Baker 很可能发生（likely），其他区可能发生（possible），1–2 级规模。重点在山脊沿线、冠檐下方、崖底和封闭的高山地形。",
-   "Mt Baker 周四林线以上已经是 3 级（显著），NWAC 预计周四傍晚随风雪加强危险明显上升。周五 Mt Baker、Snoqualmie、Blewett、Crystal、Paradise、White Pass 的林线附近及以上都是 3 级。",
-   "周六和周日 NWAC 还没有评级，而这期间预计降雪 1–3 ft，加上风。出发前一定要看最新的 NWAC 预报，不要用仪表盘分数代替。",
-   "周五暖湿：冻结高度 4,600–5,400 ft，雪线 4,000–4,500 ft，西坡降雨概率 72–100%，雪会变重变湿，雨落在雪上之后会冻成新壳。",
-   "大风：周四午后 Everett 以北阵风超过 45 mph 的概率为 70–80%（NWS）；Crystal 雪场站过去 24 小时阵风 62 mph；NWS Spokane 预报 Stevens 有吹雪。",
-   "埋藏的不稳定层：NWAC 提到 Stevens 有雨壳、Blewett 有近地表多面体雪、Washington Pass 有融冻壳；模型示意 Snoqualmie、White Pass、Hurricane 也有 12/10 的雨壳（这些是模型推测，需要现场确认）。",
-   "积雪薄、障碍多：Snoqualmie Pass 站雪深 11″，Alpental 17″，Blewett 6″，Hurricane 19″。",
-   "驾车：周五夜到周日雪线降到大多数山口以下，所有区都没有道路状况数据；仪表盘标注 Washington Pass 路不通。下周初转冷，雪线可能降到 500–1,000 ft。"
-  ],
-  "uncertainty": "周六和周日所有区都没有 NWAC 危险评级，仪表盘对这两天的推荐只是看雪况，不代表安全。Hurricane Ridge 四天都没有评级（下次预报周四晚 6 点）。数据中 Stevens 和 Washington Pass 周五仍是 1/2/2，而相邻区都升到 3 级，请以 NWAC 最新发布为准。所有区的道路状况都缺失；没有任何近期现场观测；Stevens Tye Mill/Skyline 站和 Camp Muir 站缺少降雪数据。周六、周日的雪量来自模型中位数，而不是 NWAC。模型分歧最大的是周五 Snoqualmie 的雨雪分界、周五到周六 Paradise 的总量，以及周日北部的 Mt Baker 和 Hurricane Ridge 是否停雪。仪表盘的集合预报显示第二周可能还会很湿，但不确定性很大（每区 10–90% 区间为 25–65″）。最终决定请在现场根据实际观察做出。"
+  "obsNotes": [
+   {
+    "id": "c68cdab7-6f1c-41e9-be6a-d2b7af8eeb1c",
+    "gist": "比较平静的一天，主要看覆盖：还有很多灌木和倒木要跨，4,000 ft 以上行进和滑雪都不错，没见到开裂（文字截断）。",
+    "tags": [
+     {
+      "zh": "灌木和倒木",
+      "en": "alders and logs",
+      "kind": "access"
+     },
+     {
+      "zh": "4,000 ft 以上雪况好",
+      "en": "good skiing above 4,000 ft",
+      "kind": "surf"
+     },
+     {
+      "zh": "无开裂",
+      "en": "no cracking",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "643241cf-e082-49e1-9a54-7631f1d942ba",
+    "gist": "从 Southern Cross 顶上滑了三趟，雪面五花八门：无底粉、wind buff，还有被风吹出来的 rain crust。",
+    "tags": [
+     {
+      "zh": "无底粉",
+      "en": "bottomless powder",
+      "kind": "surf"
+     },
+     {
+      "zh": "wind buff",
+      "en": "wind buff",
+      "kind": "surf"
+     },
+     {
+      "zh": "风吹出的 rain crust",
+      "en": "wind-swept rain crust",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "1275ce7d-460f-4c33-9282-57d50aca6b4d",
+    "gist": "走到 Tronson Meadows 看雪深：勉强能从车边开始 skin，一整天没脱板，5,000 ft 以上雪况变好（文字截断）。",
+    "tags": [
+     {
+      "zh": "勉强能从车边 skin",
+      "en": "barely skinnable from the car",
+      "kind": "access"
+     },
+     {
+      "zh": "5,000 ft 以上好转",
+      "en": "better above 5,000 ft",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "0166c129-f48d-4915-8acd-6f3b3b7fd969",
+    "gist": "主要是去修气象站，完事后沿 Gunsight Ridge 短途走了一圈。记录标了开裂，具体细节在截断部分。",
+    "tags": [
+     {
+      "zh": "开裂",
+      "en": "cracking",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "914a539b-3d5b-4375-a27c-d82eea483807",
+    "gist": "在 Skyline 东坡挖到地面：5,000 ft 一带雪深 140–180 cm，crust 在雪面下 30–40 cm，硬度 1 finger。",
+    "tags": [
+     {
+      "zh": "雪深 140–180 cm",
+      "en": "HS 140–180 cm",
+      "kind": "access"
+     },
+     {
+      "zh": "crust 在 30–40 cm 深",
+      "en": "crust 30–40 cm down",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "c7238df5-9f18-4605-9a0a-e1d592128706",
+    "gist": "走雪场上山路线，雪面风化严重：有被风扫光的滑硬 crust，也有深达约 25 cm 的软风积雪。连硬的风积包里也没有 shooting cracks。",
+    "tags": [
+     {
+      "zh": "风刮出的滑硬 crust",
+      "en": "scoured, slick crust",
+      "kind": "surf"
+     },
+     {
+      "zh": "软风积雪约 25 cm",
+      "en": "soft wind deposits ~25 cm",
+      "kind": "surf"
+     },
+     {
+      "zh": "无 shooting cracks",
+      "en": "no shooting cracks",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "36224bb8-c7a5-4ac8-ae30-6a42dea0a80d",
+    "gist": "能找到好雪，但上午风很狂。风暴比预报拖得久，下午中段才停。没遇到明显不稳定，不过他们也限制了地形（记录标了开裂）。",
+    "tags": [
+     {
+      "zh": "雪况不错",
+      "en": "good riding",
+      "kind": "surf"
+     },
+     {
+      "zh": "上午狂风",
+      "en": "raging winds in the morning",
+      "kind": "wx"
+     },
+     {
+      "zh": "风暴比预报持久",
+      "en": "storm lasted longer than forecast",
+      "kind": "wx"
+     },
+     {
+      "zh": "开裂",
+      "en": "cracking",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "e5720dc0-e29c-4449-a449-2b1feee81d25",
+    "gist": "没有立刻可见的不稳定迹象。上山路上有 8–12″ 像 graupel 的雪，往山脊走雪面变化很大，从粉雪到硬雪、冰面都有，风极大。",
+    "tags": [
+     {
+      "zh": "无明显不稳定",
+      "en": "no immediate signs of instability",
+      "kind": "ok"
+     },
+     {
+      "zh": "graupel 状雪 8–12″",
+      "en": "8–12″ graupel-like snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "粉雪到冰面混杂",
+      "en": "powder to ice and scoured",
+      "kind": "surf"
+     },
+     {
+      "zh": "风极大",
+      "en": "extremely windy",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "13c2824a-37f8-4a0f-98cc-1f30f2ef09a0",
+    "gist": "在盆地台地上遇到其他滑雪者，说到处都是裂缝。他们往 Platinum Peak 走了一半，因为风太大折返（记录标了 collapsing）。",
+    "tags": [
+     {
+      "zh": "他人报告大面积开裂",
+      "en": "others reported widespread cracks",
+      "kind": "inst"
+     },
+     {
+      "zh": "collapsing",
+      "en": "collapsing",
+      "kind": "inst"
+     },
+     {
+      "zh": "大风折返",
+      "en": "turned back for wind",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "93128066-2e8f-4bfe-a320-ee3db926aa57",
+    "gist": "夜里偏暖，山脊上的雪掉了一些。没见到 wet loose，雪基本冻住了，早上是 trap crust。西坡手挖坑里看到两个明显分层。",
+    "tags": [
+     {
+      "zh": "夜间偏暖",
+      "en": "warm overnight temps",
+      "kind": "wx"
+     },
+     {
+      "zh": "无 wet loose",
+      "en": "no wet loose",
+      "kind": "ok"
+     },
+     {
+      "zh": "trap crust",
+      "en": "trap crust",
+      "kind": "surf"
+     },
+     {
+      "zh": "雪面冻结",
+      "en": "snow locked up",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "091fa860-3367-40e3-b137-8dbfb57a1436",
+    "gist": "除了上午一次人为触发的小 dry loose，几乎没有不稳定迹象。全天小雪，逐渐升温，偶尔有阳光。风小，背风山脊只有少量风积。",
+    "tags": [
+     {
+      "zh": "小 dry loose",
+      "en": "small dry loose",
+      "kind": "inst"
+     },
+     {
+      "zh": "小雪、升温",
+      "en": "light snow, warming",
+      "kind": "wx"
+     },
+     {
+      "zh": "风小",
+      "en": "minimal wind",
+      "kind": "wx"
+     },
+     {
+      "zh": "背风山脊少量风积",
+      "en": "minor loading on leeward ridges",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "14a13a1b-158f-4114-8acb-b1d8550828e3",
+    "gist": "上山路上看到好几次 sluff。2–3 英尺松雪压在一层硬底上，滑行中触发了一个小 storm slab，有人被卷入。",
+    "tags": [
+     {
+      "zh": "多次 sluff",
+      "en": "several sluffs",
+      "kind": "inst"
+     },
+     {
+      "zh": "有人被卷入",
+      "en": "rider caught",
+      "kind": "inst"
+     },
+     {
+      "zh": "collapsing",
+      "en": "collapsing",
+      "kind": "inst"
+     },
+     {
+      "zh": "松雪压在硬底上",
+      "en": "loose snow over hardpack",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "88679743-0600-488e-9004-91cf33a0d8c1",
+    "gist": "较硬的新雪压在弱的旧雪面上，是会出 slab 的结构，但多数地方 slab 还不够厚。中海拔的危险只限于陡坡。记录里有一个 2 级自然 wind slab。",
+    "tags": [
+     {
+      "zh": "硬新雪压弱旧雪面",
+      "en": "stiff new snow over weak old surface",
+      "kind": "inst"
+     },
+     {
+      "zh": "自然 wind slab 雪崩",
+      "en": "natural wind slab avalanche",
+      "kind": "inst"
+     },
+     {
+      "zh": "多数地方 slab 薄",
+      "en": "little slab in most areas",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "2e2cc826-7b3a-4012-ab17-903a884daf16",
+    "gist": "夜里大风加湿重新雪，wind slab 正在形成，雪很敏感。没能弄出雪崩，但所有风积坡都开裂，全天能见度差。",
+    "tags": [
+     {
+      "zh": "wind slab 形成中",
+      "en": "wind slabs forming",
+      "kind": "inst"
+     },
+     {
+      "zh": "风积坡开裂",
+      "en": "cracking on loaded slopes",
+      "kind": "inst"
+     },
+     {
+      "zh": "湿重新雪",
+      "en": "heavy new snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "能见度差",
+      "en": "low visibility",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "b1814e13-1207-4ed9-9e38-cc17bb92fcd7",
+    "gist": "还是初冬状况，雪深从山口约 105 cm 到 5,000 ft 约 145 cm。70 cm storm snow 压在 12 月 10 日的 crust 上，5,100 ft 西北坡的 CT 出现 resistant planar 断裂。",
+    "tags": [
+     {
+      "zh": "雪深 105–145 cm",
+      "en": "HS 105–145 cm",
+      "kind": "access"
+     },
+     {
+      "zh": "70 cm 新雪压 12/10 crust",
+      "en": "70 cm over Dec 10 crust",
+      "kind": "surf"
+     },
+     {
+      "zh": "CT 平整断裂",
+      "en": "CT resistant planar",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "72a0f41a-b9ea-4f98-bd0e-8b12850c86dc",
+    "gist": "挺刺激的一天。风是主角，到处在吹雪。滑过的几处能推动小块 slab，风积和雪檐都很明显。",
+    "tags": [
+     {
+      "zh": "推动小块 slab",
+      "en": "pushed small pockets",
+      "kind": "inst"
+     },
+     {
+      "zh": "大量吹雪",
+      "en": "blowing snow everywhere",
+      "kind": "wx"
+     },
+     {
+      "zh": "风积和雪檐",
+      "en": "drifts and cornices",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "bf83472d-7d65-4cff-9d1e-079278d112e8",
+    "gist": "上到 Platinum Peak 下面的山脊就折返了，因为 wind slab 越来越严重，厚度 3–12″。",
+    "tags": [
+     {
+      "zh": "wind slab 3–12″",
+      "en": "wind slabs 3–12″ deep",
+      "kind": "inst"
+     },
+     {
+      "zh": "开裂",
+      "en": "cracking",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "51ea14f4-2a01-4a56-8000-e225bf533e0d",
+    "gist": "风暴天，吹雪很强，降雪中等，新雪约 10″（25 cm），是重雪压在轻雪上的 upside-down。有多次 storm slab 雪崩，自然的和人为触发的都有。",
+    "tags": [
+     {
+      "zh": "强吹雪",
+      "en": "intense blowing snow",
+      "kind": "wx"
+     },
+     {
+      "zh": "新雪约 10″",
+      "en": "~10″ new snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "upside-down",
+      "en": "upside-down",
+      "kind": "surf"
+     },
+     {
+      "zh": "storm slab 雪崩",
+      "en": "storm slab avalanches",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "31344fb5-5e9d-4d86-bb61-6caebe9f4998",
+    "gist": "6–10″ 新雪，几乎没有风的影响，滑得很好。覆盖比预想好，陡坡滑下来也没出事（文字截断）。",
+    "tags": [
+     {
+      "zh": "新雪 6–10″ 风影响小",
+      "en": "6–10″ fresh, little wind effect",
+      "kind": "surf"
+     },
+     {
+      "zh": "覆盖比预想好",
+      "en": "coverage better than expected",
+      "kind": "access"
+     },
+     {
+      "zh": "陡坡无事",
+      "en": "steep slopes without incident",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "18c52259-fa05-44e0-ac94-ea9d37d393b3",
+    "gist": "雪层 right-side up，可能有弱层，但没看到扩展。",
+    "tags": [
+     {
+      "zh": "right-side up",
+      "en": "right-side up",
+      "kind": "surf"
+     },
+     {
+      "zh": "无扩展",
+      "en": "no propagation",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "c5534a1e-6263-40da-90f3-869846c1211b",
+    "gist": "雪层 right-side up、稳定，有可能存在弱层，但没看到扩展。",
+    "tags": [
+     {
+      "zh": "right-side up",
+      "en": "right-side up",
+      "kind": "surf"
+     },
+     {
+      "zh": "稳定、无扩展",
+      "en": "stable, no propagation",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "130e9975-10f1-4501-977a-168e05333de4",
+    "gist": "去找风积雪和 wet loose 的迹象。气温很低（约 21°F），大部分时间多云（结果在截断部分）。",
+    "tags": [
+     {
+      "zh": "约 21°F",
+      "en": "around 21°F",
+      "kind": "wx"
+     },
+     {
+      "zh": "多云",
+      "en": "mostly cloudy",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "254aba9a-9f14-4152-a69a-9791a2a2dfc5",
+    "gist": "非常稳定。Newts 和 Martha's 很好滑，Pan Face 还是覆盖薄，停车场人很多。有小 sluff，Shuksan 上有一次雪崩冲到了底。",
+    "tags": [
+     {
+      "zh": "非常稳定",
+      "en": "remarkably stable",
+      "kind": "ok"
+     },
+     {
+      "zh": "Pan Face 覆盖薄",
+      "en": "low tide on Pan Face",
+      "kind": "access"
+     },
+     {
+      "zh": "小 sluff",
+      "en": "small sluff",
+      "kind": "inst"
+     },
+     {
+      "zh": "Shuksan 雪崩冲到底",
+      "en": "slide on Shuksan ran to base",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "adb34a54-44b0-4fac-9f5b-b1af38b3ec9d",
+    "gist": "下部的上山路线和石海还没填满，所以改去 Artist's。上面停车场约 6″ 新雪。",
+    "tags": [
+     {
+      "zh": "石海未填满",
+      "en": "boulderfield not filled in",
+      "kind": "access"
+     },
+     {
+      "zh": "停车场约 6″",
+      "en": "~6″ at the upper lot",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "fd587001-8f3b-4502-a4c3-037ceca575ad",
+    "gist": "从 Silver Star Sno-Park 一路 skin 到 Silver Glacier 顶，再步行登顶。8,000 ft 以上有约 3 英尺松散粉雪（记录标了开裂）。",
+    "tags": [
+     {
+      "zh": "可从 Sno-Park 一路 skin",
+      "en": "skinnable from Sno-Park",
+      "kind": "access"
+     },
+     {
+      "zh": "8,000 ft 以上约 3 英尺松粉",
+      "en": "~3 ft unconsolidated powder above 8,000 ft",
+      "kind": "surf"
+     },
+     {
+      "zh": "开裂",
+      "en": "cracking",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "f2877726-b8d3-4440-854c-b8ebbda3a2a5",
+    "gist": "12 月 11 日的 convergence zone 给 Stevens 下了 1.5–2 英尺。去看新雪还敏不敏感，结果整体稳定性比预想好。",
+    "tags": [
+     {
+      "zh": "convergence zone 降雪",
+      "en": "convergence zone snowfall",
+      "kind": "wx"
+     },
+     {
+      "zh": "新雪 1.5–2 英尺",
+      "en": "1.5–2 ft new snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "稳定性比预想好",
+      "en": "better stability than expected",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "2d9c2757-c30d-4d24-99bf-db5b2fcb0a9e",
+    "gist": "山口晴朗，上午大部分时间阳光充足，东边是云海，风小。",
+    "tags": [
+     {
+      "zh": "晴天",
+      "en": "full sun",
+      "kind": "wx"
+     },
+     {
+      "zh": "东边云海",
+      "en": "sea of clouds to the east",
+      "kind": "wx"
+     },
+     {
+      "zh": "风小",
+      "en": "light/calm winds",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "0926cf8f-6925-42a9-af68-1bac9d67a459",
+    "gist": "基本没有不稳定迹象。新雪约 30 cm，总雪深约 80 cm。天气早上多云，上午转晴，下午又转多云。记录里有一个小自然雪崩。",
+    "tags": [
+     {
+      "zh": "基本无不稳定",
+      "en": "few signs of instability",
+      "kind": "ok"
+     },
+     {
+      "zh": "新雪约 30 cm",
+      "en": "~30 cm new snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "总雪深约 80 cm",
+      "en": "~80 cm total",
+      "kind": "access"
+     },
+     {
+      "zh": "小自然雪崩",
+      "en": "small natural avalanche",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "f812143d-4248-4713-971a-641e85360435",
+    "gist": "从 Ira Spring trailhead 就有雪，一路轻软无风，到 Little Bandera 顶有 10–14″ 干新雪。开始长 surface facets，雪还没结成整体，4,700 ft 以下不太能 skin。没有不稳定迹象，10 点起太阳开始晒坡。",
+    "tags": [
+     {
+      "zh": "10–14″ 干新雪",
+      "en": "10–14″ dry new snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "surface facets",
+      "en": "surface facets developing",
+      "kind": "surf"
+     },
+     {
+      "zh": "无不稳定",
+      "en": "no signs of instability",
+      "kind": "ok"
+     },
+     {
+      "zh": "4,700 ft 以下难 skin",
+      "en": "no skinning below ~4,700 ft",
+      "kind": "access"
+     },
+     {
+      "zh": "上午见晒",
+      "en": "sun on slopes by 10am",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "fdf8f0b7-ae4d-4f32-9a66-bcdc4dcfd6d1",
+    "gist": "目标是看低海拔覆盖、复查跟踪中的弱层、评估中高海拔的 wind slab。结果在截断部分，记录标了开裂。",
+    "tags": [
+     {
+      "zh": "开裂",
+      "en": "cracking",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "a1d31211-dacf-4630-b032-8564e27729af",
+    "gist": "没有不稳定。上 Panorama Point 的坡面有些被风扫过，个别地方表面是冰。新粉下面 8–12″ 有一层约 1/4″ 的冰壳。",
+    "tags": [
+     {
+      "zh": "无不稳定",
+      "en": "no instability",
+      "kind": "ok"
+     },
+     {
+      "zh": "风扫、局部冰面",
+      "en": "wind-scoured, icy in spots",
+      "kind": "surf"
+     },
+     {
+      "zh": "8–12″ 下有冰壳",
+      "en": "ice crust 8–12″ down",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "f9f3c1a5-20cc-444b-8f5e-0ffe5b1abd2a",
+    "gist": "上山途中没发现不稳定，storm snow 冷而轻。他们怀疑有 storm slab，滑得很小心，记录里有一个滑雪者触发的 1.5 级雪崩。",
+    "tags": [
+     {
+      "zh": "上山途中无不稳定",
+      "en": "no instability on the skin track",
+      "kind": "ok"
+     },
+     {
+      "zh": "冷轻 storm snow",
+      "en": "cold, light storm snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "滑雪者触发雪崩",
+      "en": "skier-triggered avalanche",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "9e396505-a9ce-47c2-ac37-21fe8c6ba128",
+    "gist": "南坡虽然有太阳，到中午前都还是干雪，滑得好。部分山脊被风扫过，大多是约 12″ 松雪压在 crust 上。记录里有一个 1.5 级自然雪崩。",
+    "tags": [
+     {
+      "zh": "南坡中午前干雪",
+      "en": "south slopes dry until noon",
+      "kind": "surf"
+     },
+     {
+      "zh": "12″ 松雪压在 crust 上",
+      "en": "12″ unconsolidated on crust",
+      "kind": "surf"
+     },
+     {
+      "zh": "自然雪崩",
+      "en": "natural avalanche",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "2aebcd0c-e16f-450b-a079-b622fbca6151",
+    "gist": "看到上山（约 12,500 ft）有一次大型自然 storm slab 雪崩。Paradise 附近全天轻软，大门开放时间缩短，只在 Alta Vista 东面刷圈。",
+    "tags": [
+     {
+      "zh": "上山大型自然雪崩",
+      "en": "large natural avalanche up high",
+      "kind": "inst"
+     },
+     {
+      "zh": "轻软粉雪",
+      "en": "light and fluffy",
+      "kind": "surf"
+     },
+     {
+      "zh": "大门开放时间缩短",
+      "en": "abbreviated gate times",
+      "kind": "access"
+     }
+    ]
+   },
+   {
+    "id": "7c174850-ea84-4562-8054-0367399687bb",
+    "gist": "风的影响比预想小，大约一英尺深，个别地方被吹到露出 rain crust。风积区有零星开裂，没有扩展。",
+    "tags": [
+     {
+      "zh": "约一英尺新雪",
+      "en": "about a foot deep",
+      "kind": "surf"
+     },
+     {
+      "zh": "局部吹到 rain crust",
+      "en": "stripped to rain crust in spots",
+      "kind": "surf"
+     },
+     {
+      "zh": "风积区零星开裂",
+      "en": "isolated cracking in loaded areas",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "378ca812-3f4b-48d6-87ca-0963b6e6a643",
+    "gist": "雪层在慢慢变厚。10–12″ 软粉让行进好走多了，但雪太软，挡不住下面的石头和树。",
+    "tags": [
+     {
+      "zh": "10–12″ 软粉",
+      "en": "10–12″ soft snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "石头树桩仍是隐患",
+      "en": "too soft to cover rocks and trees",
+      "kind": "access"
+     }
+    ]
+   },
+   {
+    "id": "ff90f132-c0c0-46f1-bb83-63e2c6e8bb78",
+    "gist": "主要走向阳坡，风影响很小，基本是 blower 粉。25 cm 下有一层薄 crust，测试没有明显结果，没有不稳定迹象，只有小 sluff 或很小的 slab。",
+    "tags": [
+     {
+      "zh": "blower 粉",
+      "en": "blower conditions",
+      "kind": "surf"
+     },
+     {
+      "zh": "25 cm 下薄 crust",
+      "en": "thin crust 25 cm down",
+      "kind": "surf"
+     },
+     {
+      "zh": "无不稳定迹象",
+      "en": "no signs of instability",
+      "kind": "ok"
+     },
+     {
+      "zh": "小 sluff",
+      "en": "small sluff",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "b487bc9a-a445-43b8-87c2-b420bf86c555",
+    "gist": "雪够厚、能撑住人穿过灌木丛，4,500 ft 以上滑得很好。Hwy 20 上方的常规地形稳定性很好。",
+    "tags": [
+     {
+      "zh": "能撑过灌木丛",
+      "en": "enough snow over the alders",
+      "kind": "access"
+     },
+     {
+      "zh": "4,500 ft 以上好滑",
+      "en": "good turns above 4,500 ft",
+      "kind": "surf"
+     },
+     {
+      "zh": "稳定性很好",
+      "en": "excellent stability",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "a733d4ec-5864-40be-b21d-c60d36300eda",
+    "gist": "标准的 PNW 风暴天。Silver Star Sno-Park 正好在雨雪线上，从 Blue Lake trailhead 往上雪又湿又重（记录标了 collapsing）。",
+    "tags": [
+     {
+      "zh": "雨雪线在 Sno-Park",
+      "en": "rain/snow line at the Sno-Park",
+      "kind": "wx"
+     },
+     {
+      "zh": "湿重雪",
+      "en": "wet, heavy snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "collapsing",
+      "en": "collapsing",
+      "kind": "inst"
+     }
+    ]
+   },
+   {
+    "id": "1c44c34a-748f-42eb-b393-8153571daf87",
+    "gist": "4,000 ft 以下下雨，高处上午转成小雪，山脊有吹雪。skin track 里零星开裂，上山途中 wind slab 越来越敏感。",
+    "tags": [
+     {
+      "zh": "4,000 ft 以下下雨",
+      "en": "rain below 4,000 ft",
+      "kind": "wx"
+     },
+     {
+      "zh": "山脊吹雪",
+      "en": "blowing snow at ridgetop",
+      "kind": "wx"
+     },
+     {
+      "zh": "skin track 开裂",
+      "en": "cracking in skin track",
+      "kind": "inst"
+     },
+     {
+      "zh": "wind slab 越来越敏感",
+      "en": "increasing wind slab reactivity",
+      "kind": "inst"
+     }
+    ]
+   }
+  ]
  },
- "key": "72134061a47992f4",
- "generated": "2026-12-17T04:12:50.923Z",
+ "key": "5edc9c8a124910e5",
+ "generated": "2026-12-17T05:04:11.009Z",
  "model": "Claude Code (claude-opus-5-5)",
  "source": "local",
- "dataGenerated": "2026-12-17T03:03:27.197Z"
+ "dataGenerated": "2026-12-17T04:50:26.277Z"
 }

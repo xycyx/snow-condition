@@ -52,9 +52,7 @@ function extractJson(text) {
 
 function check(s) {
   for (const k of SCHEMA.required) if (!(k in s)) throw new Error(`answer is missing "${k}"`);
-  if (!Array.isArray(s.days)) throw new Error('"days" is not a list');
-  for (const d of s.days) { d.picks ||= []; d.avoid ||= []; }
-  s.hazards ||= []; s.disagreements ||= [];
+  s.disagreements ||= [];
   s.obsNotes ||= [];
   s.discussion ||= { points: [], lesson: [] }; s.discussion.points ||= []; s.discussion.lesson ||= [];
   return s;
