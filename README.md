@@ -161,4 +161,15 @@ crontab -e
 
 ### 每次 build 自动翻译
 
-Actions 每次 build 用 GitHub Models（`openai/gpt-4o-mini`，用这次运行自带的 `GITHUB_TOKEN`，workflow 里 `permissions: models: read`，不需要任何 key，免费）把还没有中文的 NWAC 段落翻译成中文。已有译文从三处合并：`ai/translations.json`（本地 Claude 生成）、已部署页面的 `data.tr`、Actions 缓存 `.station-hist/translations.json`，所以每段只翻译一次。免费额度很小（每分钟/每天请求数有限），遇到限流就停下，剩下的段落保持英文，下次 build 再试。`TRANSLATE=0` 关掉；`TRANSLATE_MODEL` 换模型。
+GitHub 上没有能免费、可靠地翻译雪崩预报的模型：GitHub Models 已于 2026-07-30 停止服务；Argos Translate 和在 Actions CPU 上跑的 Qwen 3B/4B 都试过，会把 Considerable、surface hoar 这类关键词翻错，8B 又太慢。所以分两层：
+
+1. **本地 Claude 定时跑（推荐，免费）**：在自己电脑上让 `scripts/local-summary.mjs` 在每次定时 build 之后约 40 分钟跑一次。它读已部署的数据、只翻译新段落、提交 `ai/translations.json` 并 push，push 又触发一次（用缓存的）build 把中文发布出去。macOS / Linux 的 crontab（`crontab -e`，时间是本机时区，下面按太平洋时间冬令时写）：
+
+   ```
+   57 17,23,5,11 * * * cd ~/wa-backcountry && /usr/local/bin/node scripts/local-summary.mjs >> /tmp/wa-bc-ai.log 2>&1
+   ```
+   电脑睡眠时这一次会跳过，下次再补；macOS 需要给 cron「完全磁盘访问」权限，或者用 launchd。
+
+2. **可选：`OPENAI_API_KEY`**：在 GitHub Secrets 加上它，Actions 每次 build 就会直接用 `gpt-4o-mini` 翻译新段落（`TRANSLATE_MODEL` 可换模型，`TRANSLATE=0` 关掉）。每天几十段，费用大约每月几美分。
+
+已有译文从三处合并：`ai/translations.json`（优先）、已部署页面的 `data.tr`、Actions 缓存 `.station-hist/translations.json`，所以每段只翻译一次；还没翻译的段落显示英文。
