@@ -44,7 +44,34 @@ Rules:
 
 /** The same rules for one paragraph at a time, answered as plain text (for small local models). */
 export const TRANSLATE_PARA = TRANSLATE_SYSTEM.split('\n- Answer with')[0]
-  + '\n- You get one English paragraph. Answer with its Chinese translation only: no quotes, no notes, no English original.';
+  + '\n- You get one English paragraph. Tokens like [T1], [T2] are technical terms: copy each one unchanged into the right place.'
+  + '\n- Answer with the Chinese translation only: no quotes, no notes, no English original.';
+
+// Terms that stay English. Small models translate them anyway (and get them wrong), so they are swapped for
+// [T1], [T2]… before translation and put back after; a paragraph whose placeholders do not all come back is dropped.
+const KEEP_CI = ['deep persistent slab', 'persistent slab', 'wind slab', 'storm slab', 'wet slab', 'wet loose', 'dry loose',
+  'cornice', 'cornices', 'glide', 'near-surface facets', 'surface hoar', 'depth hoar', 'facets', 'faceted', 'graupel', 'rime',
+  'melt-freeze crust', 'rain crust', 'sun crust', 'crust', 'crusts', 'SLR', 'SWE', 'ATL', 'NTL', 'BTL', 'NWAC'];
+const KEEP_CS = ['Low', 'Moderate', 'Considerable', 'High', 'Extreme'];
+
+export function protectTerms(text, extra = []) {
+  const ci = [...KEEP_CI, ...extra].sort((a, b) => b.length - a.length).map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  const rx = new RegExp(`\\b(${ci.join('|')})\\b|\\b(${KEEP_CS.join('|')})\\b(?=\\s*(?:\\(\\d\\)|danger|avalanche|\\.|,|;|$| at| above| near| below| on| in| for))`, 'gi');
+  const found = [];
+  const out = text.replace(rx, (m, a, b) => {
+    if (b && b[0] !== b[0].toUpperCase()) return m;   // danger levels only when capitalised
+    found.push(m); return `[T${found.length}]`;
+  });
+  return { text: out, found };
+}
+
+export function restoreTerms(zh, found) {
+  let ok = true;
+  for (let i = 0; i < found.length; i++) if (!zh.includes(`[T${i + 1}]`)) ok = false;
+  const out = zh.replace(/\[T(\d+)\]/g, (m, n) => found[n - 1] ? ` ${found[n - 1]} ` : m)
+    .replace(/ +([，。；：、）！？])/g, '$1').replace(/([（]) +/g, '$1').replace(/  +/g, ' ').trim();
+  return ok ? out : null;
+}
 
 /** Split [{id,text}] into batches of about `maxChars` English characters. */
 export function batches(items, maxChars) {
