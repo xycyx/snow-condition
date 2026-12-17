@@ -6,6 +6,7 @@ jobs:
   probe:
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false
       matrix:
         model:
           - Qwen/Qwen2.5-3B-Instruct-GGUF/qwen2.5-3b-instruct-q4_k_m.gguf
@@ -18,8 +19,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           nproc
-          gh release download -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.zip' -D /tmp/llama
-          cd /tmp/llama && unzip -q *.zip && find . -name llama-server
+          gh release view -R ggml-org/llama.cpp --json assets -q '.assets[].name' | grep -i ubuntu
+          gh release download -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.*' -D /tmp/llama
+          cd /tmp/llama && ls && (for f in *.zip; do [ -f "$f" ] && unzip -q "$f"; done; for f in *.tar.gz; do [ -f "$f" ] && tar xzf "$f"; done; true) && find . -name llama-server
           m="${{ matrix.model }}"; repo="${m%/*}"; file="${m##*/}"
           time curl -sSL -o /tmp/model.gguf "https://huggingface.co/$repo/resolve/main/$file"
           ls -la /tmp/model.gguf
