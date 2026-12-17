@@ -79,7 +79,7 @@ async function ask(prompt) {
   if (process.env.AI_CMD) return { model: process.env.AI_LABEL || process.env.AI_CMD.split(/\s/)[0], text: await run('sh', ['-c', process.env.AI_CMD], prompt) };
   // Claude Code in print mode: no tools needed, the whole input is in the prompt.
   const argv = ['-p', '--output-format', 'json'];
-  if (process.env.CLAUDE_MODEL) argv.push('--model', process.env.CLAUDE_MODEL);
+  argv.push('--model', process.env.CLAUDE_MODEL || 'opus');   // the writing needs Opus even when the job itself runs on a smaller model
   const res = JSON.parse(await run('claude', argv, prompt, { cwd: process.env.TMPDIR || '/tmp' }));
   if (res.is_error) throw new Error(`claude: ${res.result || res.subtype}`);
   return { text: res.result, model: `Claude Code${res.modelUsage ? ` (${Object.keys(res.modelUsage).join(', ')})` : ''}` };
