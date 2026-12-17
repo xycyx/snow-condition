@@ -42,6 +42,10 @@ Rules:
 - Everything else in natural, concise Chinese a skier would write; no notes, no added advice.
 - Answer with one JSON object only: {"<id>": "<Chinese>", ...}, one entry per input id, no prose, no code fence.`;
 
+/** The same rules for one paragraph at a time, answered as plain text (for small local models). */
+export const TRANSLATE_PARA = TRANSLATE_SYSTEM.split('\n- Answer with')[0]
+  + '\n- You get one English paragraph. Answer with its Chinese translation only: no quotes, no notes, no English original.';
+
 /** Split [{id,text}] into batches of about `maxChars` English characters. */
 export function batches(items, maxChars) {
   const out = []; let cur = [], n = 0;
