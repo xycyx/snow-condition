@@ -195,18 +195,28 @@ const mwf = await safe('NWAC 山地天气', async () => {
 
 // ---- NWAC weather stations (last 24 h table on each station page) ----
 const nwacSt = {};
+const weekRows = {}; // up to 7 days of hourly rows per station, for history only
 for (const st of cfg.nwacStationPages || []) {
   const r = await safe('NWAC 气象站', async () => {
-    const t = parseStationPage(await get(`https://nwac.us/weather/stations/${st.slug}`, { json: false }), now);
-    const sum = summariseStation(t);
+    // The page takes ?period=24h|48h|72h|7d|30d (its own date-range picker). Ask for 7 days, so storm totals
+    // work from the first run instead of waiting for our rolling history to grow; the 24 h numbers use the last 24 h only.
+    const t = parseStationPage(await get(`https://nwac.us/weather/stations/${st.slug}?period=7d`, { json: false }), now);
+    if (!t?.rows.length) throw new Error(`${st.slug}: 没有解析到数据表`);
+    const lastT = t.rows[t.rows.length - 1].t;
+    const sum = summariseStation({ cols: t.cols, rows: t.rows.filter(r => r.t > lastT - 24 * 36e5) });
     if (!sum) throw new Error(`${st.slug}: 没有解析到数据表`);
-    return sum;
+    const week = summariseStation(t);
+    return { ...sum, _week: week.hourly };
   });
-  if (r) nwacSt[st.slug] = { slug: st.slug, name: st.name, lat: st.lat, lon: st.lon, url: `https://nwac.us/weather/stations/${st.slug}`, ...r };
+  if (r) {
+    const { _week, ...rest } = r;
+    nwacSt[st.slug] = { slug: st.slug, name: st.name, lat: st.lat, lon: st.lon, url: `https://nwac.us/weather/stations/${st.slug}`, ...rest };
+    weekRows[st.slug] = _week;
+  }
   await new Promise(res => setTimeout(res, 300)); // be gentle with nwac.us
 }
 
-// Station pages show only 24 hours. Keep a rolling 14-day history (in the deployed site) so each
+// Station pages give 7 days here. Keep a rolling 14-day history (in the deployed site) so each
 // station can report the snow since the last storm began and the snow above the last crust.
 const histFile = join(dirname(out), 'station-hist.json');
 // Two copies, merged: the Actions cache (.station-hist, restored before this step) and the deployed site.
@@ -230,7 +240,7 @@ const prevHist = await (async () => {
 })();
 const stationHist = {};
 for (const s of Object.values(nwacSt)) {
-  const rows = (s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3], r[5] ?? null]);
+  const rows = (weekRows[s.slug] || s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3], r[5] ?? null]);
   stationHist[s.slug] = mergeHistory(prevHist[s.slug], rows, now.getTime());
   s.storm = stormStats(stationHist[s.slug], now.getTime());
 }
