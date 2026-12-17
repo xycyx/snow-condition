@@ -169,3 +169,9 @@ crontab -e
 电脑睡眠时这一次会跳过，下次补上；macOS 需要给 cron「完全磁盘访问」权限，或者改用 launchd。
 
 已有译文从三处合并：`ai/translations.json`（优先）、已部署页面的 `data.tr`、Actions 缓存 `.station-hist/translations.json`，所以每段只翻译一次；还没翻译的段落先显示英文。
+
+### 天气大局和"看懂这周的天气"（Claude）
+
+`scripts/local-summary.mjs` 让 Claude 写首页的天气标题和总结（中英文），并把 NWAC / NWS 的讨论要点整理出来，再写一份 3–6 节的天气系统讲解（冷锋、纬向气流、冻结高度、地形抬升等，只讲这周预报里真的出现的天气系统，并和这周的数字对上），放在「预报员讨论要点 · 天气系统详解」折叠里。没有 12 小时内的 Claude 总结时，退回关键词版本。
+
+数据来源依次是：`DATA_FILE`、`DATA_URL`、每次 build 推送的 `data` 分支（`raw.githubusercontent.com/<owner>/<repo>/data/latest.json`）、已部署的网站。

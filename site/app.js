@@ -212,19 +212,25 @@ function renderPick() {
       <span class="sb" style="height:${H}px">${halves ? bar(s.day, 'day') + bar(s.night, 'night') : bar({ snow: s.snow, snowMax: s.snowMax }, 'day')}</span>
       ${s.slr && s.snow >= 1 ? `<span class="rslr" style="--c:${slrInfo(s.slr)[1]}">${Math.round(s.slr)}:1</span>` : '<span class="rslr">&nbsp;</span>'}
       <span class="dl">${esc(WEEK[wdOf(s.date)])}</span></button>`).join('');
-  const pts = (b.points || []).map(p => `<li><span class="fine">${esc(p.src)}</span> ${esc(EN ? p.en : p.zh)}</li>`).join('');
+  const A = data.ai?.summary;
+  const disc = A?.discussion;
+  const head = A?.headline ? (EN ? A.headline.en : A.headline.zh) : (EN ? b.headline.en : b.headline.zh);
+  const story = A ? (EN ? A.weatherBriefEn || b.text.en : A.weatherBrief) : (EN ? b.text.en : b.text.zh);
+  const pts = (disc?.points?.length ? disc.points : b.points || []).map(p => `<li><span class="fine">${esc(p.src)}</span> ${esc(EN ? p.en : p.zh)}</li>`).join('');
+  const lesson = (disc?.lesson || []).map(l => `<h4>${esc(l.title)}</h4><p>${esc(l.body)}</p>`).join('');
   const src = b.sources || {};
   $('#pick').innerHTML = `<div class="hero big">
       <div>
         <p class="lbl">${T('全州天气 · 大局', 'Statewide weather · the big picture')}</p>
-        <h2>${esc(EN ? b.headline.en : b.headline.zh)}</h2>
-        <p class="story">${esc(ai && !EN ? ai : EN ? b.text.en : b.text.zh)}</p>
+        <h2>${esc(head)}</h2>
+        <p class="story">${esc(story)}</p>
         <div class="stripw"><div class="strip" role="group" aria-label="${T('未来 7 天', 'Next 7 days')}">${cols}</div>${curve}</div>
         ${halves ? `<div class="legend mini"><span><i class="lg-day"></i>${T('白天', 'day')}</span><span><i class="lg-night"></i>${T('夜间', 'night')}</span><span><b class="fzk">━</b> ${T('冻结高度', 'freezing level')}</span><span>🌧 ${T('有区域下雨', 'rain somewhere')}</span></div>` : ''}
         ${note(`${halves ? T('每天两根柱：<b>白天</b>（6–18 点）和<b class="nt">夜间</b>（18 点–次日 6 点）；顶上是两者合计。深色 = 各区新雪中位数，浅色 = 最多的区域，滑雪海拔。<b class="fzk">橙线</b>：冻结高度（各区中位数，0–8,000 ft，标的是白天的值）。🌧：有区域滑雪海拔可能下雨。彩色小字：SLR。点一天切换。', 'Two bars a day: <b>day</b> (6 am–6 pm) and <b class="nt">night</b> (6 pm–6 am); the number on top is both together. Dark = median new snow across zones, light = the snowiest zone, at skiing elevation. <b class="fzk">Orange line</b>: freezing level (median across zones, 0–8,000 ft; labels are the daytime value). 🌧: rain possible at skiing elevation somewhere. Coloured ratio: snow-to-liquid. Tap a day to switch.') : T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：SLR。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio. Tap a day to switch.')}`, '柱子和橙线怎么看', 'Bars and orange line')}
-        ${pts ? `<details class="more"><summary>${T('预报员讨论要点（关键词提取）', 'Forecaster discussion points (keywords)')}</summary><ul>${pts}</ul>
-          ${src.nws?.synopsis ? `<p class="en">NWS Seattle: ${esc(src.nws.synopsis)}</p>` : ''}</details>` : ''}
-        <p class="src fine">${ai && !EN ? `${esc(aiLabel(data.ai))} · ${esc(fmtTime(data.ai.generated))}` : T('按各模型数字和 NWAC / NWS 讨论关键词自动生成', 'Generated from the model numbers and NWAC / NWS discussion keywords')}${src.nwac ? ` · NWAC ${esc(src.nwac.author || '')} ${esc(src.nwac.issued || '')}` : ''}${src.nws ? ` · NWS ${esc(fmtTime(src.nws.issued))}` : ''}</p>
+        ${pts ? `<details class="more disc"><summary>${disc?.points?.length ? T('预报员讨论要点 · 天气系统详解', 'Forecaster discussion · how the weather works') : T('预报员讨论要点（关键词提取）', 'Forecaster discussion points (keywords)')}</summary><ul>${pts}</ul>
+          ${lesson ? `<div class="lesson"><h3>${T('看懂这周的天气', 'Understanding this week’s weather')}${EN ? ' <span class="fine">(in Chinese)</span>' : ''}</h3>${lesson}</div>` : ''}
+          ${src.nws?.synopsis && !lesson ? `<p class="en">NWS Seattle: ${esc(src.nws.synopsis)}</p>` : ''}</details>` : ''}
+        <p class="src fine">${A ? `${esc(aiLabel(data.ai))} · ${esc(fmtTime(data.ai.generated))}` : T('按各模型数字和 NWAC / NWS 讨论关键词自动生成', 'Generated from the model numbers and NWAC / NWS discussion keywords')}${src.nwac ? ` · NWAC ${esc(src.nwac.author || '')} ${esc(src.nwac.issued || '')}` : ''}${src.nws ? ` · NWS ${esc(fmtTime(src.nws.issued))}` : ''}</p>
       </div>
     </div>${side}`;
 }

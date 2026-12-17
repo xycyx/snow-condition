@@ -22,14 +22,42 @@ Write in Simplified Chinese. Be concrete and short: name zones, aspects, elevati
 - "recentObservations" are recent NWAC public and professional observations near each zone (English text, not checked for accuracy). Use them for surface conditions (crusts, wind effect, powder) and signs of instability (cracking, collapsing, avalanches), and name the place and date.
 - "modelSnowpack" is the dashboard's own layering sketch from model weather (sheltered slope at the skiing elevation): use it only as a hint and say it is modelled; observations and NWAC win. Compare observation elevations ("elevFtEstimated", avalanche "elevFt") with the zone's elevations before applying them.
 - "weatherBrief": one paragraph (4–6 sentences) that opens the page: the weather story for the coming days, based first on "nwacWeather" (the NWAC forecaster) and "nwsDiscussion" (NWS Seattle/Spokane/Pendleton forecast discussions), checked against the numbers. Cover the timing of storms and dry spells, where the most snow falls, snow quality (use the snow-to-liquid ratio "slr": under 8:1 wet and heavy, about 10:1 average for the Cascades, 15:1 and up light), the freezing level and snow level against the zones' elevations (rain risk), wind, and any warming or crust-forming spell. Name days and zones. Do not rate avalanche danger here.
+- "headline": the weather story in a few words, Chinese and English (e.g. "周四起连续三场雪，周日前后最大").
+- "weatherBriefEn": the same paragraph as "weatherBrief", in English.
+- "discussion.points": 5–8 key points from the NWAC and NWS forecast discussions, each with its source ("NWAC" / "NWS Seattle" / …) and a Chinese and an English version. Faithful to what the forecasters wrote, including their stated confidence and timing.
+- "discussion.lesson": a detailed explainer in Chinese, 3–6 sections, that teaches the weather systems behind this forecast to a skier who wants to learn mountain weather. For each section: name the feature (keep the English term in parentheses on first use, e.g. 低压槽 (trough), 高压脊 (ridge), 大气河 (atmospheric river), 冷锋 (cold front), Puget Sound Convergence Zone, 东风 (east flow / offshore flow), 雪线 (snow level), 冻结高度 (freezing level), 地形抬升 (orographic lift), 雨影 (rain shadow)); explain the mechanism in plain words; tie it to this week's numbers and zones (why the west slopes get more than Blewett, why the snow level rises, why one pass gets east wind); and say what to watch in future forecasts or on the stations to see it happening. Only explain features that are actually in this forecast. Accurate meteorology, no padding; 120–250 Chinese characters per section.
 - Do not give terrain advice beyond what the NWAC problems and bands support. Remind that the final call is made in the field.`;
 
 export const SCHEMA = {
   type: 'object',
   additionalProperties: false,
-  required: ['weatherBrief', 'days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
+  required: ['headline', 'weatherBrief', 'weatherBriefEn', 'discussion', 'days', 'snow', 'observations', 'disagreements', 'hazards', 'uncertainty'],
   properties: {
+    headline: {
+      type: 'object', additionalProperties: false, required: ['zh', 'en'],
+      properties: { zh: { type: 'string' }, en: { type: 'string' } },
+    },
     weatherBrief: { type: 'string', description: 'One paragraph in Chinese: the weather story for the next days, from the NWAC and NWS discussions' },
+    weatherBriefEn: { type: 'string', description: 'The same paragraph in English' },
+    discussion: {
+      type: 'object', additionalProperties: false, required: ['points', 'lesson'],
+      properties: {
+        points: {
+          type: 'array',
+          items: {
+            type: 'object', additionalProperties: false, required: ['src', 'zh', 'en'],
+            properties: { src: { type: 'string' }, zh: { type: 'string' }, en: { type: 'string' } },
+          },
+        },
+        lesson: {
+          type: 'array',
+          items: {
+            type: 'object', additionalProperties: false, required: ['title', 'body'],
+            properties: { title: { type: 'string' }, body: { type: 'string' } },
+          },
+        },
+      },
+    },
     days: {
       type: 'array',
       items: {

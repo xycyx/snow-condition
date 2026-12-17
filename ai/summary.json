@@ -1,0 +1,299 @@
+{
+ "summary": {
+  "headline": {
+   "zh": "周五暖湿重雪、局地降雨，周末转冷连降大雪，周日雪质最轻",
+   "en": "Warm, wet Friday with rain down low, then a colder weekend of heavy snow; lightest snow Sunday"
+  },
+  "weatherBrief": "周三晚一道南北向冷锋扫过喀斯喀特山脉，周四上午是锋后阵雪（西风气流下火山和 Snoqualmie/Stevens 雪最多），中午可能短暂停歇。周四晚第二个锋面从不列颠哥伦比亚南下，由西北向东南推进，Mt Baker 所在的 West North 区两场之间几乎不停；周五午后第三个系统接着到来，周五是这一轮最暖的一天：冻结高度升到 4,600–5,400 ft，雪线 4,000–4,500 ft，Crystal、Paradise、White Pass、Snoqualmie 的降雨概率 72–100%，雪水比约 8–11:1，又湿又重，Crystal/White Pass 阵风 45–47 mph。周五夜到周六 NWAC 预计转冷、降雪加强，雪线降到大多数山口以下；NWS 预计到周日喀斯喀特累计 1–3 ft、奥林匹克 1–2 ft，NWS Spokane 给出 Stevens 超过 1 ft 的概率为 100%、超过 2 ft 为 50%，并预报阵风造成吹雪。周日雪线降到 1,000–2,000 ft，雪水比升到 15–17:1，雪变轻，形成上轻下重的雪层；模型显示 Crystal（周日约 23″）、White Pass 和 Paradise 雪最多，东坡 Blewett 处在雨影里明显偏少。周日降水主体随加深的低压槽南移，下周初明显转冷，NWS Spokane 预计周二最高气温只有 20 多 °F。",
+  "weatherBriefEn": "A north–south cold front crosses the Cascades Wednesday evening, followed by post-frontal showers Thursday morning (westerly flow favors the volcanoes and Snoqualmie/Stevens), with a possible short break midday. A second front drops in from British Columbia Thursday night, spreading northwest to southeast, so the West North zone around Mt Baker gets little break between systems; a third system follows Friday afternoon. Friday is the warmest day of the cycle: freezing levels rise to 4,600–5,400 ft, snow levels sit at 4,000–4,500 ft, rain chances at Crystal, Paradise, White Pass and Snoqualmie are 72–100%, snow-to-liquid ratios are about 8–11:1 (wet and heavy), and gusts reach 45–47 mph at Crystal and White Pass. From Friday night into Saturday NWAC expects colder air and heavier snowfall, with snow falling below most passes; NWS gives 1–3 ft for the Cascades and 1–2 ft for the Olympics by Sunday, and NWS Spokane puts the chance of more than a foot at Stevens at 100% (more than two feet at 50%), with blowing snow in gusty wind. Sunday snow levels fall to 1,000–2,000 ft and ratios rise to 15–17:1, so the snow gets lighter and the new snow builds right-side up; models put the most snow at Crystal (about 23″ Sunday), White Pass and Paradise, while Blewett on the east slopes sits in the rain shadow and gets much less. On Sunday the main moisture shifts south as a trough deepens, and a clear cooling trend follows early next week, with highs only in the 20s °F by Tuesday per NWS Spokane.",
+  "discussion": {
+   "points": [
+    {
+     "src": "NWAC",
+     "zh": "周三晚一道移动很快的南北向冷锋扫过喀斯喀特，先下雨和山地雪，夜里到周四上午转为锋后阵雪；锋后的西风气流让火山、Snoqualmie 和 Stevens 雪更多，南部和东部偏干。",
+     "en": "A fast-moving north–south cold front crosses the Cascades Wednesday evening with rain and mountain snow, then post-frontal showers overnight into Thursday morning; westerly flow behind it favors the volcanoes, Snoqualmie and Stevens, while areas farther south and east trend drier."
+    },
+    {
+     "src": "NWAC",
+     "zh": "周四中午可能短暂停歇，但不会持续多久；第二个锋面周四晚从不列颠哥伦比亚南下，由西北向东南推进，West North 区两场之间可能几乎没有间隔。",
+     "en": "There may be a brief break midday Thursday, but it won't last; a second front drops from British Columbia Thursday night, spreading northwest to southeast, and the West North zone may see little to no break between systems."
+    },
+    {
+     "src": "NWAC",
+     "zh": "周五午后再来一个系统，雨雪量和前一场差不多；周五夜到周六转冷、降雪加强，雪线降到大多数山口以下；周日仍有阵雪，之后的走向不确定性更大。",
+     "en": "Another storm arrives Friday afternoon with similar rain and snow totals; colder temperatures and heavier snowfall follow Friday night into Saturday, with snow below most passes; showers continue Sunday, with greater uncertainty about what follows."
+    },
+    {
+     "src": "NWS Seattle",
+     "zh": "周四下午到晚上，海岸北部和 Everett 以北阵风超过 45 mph 的概率为 70–80%（REFS），周四夜到周五减弱；周四夜起北喀斯喀特开始下雪，周五上午移到中喀斯喀特，Stevens 约几英寸；这几天雪线大致 3,500–5,000 ft。",
+     "en": "REFS gives a 70–80% chance of gusts over 45 mph on the North Coast and from Everett northward Thursday afternoon and evening, easing late Thursday into Friday; snow picks up in the North Cascades Thursday night and shifts into the central Cascades by Friday morning, with a few inches likely at Stevens; snow levels mostly 3,500–5,000 ft."
+    },
+    {
+     "src": "NWS Seattle",
+     "zh": "周末高空转为纬向气流，扰动一个接一个，山区长时间降雪；到周日奥林匹克可能 1–2 ft、喀斯喀特 1–3 ft；周日雪线降到 1,000–2,000 ft，周一清晨 500–1,000 ft，低压槽加深后进入降温。",
+     "en": "Zonal flow over the weekend brings repeated disturbances and long-duration mountain snow; by Sunday 1–2 ft is possible in the Olympics and 1–3 ft in the Cascades; snow levels fall to 1,000–2,000 ft Sunday and 500–1,000 ft early Monday as a deepening trough starts a cooling trend."
+    },
+    {
+     "src": "NWS Spokane",
+     "zh": "周五到周日上午喀斯喀特有一场影响大的冬季风暴：Stevens 超过 1 ft 的概率 100%、超过 2 ft 的概率 50%，约 35 mph 的阵风会让 Stevens 出现吹雪；周日到周一全区可能有冬季天气影响，下周二是今季最冷，最高气温只有 20 多 °F。",
+     "en": "An impactful Cascade winter storm Friday into Sunday morning: 100% chance of more than a foot at Stevens Pass and 50% of more than two feet, with gusts around 35 mph bringing blowing snow to Stevens; winter impacts possible region-wide Sunday into Monday, and the coldest temperatures of the season by Tuesday, with highs in the 20s."
+    },
+    {
+     "src": "NWS Pendleton",
+     "zh": "周三一个来去很快的系统带来少量降水，周四基本无降水；周五到周末山区可能有大雪，风也较大。",
+     "en": "A quick-hitting system brings light precipitation Wednesday, mostly dry Thursday, then potential for significant mountain snow and breezy winds Friday through the weekend."
+    }
+   ],
+   "lesson": [
+    {
+     "title": "冷锋 (cold front) 与锋后阵雪 (post-frontal showers)",
+     "body": "冷锋是冷空气楔入暖湿空气下方的边界，过境时先是一段集中的雨雪，锋后风向转西、气温下降，大气变得不稳定，变成一阵一阵的对流阵雪。阵雪分布很不均：西风直接吹向火山和 Snoqualmie、Stevens 这些缺口，所以 NWAC 说这些地方雪多，偏南偏东的 Crystal（周四约 0.5–2″）和 Blewett（约 0.5″）偏少。冷锋后的雪通常比锋前的轻：周四 Mt Baker 站密度只有 6%，Stevens Brooks 站 6.6%。观察时看站点风向是否从南转为西或西北、气温是否回落，以及每小时降雪是不是一阵多一阵少。"
+    },
+    {
+     "title": "纬向气流 (zonal flow) 与一连串的锋面",
+     "body": "纬向气流指高空急流大致由西向东直着吹，没有明显的高压脊 (ridge) 挡住，太平洋上的扰动就像传送带一样一个接一个上岸。这就是为什么 NWAC 说周四晚、周五午后、周五夜到周六接连有系统，两场之间几乎不停。急流位置决定哪一段山最湿：周四晚的锋面从不列颠哥伦比亚南下，所以 Mt Baker 先下、下得久。以后看预报时，留意讨论里出现 zonal flow、active pattern 这类词，以及卫星云图上排成一列的云带；急流南北移动一点，雪最多的区域就会跟着变。"
+    },
+    {
+     "title": "冻结高度 (freezing level) 与雪线 (snow level)",
+     "body": "冻结高度是气温 0°C 的高度；雪线一般比它低约 1,000 ft，因为雪花落下时要过一段才会完全融化。周五暖空气跟着锋面过来，冻结高度升到 4,600–5,400 ft，雪线 4,000–4,500 ft：Snoqualmie（3,000–6,000 ft）和 Crystal（底部 4,400 ft）的下半部可能下雨或雨夹雪，雪水比只有 8–11:1，雪很湿。周末冷空气进来，周日雪线降到 1,000–2,000 ft，雪水比升到 15:1 以上。新雪下重上轻，叫上轻下重 (right-side up)，比反过来的上重下轻稳定。可以盯 Snoqualmie Pass 和 Paradise 站的气温，以及每小时有没有记录到降雨。"
+    },
+    {
+     "title": "地形抬升 (orographic lift) 与雨影 (rain shadow)",
+     "body": "潮湿的西风撞上喀斯喀特，被迫爬升、冷却、凝结，所以西坡和火山降水最多；翻过山脊后空气下沉变暖变干，东坡就落在雨影里。这周的数字很明显：周五 Paradise 约 17″、Snoqualmie 约 14″，同一天 Blewett 只有约 2″；周日 Crystal 模型给出约 23″，Blewett 中位数约 8″，集合预报 p10 是 0。Washington Pass 在东坡但紧靠山脊，有一部分降雪会被吹过山脊落到那里 (spillover)，所以比 Blewett 多。看预报时，比较西坡站（Alpental、Paradise）和东坡站（Mission Ridge、Blewett）的降水量。"
+    },
+    {
+     "title": "低压槽 (trough) 加深与下周降温",
+     "body": "低压槽是高空急流向南弯下去的部分，槽里是从北方南下的冷空气。NWS 说周日低压槽在太平洋西北加深，降水主体南移，所以周日北部的 Mt Baker 和 Hurricane Ridge 模型雪量骤减，模型之间分歧也大；同时冷空气下沉，周一清晨雪线降到 500–1,000 ft，NWS Spokane 预计周二最高气温只有 20 多 °F。槽后的阵雪零散，是否持续很难预报。以后注意预报讨论里 trough deepens、cooling trend 这类说法，以及 850 hPa 温度是否降到 -8°C 以下。"
+    }
+   ]
+  },
+  "days": [
+   {
+    "date": "2026-12-17",
+    "headline": "周四首选 Stevens Pass，次选 Paradise。新雪轻，NWAC 林线附近及以上为 2 级（中等），主要问题是风板；午后风会变强，在那之前结束。",
+    "picks": [
+     {
+      "zone": "Stevens Pass",
+      "why": "NWAC 林线以下 1 级、林线附近 2 级、林线以上 2 级，风板在中高海拔，可能发生（possible），1–2 级规模；NWAC 提醒较高处避开冠檐下的陡坡和封闭的高山地形。Brooks 站 24 小时新雪 2″，密度 6.6%，很轻；NWAC 预计周四 3–5″。NWAC 提到有雨壳（模型示意约 18″ 深处有 12/10 的雨壳）。车程 100 分钟，在推荐区里最近。"
+     },
+     {
+      "zone": "Mt Rainier · Paradise",
+      "why": "NWAC 1/2/2，风板会在山脊沿线和崖底形成，注意硬而鼓的枕状积雪。近 3 天约 32″（仪表盘估算）；Paradise 站 24 小时 4″，密度 10%，中等；NWAC 预计周四 4–6″。这个区 5,400–7,500 ft，大部分在林线附近及以上。车程 135 分钟。"
+     }
+    ],
+    "avoid": [
+     {
+      "zone": "Mt Baker",
+      "why": "林线以上 3 级（显著），风板很可能发生（likely）；NWAC 预计周四傍晚随风和降雪加强，危险会明显上升。雪本身很好（5″，6%），但安全不支持去，车程 160 分钟。"
+     },
+     {
+      "zone": "Blewett Pass",
+      "why": "站点雪深只有 6″，新雪约 0.5″，下面是雨壳，NWAC 还提到近地表的多面体雪 (near-surface facets)；Mission Ridge 阵风 47 mph。"
+     },
+     {
+      "zone": "Snoqualmie Pass",
+      "why": "雪很轻（Alpental 7.5%），但积雪薄：Snoqualmie Pass 站雪深 11″，Alpental 17″，模型示意约 22″ 深处有雨壳。适合一日快攻，但不优先。"
+     },
+     {
+      "zone": "Hurricane Ridge",
+      "why": "没有 NWAC 评级（下次预报周四晚 6 点发布）；新雪约 1″，集合预报的降雨概率为 100%。"
+     },
+     {
+      "zone": "Washington Pass",
+      "why": "仪表盘标注路不通。"
+     }
+    ]
+   },
+   {
+    "date": "2026-12-18",
+    "headline": "周五多数区林线附近及以上升到 3 级（显著），雪又湿又重，雪线以下下雨。要出门只考虑 Stevens Pass 的缓坡和背风林地，否则休息一天。",
+    "picks": [
+     {
+      "zone": "Stevens Pass",
+      "why": "数据中 NWAC 仍为 1/2/2，风板可能发生；NWAC 预计新雪 10–14″，但雪水比约 8.3:1，偏重，冻结高度最高 5,100 ft，雪线 4,000 ft，降雨概率 41%，所以下半段可能下雨夹雪。新雪后有 4 小时阵风超过 35 mph，迎风坡会被吹硬或吹秃。风暴周五午后加强，出发前看周四晚的 NWAC 更新；如果升级，就放弃。"
+     }
+    ],
+    "avoid": [
+     {
+      "zone": "Snoqualmie Pass",
+      "why": "林线附近及以上 3 级；雪线 4,500 ft，比区内 3,000 ft 的下限高得多，降雨概率 100%。"
+     },
+     {
+      "zone": "Crystal",
+      "why": "林线附近及以上 3 级；阵风 45 mph，降雨概率 72%，冻结高度最高 5,400 ft。"
+     },
+     {
+      "zone": "White Pass",
+      "why": "林线附近及以上 3 级；阵风 47 mph，降雨概率 94%。"
+     },
+     {
+      "zone": "Mt Rainier · Paradise",
+      "why": "林线附近及以上 3 级；NWAC 预计新雪 14–20″，但冻结高度达到 4,900–5,400 ft，正好在区内 5,400 ft 下限附近，降雨概率 88%。"
+     },
+     {
+      "zone": "Mt Baker",
+      "why": "林线附近及以上 3 级，NWAC 预计新雪 15–21″，风大；车程 160 分钟。"
+     },
+     {
+      "zone": "Blewett Pass",
+      "why": "林线附近及以上 3 级，新雪只有约 2″，底子薄，阵风 37 mph。"
+     },
+     {
+      "zone": "Hurricane Ridge",
+      "why": "没有评级；雪线 5,000 ft，降雨概率 100%。"
+     }
+    ]
+   },
+   {
+    "date": "2026-12-19",
+    "headline": "周六是大雪日，NWAC 还没有评级：先暂定 Stevens Pass，等周五晚的 NWAC 预报出来再决定；如果评级上升或道路状况不明，就放弃。",
+    "picks": [
+     {
+      "zone": "Stevens Pass",
+      "why": "模型中位数 12.1″（集合 p50 18″），雪水比 12.5:1，冻结高度约 3,300 ft，比周五明显转冷；车程 100 分钟。NWS Spokane 预报 Stevens 会有吹雪，周五夜里有降雪；道路状况数据缺失。没有 NWAC 评级前，不能把这一天当作推荐日。"
+     }
+    ],
+    "avoid": [
+     {
+      "zone": "Snoqualmie Pass",
+      "why": "降雨概率 57%，雪线约 3,400 ft，高于区内 3,000 ft 的下限；周五降雨后上面压了重雪，积雪本来就薄。"
+     },
+     {
+      "zone": "Blewett Pass",
+      "why": "处在雨影里，只有约 5″，底子薄。"
+     },
+     {
+      "zone": "Hurricane Ridge",
+      "why": "没有评级，模型分歧大（2.9–15.1″）。"
+     },
+     {
+      "zone": "Washington Pass",
+      "why": "仪表盘标注路不通。"
+     }
+    ]
+   },
+   {
+    "date": "2026-12-20",
+    "headline": "周日雪质最好：新雪轻，而且上轻下重，Crystal 雪最多。但三天累计接近 5 ft，NWAC 又没有评级，一定要看周六晚的预报再定，选地形要保守。",
+    "picks": [
+     {
+      "zone": "Crystal",
+      "why": "模型中位数 22.6″，各模型一致（14.5–31.5″），雪水比 15.2:1，很轻，近 3 天约 57″；车程 105 分钟。阵风 35 mph，山脊和崖底会有新风板；降雨概率仍有 44%（偏低海拔）。"
+     },
+     {
+      "zone": "Stevens Pass",
+      "why": "约 9.9″，雪水比 14.7:1，阵风 18 mph，风较小；车程 100 分钟。是更近的备选。"
+     }
+    ],
+    "avoid": [
+     {
+      "zone": "Hurricane Ridge",
+      "why": "约 1.7″，降水南移，模型分歧大，没有评级。"
+     },
+     {
+      "zone": "Blewett Pass",
+      "why": "模型分歧大（集合 p10 为 0），底子薄。"
+     },
+     {
+      "zone": "Mt Baker",
+      "why": "约 5.2″，模型分歧大，车程 160 分钟。"
+     },
+     {
+      "zone": "Washington Pass",
+      "why": "仪表盘标注路不通。"
+     }
+    ]
+   }
+  ],
+  "snow": "现在：周三的冷锋后雪很轻。Mt Baker 5″，密度 6%；Stevens Brooks 2″，6.6%（WSDOT 站 8.7%）；Alpental 4″，7.5%；Chinook Pass 4″，6.6%；Crystal 2″，6.9%；这些都是轻雪。Paradise 4″，10%，Snoqualmie Pass 站 3″，10.5%，属中等。风的影响很明显：Crystal 雪场站阵风 62 mph，Mt Baker 51，White Pass 50，Chinook 49，Mission Ridge 47，Hurricane 37，所以山脊和开阔坡面多半被吹硬或吹秃，好雪在背风林地。积雪深度：Snoqualmie Pass 11″，Alpental 17″，Blewett 6″，Hurricane 19″，都偏薄；Mt Baker 42″，Washington Pass 42″，Stevens 43″，Paradise 45″，Crystal Green Valley 45″，White Pass 44″。埋藏层（大多来自仪表盘的模型示意，不是观测）：12/10 的雨壳在 Stevens 约 18″ 深、Snoqualmie 约 22″、White Pass 约 15″、Hurricane 约 12–14″（模型还提示约 17″ 处可能有埋藏表面霜）；Crystal 约 11.5″ 深处有融冻壳；Blewett 的雨壳只有约 7″ 深。NWAC 也提到 Stevens 有雨壳、Blewett 有近地表多面体雪、Washington Pass 有融冻壳。接下来：周四是轻雪；周五暖湿，雪水比 8–11:1，雪又湿又重，4,000–4,500 ft 以下会下雨或雨夹雪，Snoqualmie、Crystal、White Pass、Paradise 的下半部最可能淋湿结壳；周六转冷；周日雪水比 15–17:1，形成上轻下重的雪层，雪质最好在 Crystal、White Pass、Paradise 的背风坡。",
+  "observations": "数据里没有任何区的近期 NWAC 公众或专业观测，所以这里无法提供现场报告的裂纹、塌陷、雪崩或雪面情况。到现场请自己留意 NWAC 提到的信号：吹雪、尖锐的冠檐、有纹理的风吹雪面，以及硬而鼓的枕状积雪。",
+  "disagreements": [
+   {
+    "zone": "Mt Baker",
+    "date": "2026-12-20",
+    "why": "6 个模型从 0.1″ 到 13.8″ 都有，中位数 5.2″；集合 p50 9.8″，p90 25.2″。分歧来自 NWS 说的周日低压槽加深、降水主体南移：北喀斯喀特可能很快干下来，也可能还有持续阵雪。可以看周六的 NWS 讨论有没有提到北部阵雪继续，以及 Mt Baker 站周六夜的降水。"
+   },
+   {
+    "zone": "Washington Pass",
+    "date": "2026-12-17",
+    "why": "模型 1.3–8.2″（中位数 3.3″），NWAC 预计 1–3″。差别在于锋后西风阵雪有多少能越过山脊落到东坡。仪表盘标注路不通，所以对出行影响不大。"
+   },
+   {
+    "zone": "Washington Pass",
+    "date": "2026-12-19",
+    "why": "模型 4.9–26.2″（中位数 9.9″），集合 p90 30.1″。周五夜到周六降雪加强，越过山脊的量差别很大；雪水比约 17:1，雪轻，所以总量对风板的形成影响大。仪表盘标注路不通。"
+   },
+   {
+    "zone": "Stevens Pass",
+    "date": "2026-12-17",
+    "why": "模型 2.4–10.2″（中位数 4.3″），NWAC 预计 3–5″。NWAC 说锋后西风有利于 Stevens，阵雪可能比预计多。可以看 Brooks 站周三夜到周四早上的累计降雪：超过 5″ 时，新风板会更多。"
+   },
+   {
+    "zone": "Snoqualmie Pass",
+    "date": "2026-12-18",
+    "why": "这是最关键的一条：NWAC 预计 12–16″，7 个模型中位数只有 6.2″（0.6–13.5″），其中 1 个模型给出降雨，集合预报的降雨概率为 100%，雪线 4,500 ft。分歧的核心是雨雪分界：低处可能大部分是雨。可以看 Snoqualmie Pass 站周五的气温，以及降水是雨还是雪。"
+   },
+   {
+    "zone": "Blewett Pass",
+    "date": "2026-12-20",
+    "why": "模型 1.7–16.2″（中位数 7.9″），集合 p10 0、p50 4.1″。东坡处在雨影里，周日降水又在南移，所以可能几乎没雪，也可能有一场像样的雪。可以比较 Mission Ridge 和 Blewett 站周六夜的数据。"
+   },
+   {
+    "zone": "Crystal",
+    "date": "2026-12-17",
+    "why": "模型 0.2–6.5″（中位数 2″），NWAC 预计 0.5–2″。Crystal 在锋后西风有利区的南缘，NWAC 说南部和东部偏干，阵雪落在哪里决定雪量。"
+   },
+   {
+    "zone": "Crystal",
+    "date": "2026-12-18",
+    "why": "模型 3.8–16.4″（中位数 4.5″），NWAC 预计 5–9″，集合 p50 10.4″，降雨概率 72%，冻结高度最高 5,400 ft，高过区内 4,400 ft 的下限。分歧在于周五午后系统到达的时间和雪线：雪线偏高就会变成雨淋在雪上。可以看 Crystal 和 Chinook Pass 站的气温是否超过 32°F。"
+   },
+   {
+    "zone": "Mt Rainier · Paradise",
+    "date": "2026-12-17",
+    "why": "模型 2.4–16″（中位数 4.1″），NWAC 预计 4–6″。西风打到火山上时地形抬升很强，个别模型给出的雪量大很多。可以看 Paradise 站周四早上的累计。"
+   },
+   {
+    "zone": "Mt Rainier · Paradise",
+    "date": "2026-12-18",
+    "why": "模型 7.3–35.2″（中位数 13.1″），NWAC 预计 14–20″，降雨概率 88%，冻结高度 4,100–5,400 ft，大约就在 Paradise 的海拔。可能是 2–3 ft 的重雪，也可能底部下雨，这一点很关键。"
+   },
+   {
+    "zone": "Mt Rainier · Paradise",
+    "date": "2026-12-19",
+    "why": "模型 10.7–53″（中位数 17.3″），有一个模型给出 53″ 的极端值，集合是 7.7–29″。这取决于周五夜到周六最强降雪带停在哪里；如果偏向高值，积雪负荷增加得很快。"
+   },
+   {
+    "zone": "White Pass",
+    "date": "2026-12-17",
+    "why": "模型 0.8–7.2″（中位数 3.7″），NWAC 预计 2–4″。在锋后阵雪偏少的南部，量不确定，但对决策影响不大。"
+   },
+   {
+    "zone": "Hurricane Ridge",
+    "date": "2026-12-19",
+    "why": "模型 2.9–15.1″（中位数 6.3″），集合 p90 17.6″；NWS 预计到周日奥林匹克 1–2 ft，比模型中位数多。可以看 Hurricane Ridge 站周五夜的降水。"
+   },
+   {
+    "zone": "Hurricane Ridge",
+    "date": "2026-12-20",
+    "why": "模型 0.8–8.9″（中位数 1.7″），集合 p90 16.1″。周日降水南移，奥林匹克可能就此停雪，也可能还有槽后阵雪。"
+   }
+  ],
+  "hazards": [
+   "风板（Wind Slab）是所有已评级区的主要问题，分布在中高海拔：Mt Baker 很可能发生（likely），其他区可能发生（possible），1–2 级规模。重点在山脊沿线、冠檐下方、崖底和封闭的高山地形。",
+   "Mt Baker 周四林线以上已经是 3 级（显著），NWAC 预计周四傍晚随风雪加强危险明显上升。周五 Mt Baker、Snoqualmie、Blewett、Crystal、Paradise、White Pass 的林线附近及以上都是 3 级。",
+   "周六和周日 NWAC 还没有评级，而这期间预计降雪 1–3 ft，加上风。出发前一定要看最新的 NWAC 预报，不要用仪表盘分数代替。",
+   "周五暖湿：冻结高度 4,600–5,400 ft，雪线 4,000–4,500 ft，西坡降雨概率 72–100%，雪会变重变湿，雨落在雪上之后会冻成新壳。",
+   "大风：周四午后 Everett 以北阵风超过 45 mph 的概率为 70–80%（NWS）；Crystal 雪场站过去 24 小时阵风 62 mph；NWS Spokane 预报 Stevens 有吹雪。",
+   "埋藏的不稳定层：NWAC 提到 Stevens 有雨壳、Blewett 有近地表多面体雪、Washington Pass 有融冻壳；模型示意 Snoqualmie、White Pass、Hurricane 也有 12/10 的雨壳（这些是模型推测，需要现场确认）。",
+   "积雪薄、障碍多：Snoqualmie Pass 站雪深 11″，Alpental 17″，Blewett 6″，Hurricane 19″。",
+   "驾车：周五夜到周日雪线降到大多数山口以下，所有区都没有道路状况数据；仪表盘标注 Washington Pass 路不通。下周初转冷，雪线可能降到 500–1,000 ft。"
+  ],
+  "uncertainty": "周六和周日所有区都没有 NWAC 危险评级，仪表盘对这两天的推荐只是看雪况，不代表安全。Hurricane Ridge 四天都没有评级（下次预报周四晚 6 点）。数据中 Stevens 和 Washington Pass 周五仍是 1/2/2，而相邻区都升到 3 级，请以 NWAC 最新发布为准。所有区的道路状况都缺失；没有任何近期现场观测；Stevens Tye Mill/Skyline 站和 Camp Muir 站缺少降雪数据。周六、周日的雪量来自模型中位数，而不是 NWAC。模型分歧最大的是周五 Snoqualmie 的雨雪分界、周五到周六 Paradise 的总量，以及周日北部的 Mt Baker 和 Hurricane Ridge 是否停雪。仪表盘的集合预报显示第二周可能还会很湿，但不确定性很大（每区 10–90% 区间为 25–65″）。最终决定请在现场根据实际观察做出。"
+ },
+ "key": "72134061a47992f4",
+ "generated": "2026-12-17T04:12:50.923Z",
+ "model": "Claude Code (claude-opus-5-5)",
+ "source": "local",
+ "dataGenerated": "2026-12-17T03:03:27.197Z"
+}

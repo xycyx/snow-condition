@@ -55,11 +55,25 @@ function check(s) {
   if (!Array.isArray(s.days)) throw new Error('"days" is not a list');
   for (const d of s.days) { d.picks ||= []; d.avoid ||= []; }
   s.hazards ||= []; s.disagreements ||= [];
+  s.discussion ||= { points: [], lesson: [] }; s.discussion.points ||= []; s.discussion.lesson ||= [];
   return s;
 }
 
-const base = siteUrl();
-const data = await (await fetch(`${base}/data/latest.json`)).json();
+// The site's latest data: DATA_FILE (a local copy), DATA_URL, the 'data' branch the build pushes, or the deployed page.
+function dataBranchUrl() {
+  const remote = execFileSync('git', ['-C', root, 'remote', 'get-url', 'origin'], { encoding: 'utf8' }).trim();
+  const m = remote.match(/github\.com[:/]([^/]+)\/([^/.]+)/);
+  return m ? `https://raw.githubusercontent.com/${m[1]}/${m[2]}/data/latest.json` : null;
+}
+async function loadData() {
+  if (process.env.DATA_FILE) return JSON.parse(await readFile(process.env.DATA_FILE, 'utf8'));
+  const urls = [process.env.DATA_URL, dataBranchUrl(), `${siteUrl()}/data/latest.json`].filter(Boolean);
+  for (const u of urls) {
+    try { const r = await fetch(u, { cache: 'no-store' }); if (r.ok) { console.log(`Data: ${u}`); return await r.json(); } } catch {}
+  }
+  throw new Error(`could not load the data from ${urls.join(', ')}`);
+}
+const data = await loadData();
 
 /** Ask the CLI (Claude Code by default, or AI_CMD) with the prompt on stdin. → { text, model } */
 async function ask(prompt) {
@@ -90,8 +104,11 @@ ${JSON.stringify(SCHEMA)}
 
 The data (data generated ${data.generated}):
 ${JSON.stringify(summaryInput(data))}`;
-  const { text, model } = await ask(prompt);
-  const s = check(extractJson(text));
+  let s, model;
+  for (let attempt = 1; ; attempt++) {
+    try { const r = await ask(prompt); model = r.model; s = check(extractJson(r.text)); break; }
+    catch (e) { if (attempt >= 2) throw e; console.log(`Summary: ${e.message}; trying once more.`); }
+  }
   await mkdir(dirname(out), { recursive: true });
   await writeFile(out, JSON.stringify({ summary: s, key, generated: new Date().toISOString(), model, source: 'local', dataGenerated: data.generated }, null, 1) + '\n');
   console.log(`Wrote ${out} (${model}).`);
