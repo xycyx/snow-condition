@@ -21,7 +21,7 @@ export function openMeteoUrl(lat, lon, elevM) {
   const el = [].concat(elevM);
   const p = new URLSearchParams({
     latitude: el.map(() => lat).join(','), longitude: el.map(() => lon).join(','), elevation: el.map(Math.round).join(','),
-    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa,cloud_cover',
+    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa,cloud_cover,relative_humidity_850hPa,relative_humidity_700hPa,visibility',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
     timezone: 'GMT', past_days: '1', forecast_days: '9',
   });
@@ -64,8 +64,13 @@ export function parseOpenMeteo(json) {
       const v = freezingLevelFt(prof);
       return v == null ? null : { start: x - HOUR, end: x, value: v };
     }).filter(Boolean) : null;
+    const vis = visibilitySeries({
+      t, elevFt, snow, h, id: m.id,
+      gust: gu.map(v => (v == null ? null : conv.kmhToMph(v))), temp: t2.map(cf),
+    });
     out[m.id] = {
       label: m.label, note: m.note, source: 'Open-Meteo',
+      vis,
       snow, water,
       fzl: fz || [],
       precip: series(`precipitation_${m.id}`, conv.mmToIn) || [],
@@ -74,6 +79,39 @@ export function parseOpenMeteo(json) {
       cloud: series(`cloud_cover_${m.id}`, v => v) || [],
       end: snow[snow.length - 1].end,
     };
+  }
+  return out;
+}
+
+/**
+ * Visibility at the skiing elevation, hour by hour: 0 good, 1 flat light (overcast), 2 poor, 3 whiteout.
+ * In cloud = the relative humidity at this height (850/700 hPa, interpolated) is 95 % or more, or the model's
+ * visibility is under 1 km. Poor = in cloud, or snowing 0.5″/h or more, or blowing snow (gusts 30+ mph on snow
+ * from the last 24 h, at or below 30 °F). Whiteout = in cloud and snowing 0.3″/h or more or blowing snow,
+ * or visibility under 400 m. Models with neither humidity aloft nor visibility give nothing.
+ */
+export function visibilitySeries({ t, elevFt, snow, h, id, gust, temp }) {
+  const r85 = h[`relative_humidity_850hPa_${id}`] || [], r70 = h[`relative_humidity_700hPa_${id}`] || [];
+  const vv = h[`visibility_${id}`] || [], cc = h[`cloud_cover_${id}`] || [];
+  const hasRh = r85.some(v => v != null), hasVis = vv.some(v => v != null);
+  if (!hasRh && !hasVis) return [];
+  const snowAt = new Map(snow.map(p => [p.end, p.value]));
+  const f = Math.min(1, Math.max(0, (elevFt - FT850) / (FT700 - FT850)));
+  const out = [];
+  for (let i = 0; i < t.length; i++) {
+    const rh = r85[i] != null && r70[i] != null ? r85[i] + (r70[i] - r85[i]) * f : r85[i] ?? null;
+    const vis = vv[i];
+    if (rh == null && vis == null) continue;
+    const sn = snowAt.get(t[i]) ?? 0;
+    let recent = 0;
+    for (let k = Math.max(0, i - 23); k <= i; k++) recent += snowAt.get(t[k]) ?? 0;
+    const blowing = (gust[i] ?? 0) >= 30 && recent >= 2 && (temp[i] ?? 99) <= 30;
+    const inCloud = (rh != null && rh >= 95) || (vis != null && vis < 1000);
+    let cat = 0;
+    if ((vis != null && vis < 400) || (inCloud && (sn >= 0.3 || blowing))) cat = 3;
+    else if (inCloud || sn >= 0.5 || blowing) cat = 2;
+    else if ((cc[i] ?? 0) >= 85) cat = 1;
+    out.push({ start: t[i] - HOUR, end: t[i], value: cat });
   }
   return out;
 }
@@ -171,6 +209,12 @@ export function summariseModel(m, wins, now) {
       tempMaxF: covered ? Math.round(max(valuesOver(m.temp, w.tour)) ?? NaN) || null : null,
       // Mean cloud cover (%) over touring hours.
       cloudPct: covered && m.cloud?.length ? (v => (v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : null))(valuesOver(m.cloud, w.tour)) : null,
+      // Share of touring hours (%) with poor visibility (in cloud, heavy or blowing snow), whiteout, flat light or worse.
+      vis: covered && m.vis?.length ? (v => (v.length >= 5 ? {
+        poor: Math.round(100 * v.filter(x => x >= 2).length / v.length),
+        whiteout: Math.round(100 * v.filter(x => x >= 3).length / v.length),
+        flat: Math.round(100 * v.filter(x => x >= 1).length / v.length),
+      } : null))(valuesOver(m.vis, w.tour)) : null,
     };
   });
   const t0 = now.getTime();

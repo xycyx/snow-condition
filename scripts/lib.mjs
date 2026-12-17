@@ -417,6 +417,10 @@ export function usHoliday(y, m, d) {
 
 export const DEPTH_THIN = 30, DEPTH_OK = 60;
 
+// "4 of 9 touring hours in cloud, 2 whiteout" style note for a visibility blend.
+const T_HRS = (v, en = false) => en ? `in cloud or heavy snow ${v.poor}% of touring hours${v.whiteout ? `, whiteout ${v.whiteout}%` : ''}, ${v.n} models`
+  : `出行时段 ${v.poor}% 的时间在云里或大雪${v.whiteout ? `，${v.whiteout}% 白茫茫` : ''}，${v.n} 个模型`;
+
 export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null, depthNewIn = 0 }) {
   const safetyReasons = [], snowReasons = [];
   // Every reason in Chinese (t) and English (en).
@@ -485,21 +489,39 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
       else if (wx.snowLevelMaxFt > zone.baseFt) { surf -= 8; sayN(`${ls}雪线最高约 ${wx.snowLevelMaxFt} ft：低处可能湿雪或下雨`, false, `${ls}snow level up to ${wx.snowLevelMaxFt} ft: wet snow or rain down low`); }
     }
     if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { surf -= 8; sayN(`白天最高约 ${wx.tempMaxF}°F：雪面会变湿重`, false, `High of ${wx.tempMaxF}°F: the surface will get wet and heavy`); }
+    // How light the new snow is (model snow-to-liquid ratio): the same 10″ skis very differently at 8:1 and 16:1.
+    if (fc >= 3 && wx.slr != null && !wx.rainLikely) {
+      if (wx.slr >= 15) { surf += 5; sayN(`新雪雪水比约 ${Math.round(wx.slr)}:1：轻`, true, `New snow about ${Math.round(wx.slr)}:1: light`); }
+      else if (wx.slr < 9) { surf -= 8; sayN(`新雪雪水比约 ${Math.round(wx.slr)}:1：湿重`, false, `New snow about ${Math.round(wx.slr)}:1: dense`); }
+      else if (wx.slr < 11) surf -= 3;
+    }
   }
-  if (surf != null) surf = clamp(surf, 0, 100);
+  if (surf != null) surf = clamp(surf, 0, 110); // the soft ceiling below keeps big days apart instead of all at 100
 
   let weather = null;
   if (wx) {
     weather = 100;
-    // A storm day is a powder day: clouds and snowfall are expected, not a minus. Only flat light is noted.
     const storm = (wx.snowIn ?? 0) >= 4 && !wx.rainLikely;
-    if (storm) {
+    const v = wx.vis;
+    if (v) {
+      // Visibility index (models: in cloud at skiing elevation, heavy or blowing snow, flat light). On a storm day
+      // trees give contrast, so 70 % of the loss counts; above treeline a whiteout is still a whiteout.
+      weather = storm ? 100 - (100 - v.index) * 0.7 : v.index;
+      kind = 'vis';
+      const hrs = `${T_HRS(v)}`;
+      if (v.level === 'whiteout') sayN(`能见度：白茫茫（${hrs}）${storm ? '，林线以上难导航，林子里好些' : ''}`, false, `Visibility: whiteout (${T_HRS(v, true)})${storm ? '; hard to navigate above treeline, better in the trees' : ''}`);
+      else if (v.level === 'poor') sayN(`能见度差：滑雪海拔多在云里（${hrs}）`, false, `Poor visibility: skiing elevation mostly in cloud (${T_HRS(v, true)})`);
+      else if (v.level === 'mixed') sayN(`能见度时好时坏（${hrs}）`, null, `Visibility on and off (${T_HRS(v, true)})`);
+      else if (v.level === 'flat') sayN('阴天平光，但不在云里', null, 'Overcast, flat light, but below the cloud');
+      else sayN('能见度好', true, 'Good visibility');
+      kind = undefined;
+    } else if (storm) {
       if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 3; sayN('下雪天：平光，树林里能见度更好', null, 'Snowing: flat light, tree skiing sees better'); }
     } else {
-      if (wx.popMax != null && wx.popMax >= 80) weather -= 12;
       if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 10; sayN('全天阴天：能见度和平光可能是问题', false, 'Overcast all day: flat light and visibility may be a problem'); }
       else if (wx.skyAvg != null && wx.skyAvg <= 40) sayN('天气比较晴朗', true, 'Mostly clear');
     }
+    if (!storm && wx.popMax != null && wx.popMax >= 80) weather -= 12;
     weather = clamp(weather, 0, 100);
   }
 
@@ -570,9 +592,11 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   if (surf != null) {
     // Snowpack depth multiplies rather than adds: fresh snow on a thin base still hits rocks and stumps,
     // so a deep base lifts everything and a thin one drags everything down.
-    const quality = 0.8 * surf + 0.2 * (weather ?? 70);
-    snow = quality * (0.4 + 0.6 * (cover ?? 70) / 100) - (wind?.total ?? 0);
-    snow = clamp(snow, 0, 100);
+    const quality = 0.7 * surf + 0.3 * (weather ?? 70);
+    const raw = quality * (0.4 + 0.6 * (cover ?? 70) / 100) - (wind?.total ?? 0);
+    // The surface can reach 110 on big storms; rather than cut at 100 (every big day read 100), scale the top
+    // linearly: up to 70 unchanged, 70–110 → 70–100. Linear, so differences between great days stay visible.
+    snow = clamp(raw <= 70 ? raw : 70 + (raw - 70) * 0.75, 0, 100);
   }
 
   // ---- Score = snow conditions only. Safety is reported beside it, never mixed in: how much
@@ -682,6 +706,19 @@ export function fzlBlend(list) {
   return { lo: m[0], mid: md(m), hi: m[m.length - 1], peak: md(pk), n: v.length, dropped };
 }
 
+/**
+ * Visibility across models: median share of touring hours that are poor / whiteout / flat light or worse,
+ * a 0–100 index (100 = clear views all day) and a level.
+ */
+export function visBlend(list) {
+  if (!list.length) return null;
+  const md = k => { const a = list.map(v => v[k]).sort((x, y) => x - y); return a.length % 2 ? a[a.length >> 1] : Math.round((a[a.length / 2 - 1] + a[a.length / 2]) / 2); };
+  const poor = md('poor'), whiteout = md('whiteout'), flat = md('flat');
+  const index = Math.round(clamp(100 - 0.5 * poor - 0.35 * whiteout - 0.15 * (flat - poor), 0, 100));
+  const level = whiteout >= 50 ? 'whiteout' : poor >= 50 ? 'poor' : poor >= 20 || whiteout >= 20 ? 'mixed' : flat >= 60 ? 'flat' : 'good';
+  return { poor, whiteout, flat, index, level, n: list.length };
+}
+
 export function blendWx({ nws, nwac, models = [], i }) {
   if (!nws && !nwac && !models.length) return null;
   const vals = [...models.map(m => m.days[i]?.snowIn), nws?.snowIn].filter(v => v != null).sort((a, b) => a - b);
@@ -709,6 +746,7 @@ export function blendWx({ nws, nwac, models = [], i }) {
     fzlFt: fz,
     cloudPct: (c => (c.length ? c[c.length >> 1] : null))(models.map(m => m.days[i]?.cloudPct).filter(v => v != null).sort((a, b) => a - b)),
     cloudN: models.filter(m => m.days[i]?.cloudPct != null).length,
+    vis: visBlend(models.map(m => m.days[i]?.vis).filter(Boolean)),
     rainModels: rains.length ? `${rainy}/${rains.length}` : null,
     rainLikely: rains.length >= 3 && rainy / rains.length >= 0.5,
     snowLevelMaxFt: nwac?.snowLevelMaxFt ?? nws?.snowLevelMaxFt ?? null,

@@ -510,7 +510,7 @@ const zones = cfg.zones.map(z => {
     recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, now.getTime()) : [],
     ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p25: d.snow.p25, p50: d.snow.p50, p75: d.snow.p75, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
       tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS,
-      rain: d.rainP50, water: d.waterP50, wind: ensX[z.id]?.days?.[d.date]?.wind || null, snowLevel: ensX[z.id]?.days?.[d.date]?.snowLevel || null })),
+      rain: d.rainP50, water: d.waterP50, wind: ensX[z.id]?.days?.[d.date]?.wind || null, snowLevel: ensX[z.id]?.days?.[d.date]?.snowLevel || null, sky: ensX[z.id]?.days?.[d.date]?.sky || null })),
     ensX: ensX[z.id] || null,
     halves: halves[z.id] || null,
     // NPS road status / alerts lines (browser step, every 6 h); the last run's when this run has none.

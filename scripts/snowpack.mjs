@@ -161,7 +161,8 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
     const underEn = event && newIn < 15 ? ` over a ${CR(event.type)[1]}` : '';
     if (snow72 >= 6) {
       label = `近 3 天新雪约 ${Math.round(snow72)}″${under}`; en = `about ${Math.round(snow72)}″ of new snow in 3 days${underEn}`;
-      score = clamp(68 + (snow72 - 6) * 2.5, 68, 96);
+      // Diminishing returns, no flat cap: 6″ → 68, 12″ → 81, 18″ → 88, 24″ → 91, 36″ → 95.
+      score = 68 + 28 * (1 - Math.exp(-(snow72 - 6) / 10));
     } else {
       const since = `自上次${event ? (event.type === 'rain' ? '下雨' : '融化') : '记录'}以来累计约 ${Math.round(newIn)}″${under}`;
       const sinceEn = `about ${Math.round(newIn)}″ since the last ${event ? (event.type === 'rain' ? 'rain' : 'melt') : 'record'}${underEn}`;

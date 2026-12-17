@@ -132,7 +132,7 @@ export function weekTotals(days) {
 //   freezing level = where the temperature profile (2 m at the skiing elevation, 850, 700 hPa) crosses 32 °F;
 //   snow level ≈ freezing level − 1,000 ft (snow usually reaches ~1,000 ft below the 0 °C level before melting).
 // Daytime hours (6–18) for wind; hours with precipitation (else daytime) for the snow level.
-const XVARS = ['temperature_2m', 'precipitation', 'wind_speed_850hPa', 'wind_direction_850hPa', 'wind_speed_700hPa', 'wind_direction_700hPa', 'temperature_850hPa', 'temperature_700hPa'];
+const XVARS = ['temperature_2m', 'precipitation', 'cloud_cover', 'wind_speed_850hPa', 'wind_direction_850hPa', 'wind_speed_700hPa', 'wind_direction_700hPa', 'temperature_850hPa', 'temperature_700hPa'];
 const FT850 = 4800, FT700 = 9900;
 export const SNOW_BELOW_FZL_FT = 1000;
 
@@ -168,7 +168,7 @@ const circMean = pairs => {
   return x || y ? Math.round((Math.atan2(x, y) * 180 / Math.PI + 360) % 360) : null;
 };
 
-/** → { [date]: { wind: {p25, p50, p75, dir}, snowLevel: {p25, p50, p75} } } */
+/** → { [date]: { wind: {p25, p50, p75, dir}, sky: {p25, p50, p75, pClear, pOvercast}, snowLevel: {p25, p50, p75} } } */
 export function parseEnsExtras(json, { elevFt, topFt }) {
   const h = json?.hourly;
   if (!h?.time) return {};
@@ -180,7 +180,13 @@ export function parseEnsExtras(json, { elevFt, topFt }) {
   const out = {};
   for (const [date, idx] of Object.entries(byDate)) {
     const day = idx.filter(i => { const hr = +h.time[i].slice(11, 13); return hr >= 6 && hr <= 18; });
-    const winds = [], dirs = [], levels = [];
+    const winds = [], dirs = [], levels = [], skies = [];
+    // Sky: each member's mean cloud cover over touring hours (7–16).
+    const tour = idx.filter(i => { const hr = +h.time[i].slice(11, 13); return hr >= 7 && hr <= 16; });
+    for (const s of sufs) {
+      const cc = tour.map(i => v('cloud_cover', s, i)).filter(x => x != null);
+      if (cc.length >= 5) skies.push(cc.reduce((x, y) => x + y) / cc.length);
+    }
     for (const s of sufs) {
       const sp = day.map(i => {
         const a = v('wind_speed_850hPa', s, i), b = v('wind_speed_700hPa', s, i);
@@ -195,12 +201,15 @@ export function parseEnsExtras(json, { elevFt, topFt }) {
       const fz = hrs.map(i => freezingLevelFt([[elevFt, v('temperature_2m', s, i)], [FT850, v('temperature_850hPa', s, i)], [FT700, v('temperature_700hPa', s, i)]].sort((a, b) => a[0] - b[0]))).filter(x => x != null);
       if (fz.length) levels.push(fz.reduce((x, y) => x + y) / fz.length - SNOW_BELOW_FZL_FT);
     }
-    if (winds.length < 5 && levels.length < 5) continue;
-    winds.sort((a, b) => a - b); levels.sort((a, b) => a - b);
+    if (winds.length < 5 && levels.length < 5 && skies.length < 5) continue;
+    winds.sort((a, b) => a - b); levels.sort((a, b) => a - b); skies.sort((a, b) => a - b);
     const q = (a, p) => a.length >= 5 ? quantile(a, p) : null;
     const r5 = x => x == null ? null : Math.round(x / 5) * 5, r100 = x => x == null ? null : Math.max(0, Math.round(x / 100) * 100);
     out[date] = {
       wind: winds.length >= 5 ? { p25: r5(q(winds, 0.25)), p50: Math.round(q(winds, 0.5)), p75: r5(q(winds, 0.75)), dir: circMean(dirs) } : null,
+      // pClear: share of members with a mostly clear day (under 40 % cloud); pOvercast: over 85 %.
+      sky: skies.length >= 5 ? { p25: Math.round(q(skies, 0.25)), p50: Math.round(q(skies, 0.5)), p75: Math.round(q(skies, 0.75)),
+        pClear: Math.round(100 * skies.filter(x => x < 40).length / skies.length), pOvercast: Math.round(100 * skies.filter(x => x > 85).length / skies.length) } : null,
       snowLevel: levels.length >= 5 ? { p25: r100(q(levels, 0.25)), p50: r100(q(levels, 0.5)), p75: r100(q(levels, 0.75)) } : null,
     };
   }
