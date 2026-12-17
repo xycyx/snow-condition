@@ -19,7 +19,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           nproc
-          gh release view -R ggml-org/llama.cpp --json assets -q '.assets[].name' | grep -i ubuntu
+          gh release view -R ggml-org/llama.cpp --json tagName,assets -q '.tagName, .assets[].name'; exit 1
           gh release download -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.*' -D /tmp/llama
           cd /tmp/llama && ls && (for f in *.zip; do [ -f "$f" ] && unzip -q "$f"; done; for f in *.tar.gz; do [ -f "$f" ] && tar xzf "$f"; done; true) && find . -name llama-server
           m="${{ matrix.model }}"; repo="${m%/*}"; file="${m##*/}"
