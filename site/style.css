@@ -453,3 +453,20 @@ details.disc .lesson p{margin:0;line-height:1.65}
 .ob .gist{margin:4px 0;font-size:14px}
 
 .slrnote{margin:4px 0 0;max-width:80ch}
+
+/* ---- North America tab ---- */
+body.na .wa-only{display:none!important}
+body:not(.na) #na{display:none}
+.na h2{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.na .map{height:min(70vh,560px)}
+.na .ctlrow{margin:8px 0}
+.namk{display:flex;align-items:center;gap:3px;background:var(--card);border:2px solid var(--c,#5a6b78);border-radius:10px;padding:1px 5px;font:700 13px/1.2 "Barlow Condensed",sans-serif;white-space:nowrap;box-shadow:0 1px 3px #0004;color:var(--ink)}
+.namk small{font-weight:600;font-size:11px;color:var(--mute)}
+.natab{width:100%;border-collapse:collapse;font-size:14px}
+.natab th,.natab td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.natab td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.natab .zn small{display:block;color:var(--mute);font-size:12px}
+.natab .why{font-size:12px;color:var(--mute);max-width:36ch}
+.natab .why .g{color:var(--good)} .natab .why .b{color:var(--bad)}
+.natab .big{font:700 20px/1 "Barlow Condensed",sans-serif}
+@media (max-width:700px){.natab .why,.natab .hide-s{display:none}}

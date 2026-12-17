@@ -821,10 +821,12 @@ function fillDetail(el) {
   box.dataset.done = String(day);
 }
 
-function renderOutlook() {
-  const dates = data.zones.find(z => z.ens?.length)?.ens.map(e => e.date) || [];
-  if (!dates.length) { $('#outlook').innerHTML = ''; return; }
-  const today = data.days[0];
+// o: { zones, el, today, title, label(z) → html } for the North America tab; defaults are the Washington zones.
+function renderOutlook(o = {}) {
+  const zones = o.zones || data.zones, box = $(o.el || '#outlook');
+  const dates = zones.find(z => z.ens?.length)?.ens.map(e => e.date) || [];
+  if (!dates.length) { box.innerHTML = ''; return; }
+  const today = o.today ?? data.days[0];
   const col = v => v == null ? 'transparent' : v < 0.5 ? 'var(--c0)' : v < 2 ? 'var(--c1)' : v < 4 ? 'var(--c2)' : v < 8 ? 'var(--c3)' : v < 12 ? 'var(--c4)' : 'var(--c5)';
   const head = dates.map((d, i) => {
     const [, m, dd] = d.split('-').map(Number);
@@ -835,7 +837,7 @@ function renderOutlook() {
   const arr = deg => deg == null ? '' : `<svg width="11" height="11" viewBox="-6 -6 12 12" aria-hidden="true"><g transform="rotate(${deg + 180})"><path d="M0,-5 L3,3 L0,1 L-3,3Z" fill="currentColor"/></g></svg>`;
   // Ridge wind shading in NWAC's purple: light under 15 mph, darker with speed.
   const wcol = v => v == null || v < 15 ? 'transparent' : v < 25 ? 'var(--w1)' : v < 40 ? 'var(--w2)' : 'var(--w3)';
-  const rows = data.zones.map(z => {
+  const rows = zones.map(z => {
     const cls = (e, i) => `${e.date < today ? 'past' : ''} ${i >= 8 ? 'lr' : ''}`;
     const ens = z.ens || [];
     // Snow level as one curve across the snow row, drawn over the cells (cell by cell, joined at the edges):
@@ -879,11 +881,11 @@ function renderOutlook() {
         <span class="xs" style="color:${k ? k[1] : 'var(--mute)'}">${k ? `${Math.round(e.slr)}:1` : '·'}</span>
         <span class="xw" style="background:${wcol(wd?.p50)}">${wd ? `${arr(wd.dir)}${wd.p50}` : ''}${e.gust != null ? `<span class="xg${e.gust >= 40 ? ' bad' : ''}">(${e.gust})</span>` : ''}</span></td>`;
     }).join('');
-    return `<tr><th class="zn"><a href="#${esc(z.id)}">${esc(z.name)}</a><br><span class="fine">${esc((tx(z.days[0]?.surface, 'label') || '').slice(0, EN ? 30 : 18))}</span></th>${cells}${wk(w[0])}${wk(w[1])}</tr>
+    return `<tr><th class="zn">${o.label ? o.label(z) : `<a href="#${esc(z.id)}">${esc(z.name)}</a><br><span class="fine">${esc((tx(z.days[0]?.surface, 'label') || '').slice(0, EN ? 30 : 18))}</span>`}</th>${cells}${wk(w[0])}${wk(w[1])}</tr>
       ${showX ? `<tr class="xrow"><th class="zn fine">${T('SLR · 山脊风', 'SLR · ridge wind')}</th>${xcells}<td></td><td></td></tr>` : ''}`;
   }).join('');
-  $('#outlook').innerHTML = `<h2>${T('全州未来 16 天 · 集合预报', 'Statewide · next 16 days · ensembles')} <button class="otlx">${showX ? T('简洁', 'Compact') : T('显示 SLR / 雪线 / 风', 'Show SLR / snow level / wind')}</button></h2>
-    <div class="scroll"><table class="heat${showX ? ' sl' : ''}"><thead><tr><th class="zn">${T('区域 · 现在雪况', 'Zone · snow now')}</th>${head}<th class="wk">${T('第 1 周', 'Week 1')}</th><th class="wk">${T('第 2 周', 'Week 2')}</th></tr></thead><tbody>${rows}</tbody></table></div>
+  box.innerHTML = `<h2>${o.title || T('全州未来 16 天 · 集合预报', 'Statewide · next 16 days · ensembles')} <button class="otlx">${showX ? T('简洁', 'Compact') : T('显示 SLR / 雪线 / 风', 'Show SLR / snow level / wind')}</button></h2>
+    <div class="scroll"><table class="heat${showX ? ' sl' : ''}"><thead><tr><th class="zn">${o.head || T('区域 · 现在雪况', 'Zone · snow now')}</th>${head}<th class="wk">${T('第 1 周', 'Week 1')}</th><th class="wk">${T('第 2 周', 'Week 2')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="legend">${T('每天新雪中位数（英寸）：', 'Median new snow per day (in):')}
       ${[['<0.5', 'var(--c0)'], ['0.5–2', 'var(--c1)'], ['2–4', 'var(--c2)'], ['4–8', 'var(--c3)'], ['8–12', 'var(--c4)'], ['12+', 'var(--c5)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
       <span>❄ ${T('以雪为主', 'snow')}</span><span>☀️🌤⛅☁️ ${T('不下雪的日子：出行时段（7–16 点）云量，ECMWF 成员中位数', 'dry days: touring-hours (7–16) cloud cover, ECMWF member median')}</span><span>🌧.3 ${T('雨量中位数（水，英寸）；只有 🌧 = 下雨概率 ≥ 40%', 'median rain (water, in); 🌧 alone = rain chance ≥ 40%')}</span>
@@ -892,7 +894,7 @@ function renderOutlook() {
       ${T('第二行：', 'Second row: ')}${T('SLR（颜色同上面的说明）', 'snow-to-liquid ratio (colours as elsewhere)')} ·
       ${T('山脊风 mph（白天平均持续风，箭头指向风吹去的方向），括号里是当天最大阵风中位数（10 m，红 ≥ 40）：', 'ridge wind mph (daytime mean sustained, arrow points downwind); in brackets the median daily max gust (10 m, red ≥ 40):')} ${[['15–25', 'var(--w1)'], ['25–40', 'var(--w2)'], ['40+', 'var(--w3)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>` : ''}
     ${note(`${T('ECMWF 集合（51 个成员）和 GEFS（31 个成员），滑雪海拔，雪量按湿球温度的 SLR 换算。雪线和山脊风只有 ECMWF 集合（GEFS 在 Open-Meteo 上没有高空层）：雪线 = 温度廓线（滑雪海拔、850、700 hPa）降到 0°C 的高度减 1,000 ft；山脊风 = 区域顶部高度的自由大气风 × 0.8，白天（6–18 点）平均，取成员中位数。第 9 天以后（浅色）只看趋势。', 'ECMWF ensemble (51 members) and GEFS (31 members) at the skiing elevation, snow from a wet-bulb snow-to-liquid ratio. Snow level and ridge wind come from the ECMWF ensemble only (GEFS has no upper levels on Open-Meteo): snow level = the 0°C height of the temperature profile (skiing elevation, 850, 700 hPa) minus 1,000 ft; ridge wind = 0.8 × free-air wind at the zone top, daytime (6 am–6 pm) mean, member median. After day 9 (faded) look at trends only.')}`, '集合预报怎么算的', 'How the ensembles work')}`;
-  $('#outlook .otlx').onclick = () => { localStorage.setItem('otlx', showX ? '0' : '1'); renderOutlook(); };
+  box.querySelector('.otlx').onclick = () => { localStorage.setItem('otlx', showX ? '0' : '1'); renderOutlook(o); };
 }
 
 function renderAfd() {
@@ -913,6 +915,131 @@ function renderFoot() {
     `<span>${esc(EN ? STATUS_EN[k] || k : k)}</span><span class="${s.fail ? 'no' : s.ok ? 'ok' : 'mute'}">${s.ok ? T(`成功 ${s.ok}`, `ok ${s.ok}`) : ''}${s.fail ? T(` 失败 ${s.fail}`, ` failed ${s.fail}`) : ''}${!s.ok && !s.fail ? T('未启用', 'off') : ''}${s.errors.length ? ` · ${esc(err(s.errors[0]))}` : ''}</span>`).join('')}</div>`;
 }
 
+
+// ---------- North America tab (data/na.json, scripts/build-na.mjs) ----------
+let region = store.get('region', 'wa');
+let na = null, naDay = 0, naSort = store.get('na-sort', 'ski'), naMap = null, naLayers = null;
+const REGION_ZH = { AK: '阿拉斯加', BC: '卑诗省', AB: '艾伯塔', QC: '魁北克', WA: '华盛顿', OR: '俄勒冈', CA: '加州', ID: '爱达荷', MT: '蒙大拿', WY: '怀俄明', UT: '犹他', CO: '科罗拉多', NM: '新墨西哥', AZ: '亚利桑那', NH: '新罕布什尔', NY: '纽约' };
+const REGION_ORDER = Object.keys(REGION_ZH);
+const regionName = r => EN ? r : REGION_ZH[r] || r;
+const naDanger = dg => !dg ? `<span class="fine">${T('无评级', 'no rating')}</span>`
+  : dg.level ? `<span class="dnum" title="${esc(T(`最高等级 ${DANGER[dg.level]}（没有分海拔）`, `Highest rating ${DANGER[dg.level]} (no elevation bands)`))}"><i style="background:${DCOL[dg.level]};color:${dg.level === 2 ? '#222' : '#fff'}">${dg.level}</i></span>`
+  : dnum(dg);
+const kft1 = ft => ft == null ? '—' : ft < 500 ? '<0.5k' : `${(ft / 1000).toFixed(1)}k`;
+function naSorted() {
+  const zs = [...na.zones];
+  if (naSort === 'geo') return zs.sort((a, b) => REGION_ORDER.indexOf(a.region) - REGION_ORDER.indexOf(b.region) || b.lat - a.lat);
+  return zs.sort((a, b) => (b.days[naDay]?.ski ?? -1) - (a.days[naDay]?.ski ?? -1));
+}
+const naGeo = () => [...na.zones].sort((a, b) => REGION_ORDER.indexOf(a.region) - REGION_ORDER.indexOf(b.region) || b.lat - a.lat);
+
+function naMapDraw() {
+  if (!window.L) return;
+  if (!naMap) {
+    naMap = L.map('naMap', { scrollWheelZoom: false, zoomSnap: 0.5, worldCopyJump: true });
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Topo_Map/MapServer/tile/{z}/{y}/{x}', { maxZoom: 16, attribution: 'Tiles © Esri' }).addTo(naMap);
+    naMap.fitBounds(L.latLngBounds(na.zones.map(z => [z.lat, z.lon])).pad(0.05));
+    naMap.on('click', () => naMap.scrollWheelZoom.enable());
+    naLayers = { areas: L.layerGroup().addTo(naMap), pts: L.layerGroup().addTo(naMap) };
+    const DHEX = ['#9aa6b0', '#50b848', '#fff200', '#f7941e', '#ed1c24', '#231f20'];
+    L.geoJSON(na.areas, {
+      style: f => { const l = f.properties.level; return { color: '#33414c', weight: 0.8, fillColor: l > 0 ? DHEX[l] : '#9aa6b0', fillOpacity: l > 0 ? 0.42 : 0.12 }; },
+      onEachFeature: (f, ly) => { const p = f.properties; ly.bindPopup(`<b>${esc(p.name)}</b><br>${esc(p.centerName || p.center)}<br>${T('今天', 'Today')}：${p.level > 0 ? `${p.level} ${DANGER[p.level]}` : T('无评级', 'no rating')}${p.off ? T('（休季）', ' (off season)') : ''}${p.link ? `<br><a href="${esc(p.link)}" target="_blank" rel="noopener">${T('原文预报', 'Forecast')}</a>` : ''}`); },
+    }).addTo(naLayers.areas);
+  }
+  naMap.invalidateSize();
+  naLayers.pts.clearLayers();
+  for (const z of na.zones) {
+    const d = z.days[naDay];
+    const html = `<div class="namk" style="--c:${icol(d?.ski)}"><span style="color:${icol(d?.ski)}">${d?.ski ?? '—'}</span>${d?.newIn >= 1 ? `<small>${Math.round(d.newIn)}″</small>` : ''}</div>`;
+    L.marker([z.lat, z.lon], { icon: L.divIcon({ className: '', html, iconSize: null, iconAnchor: [14, 12] }), title: z.name })
+      .bindPopup(`<b>${esc(z.name)}</b> · ${esc(regionName(z.region))}<br>${T('滑雪指数', 'Ski index')} <b>${d?.ski ?? '—'}</b> · ${T('安全', 'Safety')} <b>${d?.safety ?? '—'}</b><br>${(d?.reasons || []).map(r => `${r.good === false ? '−' : r.good ? '+' : '·'} ${esc(R(r))}`).join('<br>')}${z.av ? `<br><a href="${esc(z.av.link)}" target="_blank" rel="noopener">${esc(z.av.centerName)} · ${esc(z.av.zone)}</a>` : ''}`)
+      .addTo(naLayers.pts);
+  }
+}
+
+const naMeta = () => { if (na) $('#meta').textContent = T(`北美数据更新于 ${fmtTime(na.generated)}（${ago(na.generated)}）`, `North America updated ${fmtTime(na.generated)} (${ago(na.generated)})`); };
+function naTable() {
+  const rows = naSorted().map(z => {
+    const d = z.days[naDay] || {}, e = z.ens[naDay] || {};
+    const sl = e.snowLevel?.p50, wd = e.wind;
+    const k = e.p50 >= 0.5 ? slrInfo(e.slr) : null;
+    const why = (d.reasons || []).filter(r => !/^新雪约|^About .* new snow/.test(r.t)).map(r => `<span class="${r.good === false ? 'b' : r.good ? 'g' : ''}">${esc(R(r))}</span>`).join(' · ');
+    return `<tr><td class="zn"><b>${esc(z.name)}</b><small>${esc(regionName(z.region))} · ${T('滑雪海拔', 'ski elev.')} ${z.skiFt.toLocaleString()} ft</small></td>
+      <td>${naDanger(d.danger)}${z.av ? `<small class="fine" style="display:block"><a href="${esc(z.av.link)}" target="_blank" rel="noopener">${esc(z.av.center === 'AvCan' ? z.av.centerName : z.av.center)} · ${esc(z.av.zone)}</a></small>` : `<small class="fine" style="display:block">${T('不在预报区内', 'outside forecast areas')}</small>`}</td>
+      <td class="n"><span class="big" style="color:${icol(d.safety)}">${d.safety ?? '—'}</span></td>
+      <td class="n"><span class="big" style="color:${icol(d.ski)}">${d.ski ?? '—'}</span></td>
+      <td class="n">${d.newIn != null ? `${d.newIn >= 1 ? Math.round(d.newIn) : d.newIn}″` : '—'}${k ? `<br><span style="color:${k[1]}">${Math.round(e.slr)}:1</span>` : ''}</td>
+      <td class="n hide-s">${wd ? `${wd.p50} mph` : '—'}${e.gust != null ? `<br><span class="fine">(${e.gust})</span>` : ''}</td>
+      <td class="n hide-s"${sl != null && sl > z.skiFt && (e.water ?? 0) >= 0.1 ? ' style="color:var(--bad)"' : ''}>${kft1(sl)}<br><span class="fine">/ ${kft1(z.skiFt)}</span></td>
+      <td class="why">${why}</td></tr>`;
+  }).join('');
+  return `<table class="natab"><thead><tr><th>${T('区域', 'Zone')}</th><th>${T('Avy 等级', 'Avy rating')}</th><th class="n">${T('安全', 'Safety')}</th><th class="n">${T('滑雪', 'Ski')}</th><th class="n">${T('新雪 · SLR', 'New · SLR')}</th><th class="n hide-s">${T('山脊风（阵风）', 'Ridge wind (gust)')}</th><th class="n hide-s">${T('雪线 / 滑雪海拔', 'Snow level / ski elev.')}</th><th>${T('说明', 'Notes')}</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+// full: rebuild the page and the map; otherwise only the day buttons, sort buttons, table and map labels.
+function renderNA(full = true) {
+  const box = $('#na');
+  if (!na) { box.innerHTML = `<p class="fine">${T('正在加载北美数据…', 'Loading North America…')}</p>`; return; }
+  const dates = (na.zones.find(z => z.days.length)?.days || []).map(d => d.date).slice(0, 7);
+  if (naDay >= dates.length) naDay = 0;
+  naMeta();
+  if (!full && $('#naTbl')) {
+    for (const b of document.querySelectorAll('#naDays button')) b.setAttribute('aria-pressed', String(+b.dataset.d === naDay));
+    for (const b of document.querySelectorAll('#naSort button')) b.setAttribute('aria-pressed', String(b.dataset.s === naSort));
+    $('#naTbl').innerHTML = naTable();
+    naMapDraw();
+    return;
+  }
+  const st = Object.entries(na.status || {}).map(([k, s]) => `<span>${esc(EN ? STATUS_EN[k] || k : k)}</span><span class="${s.fail ? 'no' : s.ok ? 'ok' : 'mute'}">${s.ok ? T(`成功 ${s.ok}`, `ok ${s.ok}`) : ''}${s.fail ? T(` 失败 ${s.fail}`, ` failed ${s.fail}`) : ''}${s.errors?.length ? ` · ${esc(s.errors[0])}` : ''}</span>`).join('');
+  box.innerHTML = `<h2>${T('北美 · 滑雪指数和雪崩预报', 'North America · ski index and avalanche forecasts')}</h2>
+    <p class="fine">${T('美国（含阿拉斯加）和加拿大 43 个热门野雪区，用同一套简化规则：雪崩预报来自各地预报中心，天气来自 ECMWF / GEFS 集合预报。没有积雪深度、雪面历史和用户观测，比华盛顿州那一页粗得多，只适合看大范围哪里在下雪。', '43 popular backcountry zones in the US (incl. Alaska) and Canada, all on one simplified rule set: avalanche forecasts from the local centers, weather from the ECMWF / GEFS ensembles. No snowpack depth, surface history or observations, so it is much coarser than the Washington page: use it to see where it is snowing.')}</p>
+    <div class="ctlrow"><div class="seg light scrollx" id="naDays">${dates.map((d, i) => { const [, m, dd] = d.split('-').map(Number); return `<button data-d="${i}" aria-pressed="${i === naDay}">${i === 0 ? T('今天', 'Today') : WEEK[wdOf(d)]} ${m}/${dd}</button>`; }).join('')}</div></div>
+    <div id="naMap" class="map"></div>
+    <div class="legend">${T('底色：各预报区<b>今天</b>的最高 Avy 等级', 'Fill: each forecast area’s highest Avy rating <b>today</b>')} ${[1, 2, 3, 4, 5].map(l => `<span><i style="background:${DCOL[l]}"></i>${l} ${DANGER[l]}</span>`).join('')}<span><i style="background:var(--d0)"></i>${T('无评级 / 休季', 'no rating / off season')}</span> · ${T('标签：所选日期的滑雪指数，小字是新雪（英寸）', 'Labels: ski index on the chosen day, small = new snow (in)')}</div>
+    <h2>${T('各区', 'Zones')} <span class="seg light" id="naSort"><button data-s="ski" aria-pressed="${naSort === 'ski'}">${T('按滑雪指数', 'By ski index')}</button><button data-s="geo" aria-pressed="${naSort === 'geo'}">${T('按地区', 'By region')}</button></span></h2>
+    <div class="scroll" id="naTbl">${naTable()}</div>
+    ${note(`<p>${T('<b>Avy 等级</b>：美国来自 avalanche.org 汇总的各预报中心（有三档海拔的显示三个数字：林线以上 / 附近 / 以下；犹他等只给最高等级的显示一个数字），加拿大来自 Avalanche Canada（含 Parks Canada、Avalanche Québec）。预报中心一般只发今天和明天；有的区域没有评级或在休季。<b>安全指数</b>的换算和华盛顿州一样（林线以上 45%、附近 40%、以下 15%；低 100、中等 72、显著 35、高 5），但不扣雪崩问题分。', '<b>Avy ratings</b>: US from the centers on avalanche.org (three digits = alpine / near / below treeline; one digit where a center gives only the highest rating, e.g. Utah); Canada from Avalanche Canada (incl. Parks Canada and Avalanche Québec). Centers usually rate today and tomorrow only; some areas have no rating or are off season. The <b>safety index</b> uses the Washington weights (alpine 45%, near 40%, below 15%; Low 100, Moderate 72, Considerable 35, High 5) without the problem deductions.')}</p>
+      <p>${T('<b>滑雪指数</b>：新雪（前一天中午到当天中午，集合中位数）换成雪况分，下雨、雪线高过滑雪海拔、白天回暖、SLR 湿重会扣分，轻雪加分；占 70%。天气（阴天平光）占 30%。下雨时天气分再扣 30。再按山脊风扣分（20/30/40/50 mph 起扣 5/10/18/26，下雪天打 6 折）。没有积雪深度系数，所以初雪季底子薄的地方会被高估。滑雪海拔是我估的，可以在 config/na-zones.json 里改。', '<b>Ski index</b>: new snow (noon to noon, ensemble median) mapped to a surface score, minus rain, a snow level above the skiing elevation, daytime warming or dense snow, plus light snow; 70%. Weather (flat light; rain −30) 30%. Minus ridge wind (from 20/30/40/50 mph: 5/10/18/26, ×0.6 on storm days). No snowpack-depth factor, so thin early-season places read too high. Skiing elevations are estimates in config/na-zones.json.')}</p>`, '这页怎么算的', 'How this page works')}
+    <section id="naOutlook" class="outlook16"></section>
+    <h2>${T('数据来源', 'Data sources')}</h2><div class="st">${st}</div>
+    <p class="fine">avalanche.org · Avalanche Canada (api.avalanche.ca) · Open-Meteo (ECMWF ENS, GEFS)</p>`;
+  renderOutlook({ zones: naGeo().map(z => ({ ...z, bands: { ski: z.skiFt }, baseFt: z.skiFt })), el: '#naOutlook', today: '',
+    title: T('北美未来 16 天 · 集合预报', 'North America · next 16 days · ensembles'), head: T('区域', 'Zone'),
+    label: z => `${esc(z.name)}<br><span class="fine">${esc(regionName(z.region))}</span>` });
+  naMap?.remove(); naMap = null;
+  naMapDraw();
+}
+
+async function loadNA() {
+  try {
+    const res = await fetch('data/na.json', { cache: 'no-cache' });
+    if (!res.ok) throw new Error(res.status);
+    na = await res.json();
+  } catch (e) {
+    if (!na) { $('#na').innerHTML = `<p class="fine">${T('北美数据加载失败。', 'Could not load North America data.')}</p>`; return; }
+  }
+  if (region === 'na') renderNA();
+}
+
+function setRegion(r) {
+  region = r; store.set('region', r);
+  document.body.classList.toggle('na', r === 'na');
+  for (const b of document.querySelectorAll('#region button')) b.setAttribute('aria-pressed', String(b.dataset.r === r));
+  const h1 = document.querySelector('.brand h1');
+  const ttl = r === 'na' ? ['北美雪况全景', 'North America snow, the big picture'] : ['华盛顿州雪况全景', 'Washington snow, the big picture'];
+  h1.textContent = T(...ttl); h1.dataset.en = ttl[1]; document.title = T(...ttl); // data-en: i18n.js applies it after this runs
+  if (r === 'na') { if (!$('#naTbl')) renderNA(); if (!na) loadNA(); }
+  else if (data) { renderHeader(); try { window.mapRender?.(data, day); } catch {} }
+}
+$('#region').addEventListener('click', e => { const b = e.target.closest('button[data-r]'); if (b) setRegion(b.dataset.r); });
+$('#na').addEventListener('click', e => {
+  const d = e.target.closest('#naDays button[data-d]');
+  if (d) { naDay = +d.dataset.d; renderNA(false); return; }
+  const s = e.target.closest('#naSort button[data-s]');
+  if (s) { naSort = s.dataset.s; store.set('na-sort', naSort); renderNA(false); }
+});
+
 const aiLabel = a => a?.source === 'local' ? `${a.model || 'AI'}（本地运行）` : 'Claude';
 function render() {
   renderHeader();
@@ -922,6 +1049,7 @@ function render() {
   renderList();
   renderAfd();
   renderFoot();
+  if (region === 'na') naMeta();
 }
 
 async function load() {
@@ -969,5 +1097,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+setRegion(region);
 load();
 }

@@ -25,8 +25,12 @@
       <p id="meta" data-en="Loading…">正在加载数据…</p>
     </div>
     <div class="ctl">
-      <div class="seg" id="days" role="tablist" aria-label="选择日期" data-en-aria="Choose a day"></div>
-      <div class="seg" id="sort" aria-label="排序" data-en-aria="Sort">
+      <div class="seg" id="region" aria-label="地区" data-en-aria="Region">
+        <button data-r="wa" aria-pressed="true" data-en="Washington">华盛顿州</button>
+        <button data-r="na" aria-pressed="false" data-en="North America">北美</button>
+      </div>
+      <div class="seg wa-only" id="days" role="tablist" aria-label="选择日期" data-en-aria="Choose a day"></div>
+      <div class="seg wa-only" id="sort" aria-label="排序" data-en-aria="Sort">
         <button data-sort="score" aria-pressed="true" data-en="Best first">按推荐</button>
         <button data-sort="geo" aria-pressed="false" data-en="North to south">由北到南</button>
       </div>
@@ -50,8 +54,8 @@
 
 <main class="wrap">
   <div id="offline" class="offline" hidden></div>
-  <section id="pick" class="pick" aria-live="polite"></section>
-  <section class="mapbox" aria-label="地图" data-en-aria="Map">
+  <section id="pick" class="pick wa-only" aria-live="polite"></section>
+  <section class="mapbox wa-only" aria-label="地图" data-en-aria="Map">
     <div class="maphead">
       <h2 data-en="Map">地图</h2>
       <div class="seg light scrollx" id="mapTabs">
@@ -80,10 +84,11 @@
       <p class="fine"><span data-en="Drag the timeline to see the next days. A point forecast is one grid cell; the map shows snow bands, the rain/snow line and wind patterns.">拖动底部时间轴看未来几天。点预报只代表一个格点，看图能看出雪带、雨雪线和风的空间分布。</span><a id="windyOpen" href="https://www.windy.com/" target="_blank" rel="noopener" data-en="Open in Windy (your account, more models)">在 Windy 打开（可用你的账号和更多模型）</a></p>
     </div>
   </section>
-  <section id="outlook" class="outlook16"></section>
-  <section id="list" class="list"></section>
-  <section id="afd" class="afd"></section>
-  <footer class="foot">
+  <section id="outlook" class="outlook16 wa-only"></section>
+  <section id="list" class="list wa-only"></section>
+  <section id="afd" class="afd wa-only"></section>
+  <section id="na" class="na"></section>
+  <footer class="foot wa-only">
     <h2 data-en="How the scores work">评分怎么算</h2>
     <div class="rows" id="weights"></div>
     <details class="note"><summary data-en="ⓘ How scores work ▾">ⓘ 评分怎么算 ▾</summary><div class="fine">

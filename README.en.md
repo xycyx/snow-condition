@@ -121,6 +121,15 @@ Without a Claude summary less than 16 hours old, the big picture falls back to a
 - Builds triggered by a push are for testing the page and the pipeline. They re-parse and re-score the cached responses (up to 18 hours old), and skip the NWAC observation and camera scraping.
 - To force a refresh on a push, put `[refresh]` in the commit message. A manual run with "refresh" unticked also uses the cache.
 
+## North America tab
+
+The switch at the top right opens "North America": 43 popular backcountry zones in the US (incl. Alaska) and Canada, built by `scripts/build-na.mjs` into `site/data/na.json`.
+
+- Avalanche forecasts: every US forecast area from avalanche.org (`map-layer` gives all centers' polygons and today's rating in one call; the areas holding a configured point also get the elevation bands for today and tomorrow), Canada from Avalanche Canada (api.avalanche.ca). Each point's forecast area is found from the polygons.
+- Weather: ECMWF / GEFS ensembles (Open-Meteo, six points per request; on the per-minute limit it waits a minute and retries).
+- The indices are simpler than Washington's: no snowpack depth, surface history, aspect model or observations. The rules are in the page's ⓘ.
+- Zones live in `config/na-zones.json`: `lat/lon` must fall inside a forecast area, `skiFt` is the skiing elevation (weather is computed there), `topFt` the ridgetops (ridge wind). The elevations are first-draft estimates: edit freely.
+
 ## Configuration
 
 All zones are in `config/zones.json`:

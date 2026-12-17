@@ -339,7 +339,7 @@ export function parseSynoptic(json, now = Date.now()) {
 
 // ---------- scoring ----------
 
-const SAFETY = { '-1': null, 0: 100, 1: 100, 2: 72, 3: 35, 4: 5, 5: 0 };
+export const SAFETY = { '-1': null, 0: 100, 1: 100, 2: 72, 3: 35, 4: 5, 5: 0 };
 const PERSISTENT = /persistent/i;
 // Safety weights by elevation band: we ski and get exposed mostly near and above treeline.
 export const SAFETY_W = { atl: 0.45, ntl: 0.4, btl: 0.15 };
@@ -363,7 +363,7 @@ export function problemPoints(p) {
   return Math.round((1.2 * like + 1.6 * sizeI) * cover * spread * type * 10) / 10;
 }
 
-function interp(x, pts) {
+export function interp(x, pts) {
   if (x <= pts[0][0]) return pts[0][1];
   for (let i = 1; i < pts.length; i++) {
     const [x1, y1] = pts[i];

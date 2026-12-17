@@ -7,13 +7,17 @@ const r1 = v => (v == null ? null : Math.round(v * 10) / 10);
 
 export const ENS_MODELS = ['ecmwf_ifs025', 'gfs025'];
 
-export function ensembleUrl(lat, lon, elevM) {
+// lat, lon and elevM may be arrays (several locations in one request: Open-Meteo then returns an array).
+const join = v => Array.isArray(v) ? v.join(',') : v;
+const elev = v => Array.isArray(v) ? v.map(Math.round).join(',') : Math.round(v);
+
+export function ensembleUrl(lat, lon, elevM, tz = 'America/Los_Angeles') {
   const p = new URLSearchParams({
-    latitude: lat, longitude: lon, elevation: Math.round(elevM),
+    latitude: join(lat), longitude: join(lon), elevation: elev(elevM),
     models: ENS_MODELS.join(','),
     daily: 'snowfall_sum,precipitation_sum,rain_sum,temperature_2m_max,temperature_2m_min,wind_gusts_10m_max',
     hourly: 'snowfall,wet_bulb_temperature_2m',
-    timezone: 'America/Los_Angeles', forecast_days: '16',
+    timezone: tz, forecast_days: '16',
     precipitation_unit: 'inch', temperature_unit: 'fahrenheit', wind_speed_unit: 'mph',
   });
   return `https://ensemble-api.open-meteo.com/v1/ensemble?${p}`;
@@ -136,10 +140,10 @@ const XVARS = ['temperature_2m', 'precipitation', 'cloud_cover', 'wind_speed_850
 const FT850 = 4800, FT700 = 9900;
 export const SNOW_BELOW_FZL_FT = 1000;
 
-export function ensExtrasUrl(lat, lon, elevM) {
+export function ensExtrasUrl(lat, lon, elevM, tz = 'America/Los_Angeles') {
   const p = new URLSearchParams({
-    latitude: lat, longitude: lon, elevation: Math.round(elevM), models: 'ecmwf_ifs025',
-    hourly: XVARS.join(','), timezone: 'America/Los_Angeles', forecast_days: '16',
+    latitude: join(lat), longitude: join(lon), elevation: elev(elevM), models: 'ecmwf_ifs025',
+    hourly: XVARS.join(','), timezone: tz, forecast_days: '16',
     precipitation_unit: 'inch', temperature_unit: 'fahrenheit', wind_speed_unit: 'mph',
   });
   return `https://ensemble-api.open-meteo.com/v1/ensemble?${p}`;

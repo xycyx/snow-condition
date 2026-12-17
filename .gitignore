@@ -4,3 +4,4 @@ node_modules/
 site/data/station-hist.json
 site/cams/
 .http-cache/
+site/data/na.json

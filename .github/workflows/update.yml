@@ -73,6 +73,13 @@ jobs:
           HTTP_CACHE_DIR: .http-cache
           HTTP_CACHE_MAX_AGE_H: ${{ env.REFRESH != 'true' && '18' || '' }}
         run: node scripts/build-data.mjs
+      - name: North America tab (avalanche.org, Avalanche Canada, Open-Meteo ensembles)
+        continue-on-error: true
+        timeout-minutes: 12
+        env:
+          HTTP_CACHE_DIR: .http-cache
+          HTTP_CACHE_MAX_AGE_H: ${{ env.REFRESH != 'true' && '18' || '' }}
+        run: node scripts/build-na.mjs
       - name: Save API responses and webcam stills for test builds
         if: env.REFRESH == 'true'
         uses: actions/cache/save@v4
