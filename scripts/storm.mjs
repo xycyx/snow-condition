@@ -24,9 +24,23 @@ export function stormStats(rows, now = Date.now()) {
   const d = raw.map((_, i) => median([raw[i - 1], raw[i], raw[i + 1]]));
   const hasPcp = rows.some(r => r[3] != null);
   // New snow per hour from the board: its rises, smoothed (3-hour median) so a one-hour spike does not count.
-  // A drop is a clearing, not negative snow. Rises over 3″ in one hour are glitches.
+  // A drop is a clearing, not negative snow. Up to 3″ in an hour is taken as is. Heavier rates do happen
+  // (5–6″/h at Stevens on 12/11/2026, with 0.4–0.7″ of water and the depth sensor up 9–10″), so a bigger
+  // rise counts only when another sensor backs it up: the gauge (water at least rise ÷ 25 within an hour
+  // either side) or the depth sensor (up at least half as much). A 20–40″ jump with no water is a glitch.
   const bd = rows.map((_, i) => median([rows[i - 1]?.[4], rows[i][4], rows[i + 1]?.[4]]));
-  const nb = bd.map((v, i) => (i && v != null && bd[i - 1] != null && v > bd[i - 1] && v - bd[i - 1] <= 3 ? v - bd[i - 1] : 0));
+  const backed = (i, r) => {
+    if (r > 10) return false;
+    const w = [rows[i - 1]?.[3], rows[i][3], rows[i + 1]?.[3]].reduce((s, v) => s + (v > 0 ? v : 0), 0);
+    if (w >= r / 25) return true;
+    const a = median([d[i - 3], d[i - 2], d[i - 1]]), b = median([d[i], d[i + 1], d[i + 2]]);
+    return a != null && b != null && b - a >= r / 2;
+  };
+  const nb = bd.map((v, i) => {
+    if (!i || v == null || bd[i - 1] == null || v <= bd[i - 1]) return 0;
+    const r = v - bd[i - 1];
+    return r <= 3 || backed(i, r) ? r : 0;
+  });
   const boardOk = bd.filter(v => v != null).length >= n * 0.6;
   const boardSum = (a, b = n - 1) => nb.slice(a + 1, b + 1).reduce((s, v) => s + v, 0);
   const snowHour = i => {

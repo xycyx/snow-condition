@@ -11,3 +11,16 @@ test('storm stats from the new-snow board: rises add up, clearings and one-hour 
   assert.equal(s.src, 'board');
   assert.equal(s.stormSnowIn, 11);
 });
+
+test('board rises over 3″/h count when the gauge or depth sensor backs them up; a dry jump does not', () => {
+  const H = 3600e3, t0 = Date.UTC(2026, 11, 10);
+  // 30 h: steady 1″/h, then two 6″/h hours, then calm. Last 12 h dry.
+  const board = [0, 0, 1, 2, 3, 9, 15, 16, 17, ...Array(21).fill(17)];
+  const mk = (pcp, depthUp) => board.map((b, i) => [t0 + i * H, 25, 40 + (depthUp ? b : 0), i < 9 ? pcp(i) : 0, b]);
+  const wet = stormStats(mk(i => (i === 5 || i === 6 ? 0.4 : 0.08), false), t0 + 30 * H);
+  assert.equal(wet.stormSnowIn, 17); // gauge shows the water: heavy snow is real
+  const depth = stormStats(mk(() => 0.02, true), t0 + 30 * H);
+  assert.equal(depth.stormSnowIn, 17); // depth sensor rose too
+  const dry = stormStats(mk(() => 0.02, false), t0 + 30 * H);
+  assert.equal(dry.stormSnowIn, 5); // no water, no depth change: the 6″ steps are dropped
+});
