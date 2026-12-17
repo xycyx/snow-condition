@@ -13,4 +13,8 @@ jobs:
       - env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          node -e "import('./scripts/translate.mjs').then(async m => { const t='Expect increasingly stormy weather and rising avalanche danger Thursday afternoon. Avoid slopes holding wind-drifted snow.'; const r = await m.translateGithubModels([{id:m.trId(t),text:t}], {token:process.env.GITHUB_TOKEN}); console.log(JSON.stringify(r)); })"
+          for u in https://models.github.ai/inference/chat/completions https://models.inference.ai.azure.com/chat/completions; do
+            echo "== $u"
+            curl -sS -i -X POST "$u" -H "Authorization: Bearer $GITHUB_TOKEN" -H "Accept: application/vnd.github+json" -H "X-GitHub-Api-Version: 2022-11-28" -H "Content-Type: application/json" \
+              -d '{"model":"openai/gpt-4o-mini","messages":[{"role":"user","content":"Translate to Chinese: wind slab"}]}' | head -c 1500; echo
+          done
