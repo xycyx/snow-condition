@@ -215,14 +215,14 @@ function concerns(layers) {
   const c = [];
   layers.forEach((x, i) => {
     const depth = r1(layers.slice(0, i).reduce((s, o) => s + o.thickIn, 0));
-    if (x.kind === 'crust' && depth > 0 && depth < 30) c.push({ k: 'crust', depth, zh: `约 ${depth}″ 深处有${x.type === 'rain' ? '雨壳' : '融冻壳'}：上面的雪可能在壳上滑动`, en: `${x.type === 'rain' ? 'Rain' : 'Melt-freeze'} crust about ${depth}″ down: snow above may slide on it` });
+    if (x.kind === 'crust' && depth > 0 && depth < 30) c.push({ k: 'crust', depth, zh: `约 ${depth}″ 深处有${x.type === 'rain' ? 'rain crust' : 'melt-freeze crust'}：上面的雪可能在壳上滑动`, en: `${x.type === 'rain' ? 'Rain' : 'Melt-freeze'} crust about ${depth}″ down: snow above may slide on it` });
     if (x.kind !== 'snow') return;
     const below = depth + x.thickIn;
-    if (x.flags.includes('buriedHoar')) c.push({ k: 'hoar', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能埋着表面霜（晴朗无风的夜晚之后下雪）`, en: `Possible buried surface hoar about ${r1(below)}″ down (clear calm nights before the snow)` });
-    if (x.flags.includes('buriedFacets')) c.push({ k: 'facets', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能有近表面多面体（下雪前连续晴冷）`, en: `Possible near-surface facets about ${r1(below)}″ down (clear cold spell before the snow)` });
+    if (x.flags.includes('buriedHoar')) c.push({ k: 'hoar', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能埋着 surface hoar（晴朗无风的夜晚之后下雪）`, en: `Possible buried surface hoar about ${r1(below)}″ down (clear calm nights before the snow)` });
+    if (x.flags.includes('buriedFacets')) c.push({ k: 'facets', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能有 near-surface facets（下雪前连续晴冷）`, en: `Possible near-surface facets about ${r1(below)}″ down (clear cold spell before the snow)` });
     if (i < layers.length - 1 && layers[i + 1]?.kind === 'snow' && x.densityPct <= 9 && layers[i + 1].densityPct >= x.densityPct + 5 && depth > 0)
       c.push({ k: 'upsideDown', depth, zh: `约 ${depth}″ 深处上重下轻（重雪压在轻雪上）`, en: `Upside-down layering about ${depth}″ down (dense snow over light)` });
-    if (i === 0 && x.flags.includes('wind')) c.push({ k: 'wind', depth: 0, zh: '最新一层雪下雪时或之后有大风：迎风面风板、背风面堆积', en: 'Strong wind during or after the newest snow: wind slabs on lee slopes, scoured windward' });
+    if (i === 0 && x.flags.includes('wind')) c.push({ k: 'wind', depth: 0, zh: '最新一层雪下雪时或之后有大风：迎风面 wind slab、背风面堆积', en: 'Strong wind during or after the newest snow: wind slabs on lee slopes, scoured windward' });
   });
   return c;
 }

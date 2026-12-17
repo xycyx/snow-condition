@@ -172,7 +172,7 @@ export function parseWindy(json, model) {
   if (!snow.length) return null;
   return {
     label: WINDY_MODELS[model] || model, source: 'Windy',
-    note: derived ? '由降水和气温估算，10:1' : isWE ? '雪水当量按 10:1 换算成雪深' : '',
+    note: derived ? '由降水和气温估算，10:1' : isWE ? 'SWE 按 10:1 换算成雪深' : '',
     snow, precip,
     gust: series('gust-surface', false),
     temp,

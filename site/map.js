@@ -53,7 +53,7 @@
     crust: { label: T('壳上新雪', 'Above crust'), get: s => s.storm?.aboveCrustIn ?? null,
       steps: [[0, '#c0392b', '0–1'], [2, '#e08e0b', '2–5'], [6, '#9ecae1', '6–11'], [12, '#4292c6', '12–23'], [24, '#08306b', '24+']] },
     // 24 h ratio when it snowed today, otherwise the last storm's.
-    slr: { label: T('雪水比', 'SLR'), get: s => (s.densityPct ? 100 / s.densityPct : s.storm?.stormSlr ?? null), fmt: v => `${Math.round(v)}`,
+    slr: { label: T('SLR', 'SLR'), get: s => (s.densityPct ? 100 / s.densityPct : s.storm?.stormSlr ?? null), fmt: v => `${Math.round(v)}`,
       steps: [[0, '#c0392b', T('<8:1 湿重', '<8:1 wet')], [8, '#e08e0b', T('8–11:1 偏重', '8–11:1 dense')], [11, '#8a8f98', T('11–14:1 中等', '11–14:1 average')], [14, '#3b8bd0', T('14–17:1 轻', '14–17:1 light')], [17, '#1f4e9c', T('17:1+ 干粉', '17:1+ blower')]] },
     swe: { label: T('24h 降水 SWE', '24h SWE'), get: s => s.swe24In,
       steps: [[0, '#eef2f5', '0'], [0.1, '#a1d99b', '0.1–0.4'], [0.5, '#41ab5d', '0.5–0.9'], [1, '#006d2c', '1–1.9'], [2, '#00441b', '2+']] },
@@ -94,8 +94,8 @@
         ${row(T('24h 新雪', '24h snow'), s.snow24In != null ? `${s.snow24In}″${s.snowDerived ? T('（雪深变化）', ' (depth change)') : ''}` : null)}
         ${row(T('24h 降水 SWE', '24h SWE'), s.swe24In != null ? `${s.swe24In}″` : null)}
         ${row(T('本轮风暴', 'This storm'), s.storm?.stormSnowIn != null ? `${s.storm.partial ? '≥' : ''}${s.storm.stormSnowIn}″${s.storm.stormSlr ? ` · ${s.storm.stormSlrSrc === 'temp' ? '≈' : ''}${Math.round(s.storm.stormSlr)}:1` : ''}${s.storm.ongoing ? T('（还在下）', ' (ongoing)') : ''}` : null)}
-        ${row(T('壳上新雪', 'Above crust'), s.storm?.aboveCrustIn != null ? `${s.storm.aboveCrustIn}″ (${s.storm.crustKind === 'rain' ? T('雨壳', 'rain crust') : T('融冻壳', 'melt crust')})` : null)}
-        ${row(T('雪水比', 'SLR'), s.densityPct != null ? `${s.slrSrc === 'temp' ? '≈' : ''}${Math.round(100 / s.densityPct)}:1 · ${esc(METRICS.slr.steps.reduce((a, [t, , l]) => (100 / s.densityPct >= t ? l : a), '').replace(/^\S+ /, ''))}${s.slrSrc === 'temp' && s.slrRange ? `<br><span class="fine">${T(`雪量太小，读数只能说明 ${s.slrRange[0]}–${s.slrRange[1]}:1，按下雪时气温取值`, `too little to measure well: readings allow ${s.slrRange[0]}–${s.slrRange[1]}:1, value from the temperature while snowing`)}</span>` : ''}` : null)}
+        ${row(T('壳上新雪', 'Above crust'), s.storm?.aboveCrustIn != null ? `${s.storm.aboveCrustIn}″ (${s.storm.crustKind === 'rain' ? T('rain crust', 'rain crust') : T('melt-freeze crust', 'melt crust')})` : null)}
+        ${row(T('SLR', 'SLR'), s.densityPct != null ? `${s.slrSrc === 'temp' ? '≈' : ''}${Math.round(100 / s.densityPct)}:1 · ${esc(METRICS.slr.steps.reduce((a, [t, , l]) => (100 / s.densityPct >= t ? l : a), '').replace(/^\S+ /, ''))}${s.slrSrc === 'temp' && s.slrRange ? `<br><span class="fine">${T(`雪量太小，读数只能说明 ${s.slrRange[0]}–${s.slrRange[1]}:1，按下雪时气温取值`, `too little to measure well: readings allow ${s.slrRange[0]}–${s.slrRange[1]}:1, value from the temperature while snowing`)}</span>` : ''}` : null)}
         ${row(T('其中降雨', 'of which rain'), s.rainIn ? `${s.rainIn}″` : null)}
         ${row(T('雪深', 'Depth'), s.depthIn != null ? `${s.depthIn}″` : null)}
         ${row(T('气温', 'Temp'), s.tempF != null ? `${s.tempF}°F (24h ${s.tempMin24F ?? '—'}–${s.tempMax24F ?? '—'})` : null)}
@@ -125,7 +125,7 @@
       const digits = dg && dg.ntl > 0 ? [dg.atl, dg.ntl, dg.btl].map(n => `<i class="dg" style="background:${DHEX[n > 0 ? n : 0]};color:${n === 2 ? '#222' : '#fff'}">${n > 0 ? n : '–'}</i>`).join('') : `<span>${T('无雪崩预报', 'no rating')}</span>`;
       const c = d.blocked ? '#8a96a0' : VCOL[d.verdict];
       const icon = L.divIcon({ className: 'zsc', iconSize: null,
-        html: `<div class="zcard${d.blocked ? ' closed' : ''}" style="--c:${c}"><b>${d.snow ?? '—'}</b><span><em>${d.blocked ? '🚧 ' : ''}${esc(z.name)}</em><small>${T('危险', 'Danger')} ${digits}</small></span></div>` });
+        html: `<div class="zcard${d.blocked ? ' closed' : ''}" style="--c:${c}"><b>${d.snow ?? '—'}</b><span><em>${d.blocked ? '🚧 ' : ''}${esc(z.name)}</em><small>${'Avy'} ${digits}</small></span></div>` });
       L.marker(z.point, { icon, title: z.name, zIndexOffset: d.blocked ? 400 : 500 })
         .bindPopup(`<div class="pop"><b>${esc(z.name)}</b><p>${d.blocked ? T('🚧 这一天路不通<br>', '🚧 Road closed this day<br>') : ''}${T('雪况', 'Snow')} ${d.snow ?? '—'} · ${esc(window.verdict(d.verdict))}<br>${T('安全', 'Safety')} ${d.safety ?? '—'}</p>${d.surface ? `<p>${T('雪面', 'Surface')}: ${esc(window.tx(d.surface, 'label'))}</p>` : ''}<a href="#${esc(z.id)}">${T('看详情', 'Details')}</a></div>`)
         .addTo(layers.scores);
@@ -133,8 +133,8 @@
     const rated = data.zones.some(z => z.days[day]?.safety != null);
     $('legend').innerHTML = `<b>${T('雪况', 'Snow')}</b>` +
       Object.entries({ 推荐: '80+', 可以考虑: '65–79', 谨慎: '50–64', 不推荐: '<50' }).map(([k, t]) => `<span><i style="background:${VCOL[k]}"></i>${esc(window.verdict(k))} ${t}</span>`).join('') +
-      `<span><i style="background:#8a96a0"></i>🚧 ${T('路不通', 'road closed')}</span>` + `<span>${T('小字：危险 以上/附近/以下', 'small: danger above/near/below')}</span>` +
-      `<b style="margin-inline-start:10px">${T('底色：NWAC 危险', 'Fill: NWAC danger')}</b>` + DANGER.slice(1).map((k, i) => `<span><i style="background:${DHEX[i + 1]}"></i>${k}</span>`).join('');
+      `<span><i style="background:#8a96a0"></i>🚧 ${T('路不通', 'road closed')}</span>` + `<span>${T('小字：Avy 林线以上/附近/以下', 'small: Avy above/near/below treeline')}</span>` +
+      `<b style="margin-inline-start:10px">${T('底色：NWAC Avy', 'Fill: NWAC Avy')}</b>` + DANGER.slice(1).map((k, i) => `<span><i style="background:${DHEX[i + 1]}"></i>${k}</span>`).join('');
   }
 
   function drawStations() {
@@ -188,7 +188,7 @@
     leg.innerHTML = stationLegend + obsLegend;
     if (tab === 'live') drawZones(r.avy ? 0.5 : 0);
     if (r.avy) {
-      leg.innerHTML = `<div><b>${T('NWAC 雪崩危险（当天各区最高一层）', 'NWAC danger (highest band in each zone that day)')}</b>` + DANGER.slice(1).map((k, i) => `<span><i style="background:${DHEX[i + 1]}"></i>${i + 1} ${k}</span>`).join('') + '</div>' + stationLegend + obsLegend;
+      leg.innerHTML = `<div><b>${T('NWAC Avy（当天各区最高一层）', 'NWAC Avy (highest band in each zone that day)')}</b>` + DANGER.slice(1).map((k, i) => `<span><i style="background:${DHEX[i + 1]}"></i>${i + 1} ${k}</span>`).join('') + '</div>' + stationLegend + obsLegend;
       return;
     }
     if (!r.svc || tab !== 'live') return;
@@ -227,12 +227,12 @@
     if (t === 'score') {
       if (raster) { map.removeLayer(raster); raster = null; }
       drawZones(0.38); drawScores(); layers.scores.addTo(map);
-      $('mapNote').innerHTML = T('大数字是雪况分；小字是 NWAC 危险等级（林线以上/附近/以下），安全不混进分数。底色是 NWAC 当天各区的最高危险等级。🚧 灰色 = 当天路不通。点标签看详情。', 'The big number is the snow score; the small digits are the NWAC danger (above / near / below treeline), kept separate from the score. The fill is the highest NWAC danger in each zone that day. 🚧 grey = road closed that day. Tap a label for details.');
+      $('mapNote').innerHTML = T('大数字是雪况分；小字是 NWAC Avy 等级（林线以上/附近/以下），安全不混进分数。底色是 NWAC 当天各区最高的 Avy 等级。🚧 灰色 = 当天路不通。点标签看详情。', 'The big number is the snow score; the small digits are the NWAC Avy rating (above / near / below treeline), kept separate from the score. The fill is the highest NWAC danger in each zone that day. 🚧 grey = road closed that day. Tap a label for details.');
     } else {
       drawStations(); drawObs();
       layers.stations.addTo(map); layers.obs.addTo(map);
       drawRaster();
-      $('mapNote').innerHTML = T('底图颜色是 NOAA 的网格数据（积雪深度或观测降水），比单点更能看出雪带和雨影区。数字标签是 NWAC 气象站的数据（24 小时，或本轮风暴 / 壳上新雪），点开看走势；地图针是最近 7 天的 <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。雪水比 10:1 = 1″ 水下 10″ 雪，越高越轻。方块标签是 SNOTEL 站：只有雪深、雪水当量和气温，没有风和雨量。<br>NWAC 站的几种雪数据含义不同：<b>24h 新雪</b>是新雪板（24Sno）的读数，板子大约一天清一次，所以是“上次清板以来”；<b>本轮新雪 / 壳上新雪</b>把新雪板每小时的增量加起来（清板不算负数，单小时的跳变滤掉），没有新雪板的站才用雪深变化，会被沉降吃掉一部分；<b>雪深</b>是总积雪。白色小点 = 这个站没有这项传感器，或者记录还不够 3 天。', 'The colour layer is NOAA gridded data (snow depth or observed precipitation), which shows snow belts and rain shadows better than points. Number labels are NWAC station values (last 24 h, or this storm / snow above the crust); tap for trends. Pins are <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC observations</a> from the last 7 days. SLR 10:1 = 10″ of snow per 1″ of water; higher is lighter. Square labels are SNOTEL sites: depth, SWE and temperature only, no wind or rain.<br>NWAC snow values mean different things: <b>24h snow</b> is the new-snow board (24Sno), cleared about once a day, so it is “since the last clearing”; <b>storm snow / above crust</b> add up the board’s hourly rises (a clearing is not negative snow, one-hour spikes are dropped), and only stations without a board use the depth change, which settling eats into; <b>depth</b> is the total snowpack. A small white dot = the station has no such sensor, or under 3 days of record.');
+      $('mapNote').innerHTML = T('底图颜色是 NOAA 的网格数据（积雪深度或观测降水），比单点更能看出雪带和雨影区。数字标签是 NWAC 气象站的数据（24 小时，或本轮风暴 / 壳上新雪），点开看走势；地图针是最近 7 天的 <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。SLR 10:1 = 1″ 水下 10″ 雪，越高越轻。方块标签是 SNOTEL 站：只有雪深、SWE 和气温，没有风和雨量。<br>NWAC 站的几种雪数据含义不同：<b>24h 新雪</b>是新雪板（24Sno）的读数，板子大约一天清一次，所以是“上次清板以来”；<b>本轮新雪 / 壳上新雪</b>把新雪板每小时的增量加起来（清板不算负数，单小时的跳变滤掉），没有新雪板的站才用雪深变化，会被沉降吃掉一部分；<b>雪深</b>是总积雪。白色小点 = 这个站没有这项传感器，或者记录还不够 3 天。', 'The colour layer is NOAA gridded data (snow depth or observed precipitation), which shows snow belts and rain shadows better than points. Number labels are NWAC station values (last 24 h, or this storm / snow above the crust); tap for trends. Pins are <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC observations</a> from the last 7 days. SLR 10:1 = 10″ of snow per 1″ of water; higher is lighter. Square labels are SNOTEL sites: depth, SWE and temperature only, no wind or rain.<br>NWAC snow values mean different things: <b>24h snow</b> is the new-snow board (24Sno), cleared about once a day, so it is “since the last clearing”; <b>storm snow / above crust</b> add up the board’s hourly rises (a clearing is not negative snow, one-hour spikes are dropped), and only stations without a board use the depth change, which settling eats into; <b>depth</b> is the total snowpack. A small white dot = the station has no such sensor, or under 3 days of record.');
     }
   }
 

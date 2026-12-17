@@ -85,7 +85,7 @@ export function flowType(deg, mph, zoneId = '') {
     return { k: 'south', zh: '南风：锋面前的暖湿气流，雪线往往上升，山脊风大', en: 'Southerly flow: warm, moist pre-frontal air; snow levels tend to rise, windy ridges' };
   }
   if (deg >= 200 && deg < 290) {
-    return { k: 'west', zh: '西风/西南风（向岸气流）：太平洋水汽，西坡迎风多雪，东坡背风；风板多在东北到东南坡',
+    return { k: 'west', zh: '西风/西南风（向岸气流）：太平洋水汽，西坡迎风多雪，东坡背风；wind slab 多在东北到东南坡',
       en: 'Westerly / southwesterly (onshore) flow: Pacific moisture, most snow on the windward west slopes; wind slabs on NE–SE aspects' };
   }
   return { k: 'north', zh: '西北风/北风：锋后冷空气，常有阵雪和普吉特湾汇聚带（PSCZ），雪轻', en: 'Northwesterly / northerly: post-frontal cold air, showers and the Puget Sound Convergence Zone, light snow' };

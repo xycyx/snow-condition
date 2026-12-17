@@ -128,11 +128,11 @@ export function weatherBrief(data) {
 
   // 1. Today's surface, region-wide.
   const t0 = zones.map(z => ({ z, s: z.days[0].surface })).filter(x => x.s);
-  const crusty = t0.filter(x => x.s.crust || /壳/.test(x.s.label)).map(x => short(x.z.name));
+  const crusty = t0.filter(x => x.s.crust || /壳|crust/i.test(x.s.label)).map(x => short(x.z.name));
   const fresh = t0.filter(x => (x.s.snow72In ?? 0) >= 6).map(x => short(x.z.name));
   if (t0.length) {
     const most = fresh.length > t0.length / 2, rest = t0.map(x => short(x.z.name)).filter(n => !fresh.includes(n));
-    zh.push(`现在：${fresh.length ? `${most ? `多数区域${rest.length ? `（${rest.join('、')} 除外）` : ''}` : fresh.join('、')}近 3 天有 6″ 以上新雪` : '近几天新雪不多，以旧雪面为主'}${crusty.length ? `，${crusty.join('、')}下面有雨壳或融冻壳` : ''}。`);
+    zh.push(`现在：${fresh.length ? `${most ? `多数区域${rest.length ? `（${rest.join('、')} 除外）` : ''}` : fresh.join('、')}近 3 天有 6″ 以上新雪` : '近几天新雪不多，以旧雪面为主'}${crusty.length ? `，${crusty.join('、')}下面有 rain crust 或 melt-freeze crust` : ''}。`);
     en.push(`Now: ${fresh.length ? `${most ? `most zones${rest.length ? ` (not ${rest.join(', ')})` : ''} have` : fresh.join(', ') + ' have'} 6″+ of snow from the last 3 days` : 'little new snow lately, mostly an older surface'}${crusty.length ? `; ${crusty.join(', ')} have a rain or melt-freeze crust underneath` : ''}.`);
   }
 
@@ -164,7 +164,7 @@ export function weatherBrief(data) {
     if (s1 != null && s2 != null) {
       if (s2 - s1 >= 3) { z1 += `，先${slrZh(s1)}后${slrZh(s2)}（约 ${Math.round(s1)}:1 → ${Math.round(s2)}:1，下重上轻，结构好）`; e1 += `, heavy first then lighter (about ${Math.round(s1)}:1 → ${Math.round(s2)}:1, right-side up)`; }
       else if (s1 - s2 >= 3) { z1 += `，先${slrZh(s1)}后${slrZh(s2)}（约 ${Math.round(s1)}:1 → ${Math.round(s2)}:1，上重下轻，注意板状结构）`; e1 += `, light first then heavier (about ${Math.round(s1)}:1 → ${Math.round(s2)}:1, upside-down: watch for slabs)`; }
-      else { const r = med(p.days.map(d => d.slr)); z1 += `，雪水比约 ${Math.round(r)}:1（${slrZh(r)}）`; e1 += `, about ${Math.round(r)}:1 (${slrEn(r)})`; }
+      else { const r = med(p.days.map(d => d.slr)); z1 += `，SLR 约 ${Math.round(r)}:1（${slrZh(r)}）`; e1 += `, about ${Math.round(r)}:1 (${slrEn(r)})`; }
     }
     if (fzHi) { z1 += `；冻结高度最高约 ${fmt(fzHi)} ft`; e1 += `; freezing level up to about ${fmt(fzHi)} ft`; }
     if (rain.length) { z1 += `，${rain.join('、')}滑雪海拔可能下雨`; e1 += `, rain possible at skiing elevation at ${rain.join(', ')}`; }

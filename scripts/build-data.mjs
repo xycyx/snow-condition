@@ -15,6 +15,7 @@ import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
+import { collectTexts } from './translate.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
@@ -584,6 +585,17 @@ if (process.env.ANTHROPIC_API_KEY) {
   console.log(`  AI 总结：用本地生成的（${local.generated}）`);
 } else {
   status['AI 总结'] = { ok: 0, fail: 0, errors: [local?.summary ? `本地总结已过期（${local.generated}）` : '没有 AI 总结：未设置 ANTHROPIC_API_KEY，也没有 ai/summary.json'] };
+}
+// Chinese translations of the NWAC text (ai/translations.json, made by scripts/local-summary.mjs): only the
+// paragraphs on this page, so a stale file simply leaves new paragraphs in English.
+{
+  let trFile = null;
+  try { trFile = JSON.parse(await readFile(join(root, 'ai/translations.json'), 'utf8')); } catch {}
+  const all = collectTexts(data);
+  data.tr = Object.fromEntries(all.filter(x => trFile?.tr?.[x.id]).map(x => [x.id, trFile.tr[x.id]]));
+  const k = Object.keys(data.tr).length;
+  status['中文翻译'] = { ok: k ? 1 : 0, fail: 0, errors: [trFile ? `${k}/${all.length} 段有中文（${trFile.generated}）` : '没有 ai/translations.json：在自己电脑上跑 scripts/local-summary.mjs'] };
+  console.log(`  中文翻译：${k}/${all.length} 段`);
 }
 data.status = status;
 

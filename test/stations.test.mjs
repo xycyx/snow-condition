@@ -70,7 +70,7 @@ function hours(spec) { // spec: [[n, {tF, pIn, gust, sw}], ...]
 test('surface: rain then a cold night makes a rain crust', () => {
   const H = hours([[24, { tF: 25 }], [10, { tF: 37, pIn: 0.05 }], [20, { tF: 24 }]]);
   const s = surfaceAt(H, H[H.length - 1].t, { now: 0 });
-  assert.equal(s.crust, '雨壳');
+  assert.equal(s.crust, 'rain crust');
   assert.ok(s.score < 25, `score ${s.score}`);
 });
 
@@ -79,7 +79,7 @@ test('surface: a foot of cold snow on the crust is good skiing', () => {
   const s = surfaceAt(H, H[H.length - 1].t, { now: 0 });
   assert.ok(s.newIn >= 12);
   assert.ok(s.score >= 75, `score ${s.score}`);
-  assert.match(s.label, /雨壳/);
+  assert.match(s.label, /rain crust/);
 });
 
 test('surface: NWAC wording is picked up', () => {

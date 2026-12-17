@@ -1,12 +1,13 @@
 #!/usr/bin/env node
-// AI summary on your own computer, with the Claude Code (or another) CLI you are already signed in to:
+// AI summary and Chinese translations of the NWAC text on your own computer, with the Claude Code (or another) CLI you are already signed in to:
 // no API key on GitHub. It downloads the site's latest data, asks the CLI for the summary as JSON,
 // writes ai/summary.json and pushes it. The push starts the site's build, which shows the summary
 // (build-data.mjs reads ai/summary.json while it is less than 12 hours old).
 //
 //   node scripts/local-summary.mjs              # Claude Code: `claude -p`
 //   node scripts/local-summary.mjs --force      # even if the inputs did not change
-//   node scripts/local-summary.mjs --no-push    # write the file only
+//   node scripts/local-summary.mjs --no-push    # write the files only
+//   node scripts/local-summary.mjs --no-summary # translations only (or --no-translate)
 //   AI_CMD='copilot -p "$(cat)"' node scripts/local-summary.mjs   # any CLI: prompt on stdin, answer on stdout
 //
 // Run it from your clone of the repository. Schedule it with cron or launchd (see README).
@@ -15,6 +16,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SYSTEM, SCHEMA, summaryInput, inputKey } from './ai-summary.mjs';
+import { collectTexts, TRANSLATE_SYSTEM } from './translate.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = join(root, 'ai', 'summary.json');
@@ -58,44 +60,82 @@ function check(s) {
 
 const base = siteUrl();
 const data = await (await fetch(`${base}/data/latest.json`)).json();
-const key = inputKey(data);
-let prev = null;
-try { prev = JSON.parse(await readFile(out, 'utf8')); } catch {}
-if (!args.has('--force') && prev?.key === key && Date.now() - Date.parse(prev.generated) < MAX_AGE_H * 36e5) {
-  console.log(`Inputs unchanged since ${prev.generated}; nothing to do (use --force to run anyway).`);
-  process.exit(0);
+
+/** Ask the CLI (Claude Code by default, or AI_CMD) with the prompt on stdin. → { text, model } */
+async function ask(prompt) {
+  if (process.env.AI_CMD) return { model: process.env.AI_LABEL || process.env.AI_CMD.split(/\s/)[0], text: await run('sh', ['-c', process.env.AI_CMD], prompt) };
+  // Claude Code in print mode: no tools needed, the whole input is in the prompt.
+  const argv = ['-p', '--output-format', 'json'];
+  if (process.env.CLAUDE_MODEL) argv.push('--model', process.env.CLAUDE_MODEL);
+  const res = JSON.parse(await run('claude', argv, prompt, { cwd: process.env.TMPDIR || '/tmp' }));
+  if (res.is_error) throw new Error(`claude: ${res.result || res.subtype}`);
+  return { text: res.result, model: `Claude Code${res.modelUsage ? ` (${Object.keys(res.modelUsage).join(', ')})` : ''}` };
 }
 
-const prompt = `${SYSTEM}
+const changed = [];
+
+// ---- 1. Summary ----
+async function summary() {
+  const key = inputKey(data);
+  let prev = null;
+  try { prev = JSON.parse(await readFile(out, 'utf8')); } catch {}
+  if (!args.has('--force') && prev?.key === key && Date.now() - Date.parse(prev.generated) < MAX_AGE_H * 36e5) {
+    console.log(`Summary: inputs unchanged since ${prev.generated}; skipped (use --force to run anyway).`);
+    return;
+  }
+  const prompt = `${SYSTEM}
 
 Answer with one JSON object only (no prose before or after, no code fence) that follows this JSON Schema:
 ${JSON.stringify(SCHEMA)}
 
 The data (data generated ${data.generated}):
 ${JSON.stringify(summaryInput(data))}`;
-
-let text, model;
-if (process.env.AI_CMD) {
-  model = process.env.AI_LABEL || process.env.AI_CMD.split(/\s/)[0];
-  text = await run('sh', ['-c', process.env.AI_CMD], prompt);
-} else {
-  // Claude Code in print mode: no tools needed, the whole input is in the prompt.
-  const argv = ['-p', '--output-format', 'json'];
-  if (process.env.CLAUDE_MODEL) argv.push('--model', process.env.CLAUDE_MODEL);
-  const res = JSON.parse(await run('claude', argv, prompt, { cwd: process.env.TMPDIR || '/tmp' }));
-  if (res.is_error) throw new Error(`claude: ${res.result || res.subtype}`);
-  text = res.result;
-  model = `Claude Code${res.modelUsage ? ` (${Object.keys(res.modelUsage).join(', ')})` : ''}`;
+  const { text, model } = await ask(prompt);
+  const s = check(extractJson(text));
+  await mkdir(dirname(out), { recursive: true });
+  await writeFile(out, JSON.stringify({ summary: s, key, generated: new Date().toISOString(), model, source: 'local', dataGenerated: data.generated }, null, 1) + '\n');
+  console.log(`Wrote ${out} (${model}).`);
+  changed.push('ai/summary.json');
 }
-const summary = check(extractJson(text));
-await mkdir(dirname(out), { recursive: true });
-await writeFile(out, JSON.stringify({ summary, key, generated: new Date().toISOString(), model, source: 'local', dataGenerated: data.generated }, null, 1) + '\n');
-console.log(`Wrote ${out} (${model}).`);
 
-if (!args.has('--no-push')) {
+// ---- 2. Chinese translations of the avalanche and mountain-weather text (only paragraphs not yet translated) ----
+async function translate() {
+  const trOut = join(root, 'ai', 'translations.json');
+  let have = {};
+  try { have = JSON.parse(await readFile(trOut, 'utf8')).tr || {}; } catch {}
+  const all = collectTexts(data);
+  const todo = all.filter(x => !have[x.id]);
+  if (!todo.length) { console.log(`Translations: all ${all.length} paragraphs already done.`); return; }
+  // Batches of about 12,000 characters.
+  const batches = [[]];
+  let size = 0;
+  for (const x of todo) { if (size > 12000) { batches.push([]); size = 0; } batches.at(-1).push(x); size += x.text.length; }
+  let model = null, done = 0;
+  for (const b of batches) {
+    const prompt = `${TRANSLATE_SYSTEM}\n\nInput (id → English):\n${JSON.stringify(Object.fromEntries(b.map(x => [x.id, x.text])))}`;
+    try {
+      const r = await ask(prompt);
+      model = r.model;
+      const got = extractJson(r.text);
+      for (const x of b) if (typeof got[x.id] === 'string' && got[x.id].trim()) { have[x.id] = got[x.id].trim(); done++; }
+    } catch (e) { console.log(`Translations: a batch failed (${e.message}); the rest go on.`); }
+  }
+  // Keep only what the current page uses.
+  const keep = new Set(all.map(x => x.id));
+  const trimmed = Object.fromEntries(Object.entries(have).filter(([k]) => keep.has(k)));
+  await mkdir(dirname(trOut), { recursive: true });
+  await writeFile(trOut, JSON.stringify({ generated: new Date().toISOString(), model, tr: trimmed }, null, 1) + '\n');
+  console.log(`Translations: ${done} of ${todo.length} new paragraphs translated (${model}).`);
+  changed.push('ai/translations.json');
+}
+
+if (!args.has('--no-summary')) await summary();
+if (!args.has('--no-translate')) await translate();
+
+if (changed.length && !args.has('--no-push')) {
   const git = (...a) => execFileSync('git', ['-C', root, ...a], { stdio: 'inherit' });
-  git('add', 'ai/summary.json');
-  try { git('commit', '-m', `AI summary ${new Date().toISOString().slice(0, 16)}Z (local)`); } catch { console.log('Nothing to commit.'); process.exit(0); }
+  git('add', ...changed);
+  try { git('commit', '-m', `AI summary / translations ${new Date().toISOString().slice(0, 16)}Z (local)`); } catch { console.log('Nothing to commit.'); process.exit(0); }
   git('pull', '--rebase', '--autostash');
   git('push');
   console.log('Pushed: the site rebuilds in a few minutes.');

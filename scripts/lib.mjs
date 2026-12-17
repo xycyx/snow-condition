@@ -167,9 +167,9 @@ export function stripHtml(html) {
 }
 
 const PROBLEM_ZH = {
-  'Wind Slab': '风板', 'Storm Slab': '暴风雪板', 'Persistent Slab': '持久板',
-  'Deep Persistent Slab': '深层持久板', 'Loose Wet': '湿松雪', 'Loose Dry': '干松雪',
-  'Wet Slab': '湿板', 'Cornice': '雪檐', 'Glide': '滑移',
+  'Wind Slab': 'wind slab', 'Storm Slab': '暴风雪板', 'Persistent Slab': '持久板',
+  'Deep Persistent Slab': '深层持久板', 'Loose Wet': 'wet loose 雪', 'Loose Dry': 'dry loose 雪',
+  'Wet Slab': 'wet slab', 'Cornice': 'cornice', 'Glide': '滑移',
 };
 
 export function parseNwacProduct(p) {
@@ -458,7 +458,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   }
   // Weather signals that raise avalanche danger, useful for days without an NWAC rating.
   if (wx) {
-    if ((wx.snowIn ?? 0) >= 12) sayS(`预报新雪 ${wx.snowIn}″：大量新雪负荷，风暴板风险上升`, false, `${wx.snowIn}″ of new snow forecast: a big load, storm slabs likely`);
+    if ((wx.snowIn ?? 0) >= 12) sayS(`预报新雪 ${wx.snowIn}″：大量新雪负荷，storm slab 风险上升`, false, `${wx.snowIn}″ of new snow forecast: a big load, storm slabs likely`);
     if (wx.rainLikely) sayS('雨落在雪上：湿雪崩风险上升', false, 'Rain on snow: wet avalanches more likely');
   }
 
@@ -471,7 +471,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     if (surface.solar && surface.solar.score < surface.shaded.score - 10) sayN(`向阳坡：${surface.solar.label}`, false, `Sunny aspects: ${surface.solar.labelEn ?? surface.solar.label}`);
     for (const e of surface.evidence) {
       const zh = e.zh ?? e;
-      sayN(zh, /^NWAC 提到/.test(zh) ? null : /重|雨|壳|湿|吹/.test(zh) ? false : /轻/.test(zh) ? true : null, e.en ?? zh);
+      sayN(zh, /^NWAC 提到/.test(zh) ? null : /重|雨|壳|crust|湿|吹/i.test(zh) ? false : /轻/.test(zh) ? true : null, e.en ?? zh);
     }
   }
   if (wx) {
@@ -491,8 +491,8 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     if (wx.tempMaxF != null && wx.tempMaxF >= 36 && fc < 1) { surf -= 8; sayN(`白天最高约 ${wx.tempMaxF}°F：雪面会变湿重`, false, `High of ${wx.tempMaxF}°F: the surface will get wet and heavy`); }
     // How light the new snow is (model snow-to-liquid ratio): the same 10″ skis very differently at 8:1 and 16:1.
     if (fc >= 3 && wx.slr != null && !wx.rainLikely) {
-      if (wx.slr >= 15) { surf += 5; sayN(`新雪雪水比约 ${Math.round(wx.slr)}:1：轻`, true, `New snow about ${Math.round(wx.slr)}:1: light`); }
-      else if (wx.slr < 9) { surf -= 8; sayN(`新雪雪水比约 ${Math.round(wx.slr)}:1：湿重`, false, `New snow about ${Math.round(wx.slr)}:1: dense`); }
+      if (wx.slr >= 15) { surf += 5; sayN(`新雪 SLR 约 ${Math.round(wx.slr)}:1：轻`, true, `New snow about ${Math.round(wx.slr)}:1: light`); }
+      else if (wx.slr < 9) { surf -= 8; sayN(`新雪 SLR 约 ${Math.round(wx.slr)}:1：湿重`, false, `New snow about ${Math.round(wx.slr)}:1: dense`); }
       else if (wx.slr < 11) surf -= 3;
     }
   }

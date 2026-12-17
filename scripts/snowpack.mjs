@@ -62,17 +62,17 @@ export function parseHistory(json) {
 
 // NWAC forecast / observation wording → surface hints.
 const HINTS = [
-  [/rain[- ]crust|rain[- ]on[- ]snow/i, 'rain', '雨壳', 'rain crust'],
+  [/rain[- ]crust|rain[- ]on[- ]snow/i, 'rain', 'rain crust', 'rain crust'],
   [/breakable/i, 'breakable', '可破壳', 'breakable crust'],
-  [/sun[- ]crust|solar crust/i, 'sun', '向阳坡日照壳', 'sun crust'],
-  [/melt[- ]freeze|refroz/i, 'meltfreeze', '融冻壳', 'melt-freeze crust'],
+  [/sun[- ]crust|solar crust/i, 'sun', '向阳坡 sun crust', 'sun crust'],
+  [/melt[- ]freeze|refroz/i, 'meltfreeze', 'melt-freeze crust', 'melt-freeze crust'],
   [/\bcrust/i, 'crust', '雪壳', 'crust'],
-  [/wind[- ](board|crust|scour|affected|pressed|slab)|scoured/i, 'wind', '风吹雪/风板', 'wind effect'],
+  [/wind[- ](board|crust|scour|affected|pressed|slab)|scoured/i, 'wind', '风吹雪/wind slab', 'wind effect'],
   [/\bcorn\b/i, 'corn', '玉米雪', 'corn'],
   [/wet (snow|loose|slab)|moist|slush/i, 'wet', '湿雪', 'wet snow'],
-  [/graupel/i, 'graupel', '霰', 'graupel'],
-  [/surface hoar/i, 'hoar', '表面霜', 'surface hoar'],
-  [/facet|near[- ]surface facets/i, 'facets', '近表面多面体', 'near-surface facets'],
+  [/graupel/i, 'graupel', 'graupel', 'graupel'],
+  [/surface hoar/i, 'hoar', 'surface hoar', 'surface hoar'],
+  [/facet|near[- ]surface facets/i, 'facets', 'near-surface facets', 'near-surface facets'],
   [/(dry|cold|light|soft) (powder|snow)|powder/i, 'powder', '干粉', 'powder'],
 ];
 export function surfaceHints(text) {
@@ -143,7 +143,7 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
 
   // Shaded (north) aspects. Every label in Chinese and English.
   let label, en, score, crust = null, crustEn = null;
-  const CR = t => (t === 'rain' ? ['雨壳', 'rain crust'] : ['融冻壳', 'melt-freeze crust']);
+  const CR = t => (t === 'rain' ? ['rain crust', 'rain crust'] : ['melt-freeze crust', 'melt-freeze crust']);
   if (event && !event.frozen && sinceEvt < 18 && nowT >= 31) {
     [label, en] = event.type === 'rain' ? ['湿雪（刚下过雨）', 'wet (recent rain)'] : ['湿雪（升温）', 'wet (warm-up)']; score = 12;
   } else if (event && newIn < 2) {
@@ -187,7 +187,7 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
   if (hints.length) ev.push({ zh: `NWAC 提到：${hints.map(h => h.zh).join('、')}`, en: `NWAC mentions: ${hints.map(h => h.en).join(', ')}` });
   if (!crust && (hasHint('rain') || hasHint('breakable')) && newIn < 6) {
     score = Math.min(score, 25);
-    [crust, crustEn] = hasHint('rain') ? ['雨壳', 'rain crust'] : ['可破壳', 'breakable crust'];
+    [crust, crustEn] = hasHint('rain') ? ['rain crust', 'rain crust'] : ['可破壳', 'breakable crust'];
     label += `；NWAC 提到${crust}`; en += `; NWAC mentions a ${crustEn}`;
   }
 
@@ -198,7 +198,7 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
   if (lat != null) {
     aspects = aspectSurface(hrs, T, { lat, lon, lastSnowT: lastSnowT ?? (event ? event.t : null), month })
       .map(x => ({ ...x, score: x.score == null ? score : x.score < 0 ? clamp(score + x.score, 0, 100) : Math.min(score, x.score) }));
-    if (hasHint('sun')) for (const x of aspects) if (['SE', 'S', 'SW'].includes(x.a) && x.state === 'dry') Object.assign(x, { state: 'crust', zh: '日照壳（NWAC）', en: 'sun crust (NWAC)', score: Math.min(x.score, 20) });
+    if (hasHint('sun')) for (const x of aspects) if (['SE', 'S', 'SW'].includes(x.a) && x.state === 'dry') Object.assign(x, { state: 'crust', zh: 'sun crust（NWAC）', en: 'sun crust (NWAC)', score: Math.min(x.score, 20) });
     const bad = aspects.filter(x => x.state !== 'dry' && x.state !== 'warmed');
     const S = aspects.find(x => x.a === 'S');
     const w = S.state !== 'dry' ? S : bad[0];
@@ -207,8 +207,8 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
       : { label: '各坡向都还是干雪', labelEn: 'dry snow on every aspect', score: S.score };
   } else {
     solar = { label: '和背阴坡差不多', labelEn: 'same as shaded slopes', score };
-    if (solarHrs >= 3 && newIn < 8) solar = month >= 3 && month <= 6 ? { label: '日照后融冻（玉米雪要看时间）', labelEn: 'melt-freeze after sun (corn, timing matters)', score: 50 } : { label: '向阳坡有日照壳', labelEn: 'sun crust on sunny aspects', score: 22 };
-    if (hasHint('sun')) solar = { label: '向阳坡日照壳（NWAC）', labelEn: 'sun crust on sunny aspects (NWAC)', score: 20 };
+    if (solarHrs >= 3 && newIn < 8) solar = month >= 3 && month <= 6 ? { label: '日照后融冻（玉米雪要看时间）', labelEn: 'melt-freeze after sun (corn, timing matters)', score: 50 } : { label: '向阳坡有 sun crust', labelEn: 'sun crust on sunny aspects', score: 22 };
+    if (hasHint('sun')) solar = { label: '向阳坡 sun crust（NWAC）', labelEn: 'sun crust on sunny aspects (NWAC)', score: 20 };
   }
   // Skiers choose their aspect: weight the best (shaded) side more than the average of all eight.
   const total = aspects
@@ -304,7 +304,7 @@ export function aspectSurface(hrs, T, { lat, lon, slope = 35, lastSnowT = null, 
     if (maxSeg < 5) { state = 'dry'; zh = '干雪保持'; en = 'still dry'; score = null; }
     else if (maxSeg < 15) { state = 'warmed'; zh = '晒过一点，稍沉'; en = 'a little sun, settling'; score = -8; }
     else if (wetNow) { state = 'wet'; zh = '晒化，湿软'; en = 'sun-softened, wet'; score = spring ? 55 : 30; }
-    else if (refrozen) { state = 'crust'; [zh, en] = spring ? ['融冻：早上硬，晒软后玉米雪', 'melt-freeze: firm early, corn later'] : ['日照壳', 'sun crust']; score = spring ? 55 : 20; }
+    else if (refrozen) { state = 'crust'; [zh, en] = spring ? ['融冻：早上硬，晒软后玉米雪', 'melt-freeze: firm early, corn later'] : ['sun crust', 'sun crust']; score = spring ? 55 : 20; }
     else { state = 'moist'; zh = '晒过，湿重'; en = 'sun-affected, heavy'; score = 32; }
     return { a, deg, meltFh: Math.round(maxSeg), tEffMaxF, sunKWh, state, zh, en, score };
   });
