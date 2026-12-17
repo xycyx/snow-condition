@@ -129,7 +129,8 @@ export function summariseStation(t) {
     depthIn: last(depths),
     swe24In, rainIn,
     densityPct, density: densityLabel(densityPct), densityEn: densityLabelEn(densityPct),
-    // Compact hourly series for charts: [iso, temp, depth, pcp1, gust]
-    hourly: rows.map((r, k) => [new Date(r.t).toISOString(), temps[k] ?? null, depths[k] ?? null, pcps[k] ?? null, gusts[k] ?? null]),
+    // Compact hourly series: [iso, temp, depth, pcp1, gust, board]. board = the 24Sno new-snow board, which piles up
+    // between clearings (a drop = it was cleared), so its hourly rises are new snow without the depth sensor's settling.
+    hourly: rows.map((r, k) => [new Date(r.t).toISOString(), temps[k] ?? null, depths[k] ?? null, pcps[k] ?? null, gusts[k] ?? null, sno24 >= 0 ? r.vals[sno24] ?? null : null]),
   };
 }

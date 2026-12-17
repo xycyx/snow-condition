@@ -85,12 +85,24 @@ function regionDay(zones, i) {
     snow: med(snow), snowMax: snow.length ? Math.max(...snow) : null,
     top: rows.filter(r => (r.w.snowIn ?? 0) > 0).sort((a, b) => b.w.snowIn - a.w.snowIn).slice(0, 2).map(r => short(r.z.name)),
     slr: med(rows.map(r => r.w.bands?.ski?.slr ?? r.w.slr ?? r.w.ens?.slr)),
-    fzl: med(rows.map(r => r.w.fzlFt?.mid)), fzlHi: med(rows.map(r => r.w.fzlFt?.hi)),
+    fzl: med(rows.map(r => r.w.fzlFt?.mid)), fzlHi: med(rows.map(r => r.w.fzlFt?.peak ?? r.w.fzlFt?.hi)),
     rainAtSki: rows.filter(r => r.w.bands?.ski?.rainLikely || (r.w.bands?.ski == null && r.w.rainLikely)).map(r => short(r.z.name)),
     gust: med(rows.map(r => r.w.windMph ?? r.w.modelGustMph ?? r.w.gustMaxMph)),
     snowIdx: med(rows.filter(r => !r.d.blocked).map(r => r.d.snow)),
     best: rows.filter(r => !r.d.blocked && r.d.snow != null).sort((a, b) => (b.d.score ?? b.d.snow) - (a.d.score ?? a.d.snow))[0],
   };
+}
+
+/** Day (06–18) and night (18–06) across zones: median new snow, the snowiest zone, median freezing level, rain zones. */
+function halfDay(zones, date) {
+  const out = {};
+  for (const k of ['day', 'night']) {
+    const h = zones.map(z => ({ z, v: z.halves?.find(x => x.date === date)?.[k] })).filter(x => x.v);
+    if (!h.length) continue;
+    const snow = h.map(x => x.v.snow).filter(v => v != null);
+    out[k] = { snow: med(snow), snowMax: snow.length ? Math.max(...snow) : null, fzl: med(h.map(x => x.v.fzl)), rain: h.filter(x => (x.v.rain ?? 0) >= 0.1).map(x => short(x.z.name)) };
+  }
+  return out;
 }
 
 /** Consecutive days grouped into storm / showers / dry. */
@@ -198,7 +210,7 @@ export function weatherBrief(data) {
 
   return {
     headline, text: { zh: zh.join(''), en: en.join(' ') }, points: pts,
-    strip: days.map(d => ({ date: d.date, snow: d.snow, snowMax: d.snowMax, slr: d.slr, fzl: d.fzl, rain: d.rainAtSki.length, gust: d.gust })),
+    strip: days.map(d => ({ date: d.date, snow: d.snow, snowMax: d.snowMax, slr: d.slr, fzl: d.fzl, rain: d.rainAtSki.length, gust: d.gust, ...halfDay(zones, d.date) })),
     sources: {
       nwac: data.mwf ? { issued: data.mwf.issued, author: data.mwf.author } : null,
       nws: data.afd?.SEW ? { office: 'SEW', issued: data.afd.SEW.issued, synopsis: sec.SYNOPSIS || null } : null,

@@ -1,6 +1,6 @@
 // Map views (Leaflet):
 //  1. 综合推荐: NWAC zones coloured by danger, each area's overall score with its safety and snow indices.
-//  2. 实况: NOAA gridded colour layers (snow depth, SWE, observed precipitation), NWAC station values, observations.
+//  2. 实况: NOAA gridded colour layers (snow depth, observed precipitation), NWAC station values, observations.
 //  3. Windy: embedded Windy forecast map.
 /* global L */
 (() => {
@@ -23,7 +23,6 @@
     none: { label: T('无', 'None') },
     avy: { label: T('雪崩预报', 'Avalanche danger'), avy: true },
     depth: { label: T('积雪深度', 'Snow depth'), svc: 'snow/NOHRSC_Snow_Analysis', layer: 3, note: T('NOAA NOHRSC 积雪分析（1 km，每天更新 4 次），英寸', 'NOAA NOHRSC snow analysis (1 km, 4× daily), inches') },
-    swe: { label: T('雪水当量 SWE', 'SWE'), svc: 'snow/NOHRSC_Snow_Analysis', layer: 7, note: T('NOAA NOHRSC 雪水当量，英寸', 'NOAA NOHRSC snow water equivalent, inches') },
     q24: { label: T('24h 降水', '24h precip'), svc: 'obs/rfc_qpe', layer: 28, note: T('NOAA 河流预报中心观测降水（雨 + 雪的水量），过去 24 小时，英寸', 'NOAA River Forecast Center observed precipitation (rain + snow water), last 24 h, inches') },
     q72: { label: T('3 天降水', '3-day precip'), svc: 'obs/rfc_qpe', layer: 40, note: T('NOAA 观测降水，过去 3 天，英寸', 'NOAA observed precipitation, last 3 days, inches') },
     q168: { label: T('7 天降水', '7-day precip'), svc: 'obs/rfc_qpe', layer: 56, note: T('NOAA 观测降水，过去 7 天，英寸', 'NOAA observed precipitation, last 7 days, inches') },
@@ -84,6 +83,7 @@
   let metric = store.get('wa-metric', 'snow');
   if (!METRICS[metric]) metric = 'slr';
   let rkey = store.get('wa-raster', 'depth'), showObs = store.get('wa-showobs', true);
+  if (!RASTERS[rkey]) rkey = 'depth';
 
   function stationPopup(s) {
     const ago = s.time ? Math.round((Date.now() - Date.parse(s.time)) / 36e5) : null;
@@ -232,7 +232,7 @@
       drawStations(); drawObs();
       layers.stations.addTo(map); layers.obs.addTo(map);
       drawRaster();
-      $('mapNote').innerHTML = T('底图颜色是 NOAA 的网格数据（积雪深度、雪水当量，或观测降水），比单点更能看出雪带和雨影区。数字标签是 NWAC 气象站的数据（24 小时，或本轮风暴 / 壳上新雪），点开看走势；地图针是最近 7 天的 <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。雪水比 10:1 = 1″ 水下 10″ 雪，越高越轻。方块标签是 SNOTEL 站：只有雪深、雪水当量和气温，没有风和雨量。', 'The colour layer is NOAA gridded data (snow depth, SWE or observed precipitation), which shows snow belts and rain shadows better than points. Number labels are NWAC station values (last 24 h, or this storm / snow above the crust); tap for trends. Pins are <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC observations</a> from the last 7 days. SLR 10:1 = 10″ of snow per 1″ of water; higher is lighter. Square labels are SNOTEL sites: depth, SWE and temperature only, no wind or rain.');
+      $('mapNote').innerHTML = T('底图颜色是 NOAA 的网格数据（积雪深度或观测降水），比单点更能看出雪带和雨影区。数字标签是 NWAC 气象站的数据（24 小时，或本轮风暴 / 壳上新雪），点开看走势；地图针是最近 7 天的 <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC 用户观测</a>。雪水比 10:1 = 1″ 水下 10″ 雪，越高越轻。方块标签是 SNOTEL 站：只有雪深、雪水当量和气温，没有风和雨量。<br>NWAC 站的几种雪数据含义不同：<b>24h 新雪</b>是新雪板（24Sno）的读数，板子大约一天清一次，所以是“上次清板以来”；<b>本轮新雪 / 壳上新雪</b>把新雪板每小时的增量加起来（清板不算负数，单小时的跳变滤掉），没有新雪板的站才用雪深变化，会被沉降吃掉一部分；<b>雪深</b>是总积雪。白色小点 = 这个站没有这项传感器，或者记录还不够 3 天。', 'The colour layer is NOAA gridded data (snow depth or observed precipitation), which shows snow belts and rain shadows better than points. Number labels are NWAC station values (last 24 h, or this storm / snow above the crust); tap for trends. Pins are <a href="https://nwac.us/observations/" target="_blank" rel="noopener">NWAC observations</a> from the last 7 days. SLR 10:1 = 10″ of snow per 1″ of water; higher is lighter. Square labels are SNOTEL sites: depth, SWE and temperature only, no wind or rain.<br>NWAC snow values mean different things: <b>24h snow</b> is the new-snow board (24Sno), cleared about once a day, so it is “since the last clearing”; <b>storm snow / above crust</b> add up the board’s hourly rises (a clearing is not negative snow, one-hour spikes are dropped), and only stations without a board use the depth change, which settling eats into; <b>depth</b> is the total snowpack. A small white dot = the station has no such sensor, or under 3 days of record.');
     }
   }
 

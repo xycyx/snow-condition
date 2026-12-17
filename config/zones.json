@@ -244,6 +244,20 @@
       "extraCams": [],
       "camPages": [
         "https://www.nps.gov/mora/learn/photosmultimedia/webcams.htm"
+      ],
+      "roadPages": [
+        {
+          "url": "https://www.nps.gov/mora/planyourvisit/road-status.htm",
+          "label": "NPS 雷尼尔山路况",
+          "labelEn": "NPS Mount Rainier road status",
+          "words": [
+            "Longmire",
+            "Paradise",
+            "Nisqually",
+            "gate",
+            "chain"
+          ]
+        }
       ]
     },
     {
@@ -316,6 +330,18 @@
       "extraCams": [],
       "camPages": [
         "https://www.nps.gov/olym/learn/photosmultimedia/hurricane-ridge-webcam.htm"
+      ],
+      "roadPages": [
+        {
+          "url": "https://www.nps.gov/olym/planyourvisit/conditions.htm",
+          "label": "NPS 奥林匹克路况和警报",
+          "labelEn": "NPS Olympic alerts & conditions",
+          "words": [
+            "Hurricane Ridge",
+            "Heart O' the Hills",
+            "chain"
+          ]
+        }
       ]
     }
   ],

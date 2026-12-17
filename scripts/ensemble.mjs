@@ -178,7 +178,7 @@ export function parseEnsExtras(json, { elevFt, topFt }) {
       dirs.push(...day.map(i => [v(`wind_speed_${lvl}`, s, i), v(`wind_direction_${lvl}`, s, i)]));
       const wet = idx.filter(i => (v('precipitation', s, i) ?? 0) >= 0.01);
       const hrs = wet.length >= 2 ? wet : day;
-      const fz = hrs.map(i => freezingLevelFt([[elevFt, v('temperature_2m', s, i)], ...(elevFt < FT850 ? [[FT850, v('temperature_850hPa', s, i)]] : []), [FT700, v('temperature_700hPa', s, i)]])).filter(x => x != null);
+      const fz = hrs.map(i => freezingLevelFt([[elevFt, v('temperature_2m', s, i)], [FT850, v('temperature_850hPa', s, i)], [FT700, v('temperature_700hPa', s, i)]].sort((a, b) => a[0] - b[0]))).filter(x => x != null);
       if (fz.length) levels.push(fz.reduce((x, y) => x + y) / fz.length - SNOW_BELOW_FZL_FT);
     }
     if (winds.length < 5 && levels.length < 5) continue;

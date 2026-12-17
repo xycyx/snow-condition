@@ -1,12 +1,15 @@
 // Numerical weather models: Open-Meteo (ECMWF IFS/AIFS, GFS, ICON, HRDPS, HRRR, NBM) and the Windy Point Forecast API.
 import { sumOver, valuesOver, max, conv, slrFromTw } from './lib.mjs';
+import { freezingLevelFt } from './ensemble.mjs';
 
 const HOUR = 3600e3;
+const FT850 = 4800, FT700 = 9900; // standard-atmosphere heights of 850 and 700 hPa
 
 export const OPEN_METEO_MODELS = [
   { id: 'ecmwf_ifs', label: 'ECMWF IFS', note: '欧洲中期预报中心主模型，9 km' },
   { id: 'ecmwf_aifs025_single', label: 'ECMWF AIFS', note: 'ECMWF 的 AI 模型，25 km' },
-  { id: 'gfs_seamless', label: 'GFS', note: '美国全球模型' },
+  // gfs_global, not gfs_seamless: in the US the seamless GFS is HRRR for the first two days, which counted HRRR twice.
+  { id: 'gfs_global', label: 'GFS', note: '美国全球模型' },
   { id: 'icon_seamless', label: 'ICON', note: '德国气象局模型' },
   { id: 'gem_hrdps_continental', label: 'HRDPS', note: '加拿大 2.5 km 高分辨率，约 48 小时' },
   { id: 'ncep_hrrr_conus', label: 'HRRR', note: '美国 3 km 快速更新，约 48 小时' },
@@ -18,7 +21,7 @@ export function openMeteoUrl(lat, lon, elevM) {
   const el = [].concat(elevM);
   const p = new URLSearchParams({
     latitude: el.map(() => lat).join(','), longitude: el.map(() => lon).join(','), elevation: el.map(Math.round).join(','),
-    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,freezing_level_height',
+    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
     timezone: 'GMT', past_days: '1', forecast_days: '9',
   });
@@ -49,7 +52,18 @@ export function parseOpenMeteo(json) {
       const r = slrFromTw(tw[i], gu[i] != null ? conv.kmhToMph(gu[i]) : 0);
       return { ...p, value: p.value * (r == null ? 7 : r || 7) };
     });
-    const fz = series(`freezing_level_height_${m.id}`, v => v * 3.28084);
+    // Freezing level from each model's own temperature profile (2 m at this elevation, 850 and 700 hPa), the same
+    // way for every model. Open-Meteo's freezing_level_height differs by model: with a warm layer over cold air GFS
+    // reports the low crossing and ICON the high one, and GFS reads 0 whenever the ground is frozen.
+    const elevFt = (json.elevation ?? 0) * 3.28084;
+    const t2 = h[`temperature_2m_${m.id}`] || [], t85 = h[`temperature_850hPa_${m.id}`] || [], t70 = h[`temperature_700hPa_${m.id}`] || [];
+    const cf = c => (c == null ? null : c * 9 / 5 + 32);
+    const fz = t85.some(v => v != null) ? t.map((x, i) => {
+      if (t85[i] == null || t70[i] == null) return null;
+      const prof = [[elevFt, cf(t2[i])], [FT850, cf(t85[i])], [FT700, cf(t70[i])]].sort((a, b) => a[0] - b[0]);
+      const v = freezingLevelFt(prof);
+      return v == null ? null : { start: x - HOUR, end: x, value: v };
+    }).filter(Boolean) : null;
     out[m.id] = {
       label: m.label, note: m.note, source: 'Open-Meteo',
       snow, water,
@@ -149,7 +163,8 @@ export function summariseModel(m, wins, now) {
     return {
       snowIn: r1(snowIn),
       slr: waterIn >= 0.05 ? r1(snowIn / waterIn) : null,
-      fzlFt: fz.length ? { lo: Math.round(fz[0] / 100) * 100, mid: Math.round(fz[fz.length >> 1] / 100) * 100, hi: Math.round(fz[fz.length - 1] / 100) * 100 } : null,
+      // This model's freezing level over the window: the middle hour and the highest hour.
+      fzlFt: fz.length ? { mid: Math.round(fz[fz.length >> 1] / 100) * 100, hi: Math.round(fz[fz.length - 1] / 100) * 100 } : null,
       rainIn: r1(rainIn),
       gustMaxMph: covered ? Math.round(max(valuesOver(m.gust, w.tour)) ?? NaN) || null : null,
       tempMaxF: covered ? Math.round(max(valuesOver(m.temp, w.tour)) ?? NaN) || null : null,
@@ -170,4 +185,33 @@ export function median(a) {
   if (!v.length) return null;
   const k = Math.floor(v.length / 2);
   return v.length % 2 ? v[k] : (v[k - 1] + v[k]) / 2;
+}
+
+/**
+ * Day (06–18) and night (18–06 next morning) for each date, Pacific time: model median of new snow, freezing level
+ * and rain (water falling above ~33.5°F) at one elevation. wins: [{date, day:[t0,t1], night:[t0,t1]}].
+ * → [{date, day:{snow, fzl, rain, n}, night:{…}}]
+ */
+export function halvesOf(parsed, wins) {
+  const ms = Object.values(parsed || {});
+  const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? (v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null; };
+  const half = w => {
+    const cov = ms.filter(m => m.end >= w[1]);
+    if (!cov.length) return null;
+    const snow = cov.map(m => sumOver(m.snow, w));
+    const fzl = cov.map(m => { const v = m.fzl?.length ? valuesOver(m.fzl, w).sort((a, b) => a - b) : []; return v.length ? v[v.length >> 1] : null; });
+    const rain = cov.map(m => {
+      if (!m.precip?.length || !m.temp?.length) return null;
+      let r = 0;
+      for (const p of m.precip) {
+        if (p.end <= w[0] || p.start >= w[1]) continue;
+        const tt = valuesOver(m.temp, [p.start, p.end]);
+        if (tt.length && max(tt) > 33.5) r += p.value;
+      }
+      return r;
+    });
+    const f = med(fzl);
+    return { snow: r1(med(snow)), fzl: f == null ? null : Math.round(f / 100) * 100, rain: r1(med(rain)), n: cov.length };
+  };
+  return wins.map(w => ({ date: w.date, day: half(w.day), night: half(w.night) }));
 }

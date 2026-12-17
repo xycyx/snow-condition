@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   dayWindows, summariseGrid, gridOutlook, parseNwacProduct, parsePass, pickCameras,
-  parseSynoptic, scoreZone, pacificDate, pacificHour, pacificDay, stripHtml,
+  parseSynoptic, scoreZone, pacificDate, pacificHour, pacificDay, pacificTime, stripHtml,
   blendWx, km, zoneBands, bandOf, bandDay,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
@@ -21,7 +21,7 @@ import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals, ensExtrasUrl, parseEnsExtras } from './ensemble.mjs';
-import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
+import { openMeteoUrl, parseOpenMeteo, windyBody, parseWindy, summariseModel, halvesOf, OPEN_METEO_MODELS, WINDY_PARAM_SETS } from './models.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'site/data/latest.json');
@@ -218,14 +218,20 @@ const prevHist = await (async () => {
 })();
 const stationHist = {};
 for (const s of Object.values(nwacSt)) {
-  const rows = (s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3]]);
+  const rows = (s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3], r[5] ?? null]);
   stationHist[s.slug] = mergeHistory(prevHist[s.slug], rows, now.getTime());
   s.storm = stormStats(stationHist[s.slug], now.getTime());
 }
+console.log(`  NWAC 站点历史：上一版 ${Object.keys(prevHist).length} 站；` + Object.values(nwacSt).map(s => `${s.slug} ${s.storm?.hours ?? 0}h${s.storm?.stormSnowIn != null ? ` 风暴${s.storm.stormSnowIn}″${s.storm.src === 'board' ? '板' : ''}` : ''}`).join('，'));
 
 // ---- Models: Open-Meteo (ECMWF etc.) and Windy ----
 // Three elevations per zone in one request: base, skiing elevation (scores use this one) and top.
-const models = {}, bandModels = {};
+const models = {}, bandModels = {}, halves = {};
+// Day 06–18 and night 18–06 for each forecast date (the top strip splits each day in two).
+const halfWins = days.map(w => {
+  const [y, m, d] = w.date.split('-').map(Number);
+  return { date: w.date, day: [pacificTime(y, m, d, 6), pacificTime(y, m, d, 18)], night: [pacificTime(y, m, d, 18), pacificTime(y, m, d + 1, 6)] };
+});
 for (const z of cfg.zones) {
   const B = zoneBands(z);
   const list = [];
@@ -236,6 +242,7 @@ for (const z of cfg.zones) {
   const sumAll = om => OPEN_METEO_MODELS.filter(m => om?.[m.id]).map(m => summariseModel(om[m.id], days, now));
   const om = res?.[1] || res?.[0];
   for (const m of OPEN_METEO_MODELS) if (om?.[m.id]) list.push(summariseModel(om[m.id], days, now));
+  halves[z.id] = om ? halvesOf(om, halfWins) : null;
   bandModels[z.id] = res?.length === 3 ? { base: sumAll(res[0]), top: sumAll(res[2]) } : null;
   if (WINDY) {
     for (const model of cfg.windyModels || []) {
@@ -482,6 +489,11 @@ const zones = cfg.zones.map(z => {
       tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS,
       rain: d.rainP50, water: d.waterP50, wind: ensX[z.id]?.days?.[d.date]?.wind || null, snowLevel: ensX[z.id]?.days?.[d.date]?.snowLevel || null })),
     ensX: ensX[z.id] || null,
+    halves: halves[z.id] || null,
+    // NPS road status / alerts lines (browser step, every 6 h); the last run's when this run has none.
+    roadPages: (z.roadPages || []).filter(r => /^https:\/\//.test(r.url)).map(r => ({ url: r.url, label: r.label, labelEn: r.labelEn })),
+    roadNotes: foundCams?.roads?.[z.id] && !foundCams.reused ? { fetched: foundCams.fetched, pages: foundCams.roads[z.id] }
+      : previous?.zones?.find(p => p.id === z.id)?.roadNotes || null,
     weeks: E.length ? weekTotals(E) : null,
     observations: zObs.slice(0, 10).map(o => ({ ...o, text: o.text.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim() })),
     photos,

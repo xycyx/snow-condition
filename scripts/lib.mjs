@@ -421,7 +421,9 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   const safetyReasons = [], snowReasons = [];
   // Every reason in Chinese (t) and English (en).
   const sayS = (t, good, en = t) => safetyReasons.push({ t, en, good });
-  const sayN = (t, good, en = t) => snowReasons.push({ t, en, good });
+  // kind: 'road' (shown in the roads section) or 'wind' (the wind table explains it); others are about the snow.
+  let kind;
+  const sayN = (t, good, en = t) => snowReasons.push(kind ? { t, en, good, kind } : { t, en, good });
   const DE = DANGER_EN;
 
   // ---- Safety index: NWAC only. No NWAC rating → no safety index. ----
@@ -503,6 +505,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
 
   let driveMin = zone.driveMin;
   let blocked = false;
+  kind = 'road';
   const sc = zone.seasonalClosure;
   if (pass?.closed) {
     if (sc) { driveMin = sc.altDriveMin; sayN(sc.note, false, sc.noteEn); }
@@ -517,6 +520,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   if (!road.open) { blocked = true; sayN(road.note, false, road.noteEn); }
   else if (road.note) sayN(road.note, true, road.noteEn);
   if (zone.accessNote) sayN(zone.accessNote, null, zone.accessNoteEn);
+  kind = undefined;
 
   // Coverage: snow depth at the zone's highest station. Thin cover means rocks, brush and open creeks.
   let cover = null;
@@ -547,6 +551,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
         top: wx.windMph != null ? { mph: Math.round(wx.windMph * 0.8), max: wx.windMph } : null } };
     }
     wind = windPenalty(w, { storm });
+    kind = 'wind';
     if (wind) {
       const sk = w.bands.ski, tp = w.bands.top;
       const desc = `滑雪海拔风约 ${sk?.mph ?? '—'}${sk?.max != null ? `（最大 ${sk.max}）` : ''} mph，山脊约 ${tp?.mph ?? '—'}${tp?.max != null ? `（最大 ${tp.max}）` : ''} mph`;
@@ -558,6 +563,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
       else if (wind.total >= 3) sayN(`${desc}：有风，扣 ${wind.total} 分${st}`, false, `${descEn}: breezy, −${wind.total}${stEn}`);
       else sayN(`${desc}：风不大${wind.total ? `，扣 ${wind.total} 分${st}` : ''}`, true, `${descEn}: light${wind.total ? `, −${wind.total}${stEn}` : ''}`);
     }
+    kind = undefined;
   }
 
   let snow = null;
@@ -636,6 +642,26 @@ export function bandDay(list, i, ft) {
     rainLikely: rains.length >= 3 && rains.filter(v => v >= 0.1).length / rains.length >= 0.5, tempMaxF: med(d.map(x => x.tempMaxF)) };
 }
 
+/**
+ * Freezing level across models. Each model gives {mid, hi} for the window (middle and highest hour).
+ * mid = median of the models' middle values; lo–hi = spread of those middle values between models (not the swing
+ * through the day); peak = median of the models' highest hour. With 4+ models, one that sits more than 2,000 ft
+ * from all the others is left out and counted in `dropped`.
+ */
+export function fzlBlend(list) {
+  let v = list.filter(f => f?.mid != null);
+  if (!v.length) return null;
+  let dropped = 0;
+  if (v.length >= 4) {
+    const keep = v.filter(f => v.some(g => g !== f && Math.abs(g.mid - f.mid) <= 2000));
+    dropped = v.length - keep.length;
+    if (keep.length >= 3) v = keep; else dropped = 0;
+  }
+  const m = v.map(f => f.mid).sort((a, b) => a - b), pk = v.map(f => f.hi ?? f.mid).sort((a, b) => a - b);
+  const md = a => (a.length % 2 ? a[a.length >> 1] : Math.round((a[a.length / 2 - 1] + a[a.length / 2]) / 200) * 100);
+  return { lo: m[0], mid: md(m), hi: m[m.length - 1], peak: md(pk), n: v.length, dropped };
+}
+
 export function blendWx({ nws, nwac, models = [], i }) {
   if (!nws && !nwac && !models.length) return null;
   const vals = [...models.map(m => m.days[i]?.snowIn), nws?.snowIn].filter(v => v != null).sort((a, b) => a - b);
@@ -646,8 +672,7 @@ export function blendWx({ nws, nwac, models = [], i }) {
   const rainy = rains.filter(v => v >= 0.1).length;
   const useNwac = nwac?.snow != null;
   const slrs = models.map(m => m.days[i]?.slr).filter(v => v != null).sort((a, b) => a - b);
-  const fz = models.map(m => m.days[i]?.fzlFt).filter(Boolean);
-  const fzMid = fz.map(f => f.mid).sort((a, b) => a - b);
+  const fz = fzlBlend(models.map(m => m.days[i]?.fzlFt).filter(Boolean));
   return {
     ...(nws || {}),
     nwsSnowIn: nws?.snowIn ?? null,
@@ -661,7 +686,7 @@ export function blendWx({ nws, nwac, models = [], i }) {
     modelCount: vals.length,
     slr: slrs.length ? slrs[slrs.length >> 1] : null,
     slrRange: slrs.length > 1 ? [slrs[0], slrs[slrs.length - 1]] : null,
-    fzlFt: fz.length ? { lo: Math.min(...fz.map(f => f.lo)), mid: fzMid[fzMid.length >> 1], hi: Math.max(...fz.map(f => f.hi)), n: fz.length } : null,
+    fzlFt: fz,
     rainModels: rains.length ? `${rainy}/${rains.length}` : null,
     rainLikely: rains.length >= 3 && rainy / rains.length >= 0.5,
     snowLevelMaxFt: nwac?.snowLevelMaxFt ?? nws?.snowLevelMaxFt ?? null,

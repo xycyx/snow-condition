@@ -1,6 +1,7 @@
 // Station storm statistics from an hourly history: snow since the last storm began, its water and
 // snow-to-liquid ratio, and how much snow sits above the last rain or melt crust.
-// Rows: [tMs, tempF, depthIn, pcpIn] (pcp = hourly precipitation, or null when there is no gauge).
+// Rows: [tMs, tempF, depthIn, pcpIn, boardIn] (pcp = hourly precipitation, or null when there is no gauge;
+// board = the 24Sno new-snow board, null when the station has none).
 
 const H = 3600e3;
 const median = a => { const s = a.filter(v => v != null).sort((x, y) => x - y); return s.length ? s[Math.floor(s.length / 2)] : null; };
@@ -18,8 +19,15 @@ export function stormStats(rows, now = Date.now()) {
   // Depth sensors spike: smooth with a 3-hour median.
   const d = rows.map((_, i) => median([rows[i - 1]?.[2], rows[i][2], rows[i + 1]?.[2]]));
   const hasPcp = rows.some(r => r[3] != null);
+  // New snow per hour from the board: its rises, smoothed (3-hour median) so a one-hour spike does not count.
+  // A drop is a clearing, not negative snow. Rises over 3″ in one hour are glitches.
+  const bd = rows.map((_, i) => median([rows[i - 1]?.[4], rows[i][4], rows[i + 1]?.[4]]));
+  const nb = bd.map((v, i) => (i && v != null && bd[i - 1] != null && v > bd[i - 1] && v - bd[i - 1] <= 3 ? v - bd[i - 1] : 0));
+  const boardOk = bd.filter(v => v != null).length >= n * 0.6;
+  const boardSum = (a, b = n - 1) => nb.slice(a + 1, b + 1).reduce((s, v) => s + v, 0);
   const snowHour = i => {
     const t = rows[i][1];
+    if (boardOk && nb[i] > 0) return true;
     const rise = i >= 3 && d[i] != null && d[i - 3] != null && d[i] - d[i - 3] >= 0.6;
     const wet = hasPcp && rows[i][3] >= 0.02 && (t == null || t <= 33);
     return rise || wet;
@@ -40,13 +48,13 @@ export function stormStats(rows, now = Date.now()) {
     const sizeOf = ([a, b]) => {
       const pre = d.slice(Math.max(0, a - 6), a + 1).filter(v => v != null);
       const pk = d.slice(a, Math.min(n, b + 12)).filter(v => v != null);
-      const snow = pre.length && pk.length ? Math.max(...pk) - Math.min(...pre) : 0;
+      const snow = boardOk ? boardSum(Math.max(0, a - 1), b) : pre.length && pk.length ? Math.max(...pk) - Math.min(...pre) : 0;
       const swe = hasPcp ? rows.slice(a, b + 1).reduce((s, r) => s + (r[3] > 0 && (r[1] == null || r[1] <= 33) ? r[3] : 0), 0) : 0;
       return { snow, swe };
     };
     let pick = null;
     for (let c = clusters.length - 1; c >= 0 && !pick; c--) { const z = sizeOf(clusters[c]); if (z.snow >= 2 || z.swe >= 0.25) pick = clusters[c]; }
-    if (!pick) return finishCrust(out);
+    if (!pick) { if (out.hours >= 72) { out.stormSnowIn = 0; out.noStorm = true; } return finishCrust(out); }
     const [S, L] = pick;
     const before = d.slice(Math.max(0, S - 6), S + 1).filter(v => v != null);
     const base = before.length ? Math.min(...before) : null;
@@ -56,9 +64,14 @@ export function stormStats(rows, now = Date.now()) {
     out.stormEnd = new Date(rows[L][0]).toISOString();
     out.ongoing = now - rows[L][0] < 4 * H;
     out.partial = startsAtEdge;
-    if (base != null && depthNow != null) {
+    if (boardOk) {
+      // The board adds up what fell; the depth sensor shows what is left after settling.
+      out.stormSnowIn = out.stormPeakIn = Math.round(boardSum(Math.max(0, S - 1)));
+      out.src = 'board';
+    } else if (base != null && depthNow != null) {
       out.stormSnowIn = Math.max(0, Math.round(depthNow - base));
       out.stormPeakIn = Number.isFinite(peak) ? Math.max(0, Math.round(peak - base)) : null;
+      out.src = 'depth';
     }
     if (hasPcp) {
       const swe = rows.slice(S, L + 1).reduce((s, r) => s + (r[3] > 0 && (r[1] == null || r[1] <= 33) ? r[3] : 0), 0);
@@ -89,7 +102,8 @@ export function stormStats(rows, now = Date.now()) {
     while (j < n - 1 && (rows[j][1] ?? 0) > 32) j++;
     out.crustAt = new Date(rows[j][0]).toISOString();
     out.crustKind = kind;
-    if (d[j] != null && depthNow != null) out.aboveCrustIn = Math.max(0, Math.round(depthNow - d[j]));
+    if (boardOk) out.aboveCrustIn = Math.round(boardSum(j));
+    else if (d[j] != null && depthNow != null) out.aboveCrustIn = Math.max(0, Math.round(depthNow - d[j]));
   }
   return out;
   }

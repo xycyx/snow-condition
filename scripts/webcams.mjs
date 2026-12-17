@@ -153,14 +153,45 @@ function logPage(id, url, cams, imgs, iframes) {
   for (const f of [...new Set(iframes)].slice(0, 8)) console.log(`   iframe ${f.slice(0, 140)}`);
 }
 
+/**
+ * Lines from an NPS road / alerts page that mention the zone's road (words): table rows, list items, paragraphs and
+ * alert boxes, de-duplicated, at most 8. → [string]
+ */
+export function roadLines(blocks, words) {
+  const re = new RegExp(words.map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|'), 'i');
+  const out = [];
+  for (const b of blocks) {
+    const t = b.replace(/\s+/g, ' ').trim();
+    if (t.length < 12 || t.length > 600 || !re.test(t)) continue;
+    if (out.some(o => o.includes(t) || t.includes(o))) { const k = out.findIndex(o => t.includes(o)); if (k >= 0 && t.length < 400) out[k] = t; continue; }
+    out.push(t);
+  }
+  return out.slice(0, 8);
+}
+
 async function main() {
   const cfg = JSON.parse(await readFile(join(root, 'config/zones.json'), 'utf8'));
   const { chromium } = require('playwright');
   // Google Chrome (preinstalled on GitHub's Ubuntu runners) plays H.264 live streams; Playwright's Chromium can't.
   const browser = await chromium.launch({ channel: 'chrome' }).catch(() => chromium.launch());
   await mkdir(shotDir, { recursive: true });
-  const result = {}, checked = {};
+  const result = {}, checked = {}, roads = {};
   for (const z of cfg.zones) {
+    // NPS road status / alerts: the lines about this zone's road, read as a visitor's browser shows them.
+    for (const rp of z.roadPages || []) {
+      if (!/^https:\/\//.test(rp.url)) continue;
+      const page = await browser.newPage();
+      try {
+        const res = await page.goto(rp.url, { waitUntil: 'networkidle', timeout: 45000 });
+        const blocks = await page.$$eval('main tr, main li, main p, main h2, main h3, [class*="alert" i], [id*="alert" i], table tr',
+          els => els.map(e => e.innerText || '').filter(Boolean));
+        const lines = roadLines(blocks, rp.words || []);
+        roads[z.id] = [...(roads[z.id] || []), { url: rp.url, label: rp.label, labelEn: rp.labelEn, status: res?.status(), lines }];
+        console.log(`${z.id}: road page ${rp.url} → HTTP ${res?.status()}, ${blocks.length} blocks, ${lines.length} lines`);
+        for (const l of lines) console.log(`   · ${l.slice(0, 200)}`);
+      } catch (e) { console.log(`${z.id}: road page ${rp.url} failed: ${e.message.split('\n')[0]}`); }
+      await page.close();
+    }
     for (const url of z.camPages || []) {
       const page = await browser.newPage({ viewport: { width: 1400, height: 1800 } });
       try {
@@ -215,7 +246,7 @@ async function main() {
     }
   }
   await browser.close();
-  await writeFile(out, JSON.stringify({ fetched: new Date().toISOString(), zones: result, checked }));
+  await writeFile(out, JSON.stringify({ fetched: new Date().toISOString(), zones: result, checked, roads }));
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) main();

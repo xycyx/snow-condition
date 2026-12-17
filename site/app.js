@@ -162,8 +162,8 @@ function slrLegend() {
 }
 function fzlCell(f, z) {
   if (!f) return '—';
-  const cls = f.mid > z.topFt ? 'bad' : f.hi > z.baseFt ? 'warnc' : '';
-  return `<b class="${cls}">${ftx(f.mid)}</b><br><span class="fine">${ftx(f.lo)}–${ftx(f.hi)}</span>`;
+  const cls = f.mid > z.topFt ? 'bad' : (f.peak ?? f.hi) > z.baseFt ? 'warnc' : '';
+  return `<b class="${cls}">${ftx(f.mid)}</b><br><span class="fine">${f.lo === f.hi ? '' : `${ftx(f.lo)}–${ftx(f.hi)}`}${f.peak != null ? ` · ${T('最高', 'peak')} ${ftx(f.peak)}` : ''}</span>`;
 }
 
 // ---- Top of the page: the big picture ----
@@ -174,13 +174,23 @@ function renderPick() {
   const ai = data.ai?.summary?.weatherBrief;
   if (!b) { $('#pick').innerHTML = `<div class="hero"><div><h2>${T('暂无天气总结', 'No summary yet')}</h2></div></div>${side}`; return; }
   const strip = b.strip || [];
-  const peak = Math.max(6, ...strip.map(s => s.snowMax ?? 0));
+  const halves = strip.some(s => s.day || s.night);
+  const H = 96; // bar area height, px
+  const tot = s => halves ? (s.day?.snow ?? 0) + (s.night?.snow ?? 0) : s.snow ?? 0;
+  const peak = Math.max(4, ...strip.flatMap(s => halves ? [s.day?.snowMax ?? 0, s.night?.snowMax ?? 0] : [s.snowMax ?? 0]));
+  const bar = (h, k) => !h ? '<span class="hb"></span>' : `<span class="hb ${k}" title="${k === 'day' ? T('白天 6–18 点', 'day 6 am–6 pm') : T('夜间 18 点–次日 6 点', 'night 6 pm–6 am')}: ${h.snow ?? 0}″${h.fzl != null ? ` · ${T('冻结高度', 'freezing level')} ${ftx(h.fzl)} ft` : ''}${h.rain?.length ? ` · ${T('可能下雨', 'rain possible')}: ${esc(h.rain.join(', '))}` : ''}">
+      ${h.rain?.length ? '<i class="drop" aria-hidden="true"></i>' : ''}<i class="mx" style="height:${(h.snowMax ?? 0) / peak * H}px"></i><i class="md" style="height:${(h.snow ?? 0) / peak * H}px"></i></span>`;
+  // Freezing level as one line across the strip, two points a day (day, night), on its own scale (0–8,000 ft).
+  const FZMAX = 8000;
+  const fzPts = halves ? strip.flatMap((s, i) => [['day', 0.27], ['night', 0.73]].map(([k, x]) => s[k]?.fzl != null ? [i + x, s[k].fzl] : null)).filter(Boolean) : [];
+  const yFz = v => (1 - Math.min(FZMAX, v) / FZMAX) * H;
+  const curve = fzPts.length > 1 ? `<svg class="fzc" viewBox="0 0 ${strip.length} ${H}" preserveAspectRatio="none" style="height:${H}px" aria-hidden="true">
+      <polyline points="${fzPts.map(([x, v]) => `${x},${yFz(v).toFixed(1)}`).join(' ')}" vector-effect="non-scaling-stroke"/></svg>
+      <div class="fzlab" style="height:${H}px">${fzPts.map(([x, v], k) => k % 2 ? '' : `<span style="left:${x / strip.length * 100}%;top:${yFz(v)}px">${(v / 1000).toFixed(1)}k</span>`).join('')}</div>` : '';
   const cols = strip.map((s, i) => `<button class="sd${i === day ? ' sel' : ''}" data-day="${i}" title="${esc(fmtDay(s.date))}">
-      <span class="sv">${s.snow >= 0.5 ? Math.round(s.snow) + '″' : ''}</span>
-      <span class="sb"><i class="mx" style="height:${(s.snowMax ?? 0) / peak * 54}px"></i><i class="md" style="height:${(s.snow ?? 0) / peak * 54}px"></i></span>
+      <span class="sv">${tot(s) >= 0.5 ? Math.round(tot(s)) + '″' : ''}</span>
+      <span class="sb" style="height:${H}px">${halves ? bar(s.day, 'day') + bar(s.night, 'night') : bar({ snow: s.snow, snowMax: s.snowMax }, 'day')}</span>
       ${s.slr && s.snow >= 1 ? `<span class="rslr" style="--c:${slrInfo(s.slr)[1]}">${Math.round(s.slr)}:1</span>` : '<span class="rslr">&nbsp;</span>'}
-      <span class="fz">${s.fzl != null ? (s.fzl / 1000).toFixed(1) + 'k' : ''}</span>
-      ${s.rain ? `<i class="rdot" title="${T('有区域滑雪海拔可能下雨', 'rain possible at skiing elevation somewhere')}"></i>` : ''}
       <span class="dl">${esc(WEEK[wdOf(s.date)])}</span></button>`).join('');
   const pts = (b.points || []).map(p => `<li><span class="fine">${esc(p.src)}</span> ${esc(EN ? p.en : p.zh)}</li>`).join('');
   const src = b.sources || {};
@@ -189,8 +199,8 @@ function renderPick() {
         <p class="lbl">${T('全州天气 · 大局', 'Statewide weather · the big picture')}</p>
         <h2>${esc(EN ? b.headline.en : b.headline.zh)}</h2>
         <p class="story">${esc(ai && !EN ? ai : EN ? b.text.en : b.text.zh)}</p>
-        <div class="strip" role="group" aria-label="${T('未来 7 天', 'Next 7 days')}">${cols}</div>
-        <p class="fine">${T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：雪水比；k：冻结高度（千英尺）；红点：有区域滑雪海拔可能下雨。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio; k: freezing level (thousand ft); red dot: rain possible at skiing elevation somewhere. Tap a day to switch.')}</p>
+        <div class="stripw"><div class="strip" role="group" aria-label="${T('未来 7 天', 'Next 7 days')}">${cols}</div>${curve}</div>
+        <p class="fine">${halves ? T('每天两根柱：<b>白天</b>（6–18 点）和<b class="nt">夜间</b>（18 点–次日 6 点）；顶上是两者合计。深色 = 各区新雪中位数，浅色 = 最多的区域，滑雪海拔。<b class="fzk">橙线</b>：冻结高度（各区中位数，0–8,000 ft，标的是白天的值）。💧：有区域滑雪海拔可能下雨。彩色小字：雪水比。点一天切换。', 'Two bars a day: <b>day</b> (6 am–6 pm) and <b class="nt">night</b> (6 pm–6 am); the number on top is both together. Dark = median new snow across zones, light = the snowiest zone, at skiing elevation. <b class="fzk">Orange line</b>: freezing level (median across zones, 0–8,000 ft; labels are the daytime value). 💧: rain possible at skiing elevation somewhere. Coloured ratio: snow-to-liquid. Tap a day to switch.') : T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：雪水比。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio. Tap a day to switch.')}</p>
         ${pts ? `<details class="more"><summary>${T('预报员讨论要点（关键词提取）', 'Forecaster discussion points (keywords)')}</summary><ul>${pts}</ul>
           ${src.nws?.synopsis ? `<p class="en">NWS Seattle: ${esc(src.nws.synopsis)}</p>` : ''}</details>` : ''}
         <p class="src fine">${ai && !EN ? `${esc(aiLabel(data.ai))} · ${esc(fmtTime(data.ai.generated))}` : T('按各模型数字和 NWAC / NWS 讨论关键词自动生成', 'Generated from the model numbers and NWAC / NWS discussion keywords')}${src.nwac ? ` · NWAC ${esc(src.nwac.author || '')} ${esc(src.nwac.issued || '')}` : ''}${src.nws ? ` · NWS ${esc(fmtTime(src.nws.issued))}` : ''}</p>
@@ -270,9 +280,19 @@ function likeBar(p) {
   return `<span class="like">${[1, 2, 3, 4, 5].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</span>`;
 }
 
+// The forecaster's discussion, readable in place: the first paragraphs open, the rest one tap away.
+function discussionBlock(text) {
+  const paras = String(text).split(/\n+/).map(t => t.trim()).filter(Boolean);
+  const head = [], rest = [];
+  let n = 0;
+  for (const p of paras) (n < 700 ? head : rest).push(p), n += p.length;
+  return `<h4 class="sub">${T('预报员讨论', 'Forecast discussion')}</h4>${head.map(p => `<p class="en">${esc(p)}</p>`).join('')}
+    ${rest.length ? `<details class="more"><summary>${T('继续读', 'Read on')}</summary>${rest.map(p => `<p class="en">${esc(p)}</p>`).join('')}</details>` : ''}`;
+}
+
 function avySection(z, d) {
   const n = z.nwac;
-  const head = `<h3>${T('安全', 'Safety')} · ${d.safety ?? '—'}</h3>${meter(T('安全指数', 'Safety index'), d.safety, d.safety == null ? T('这一天没有 NWAC 评级', 'no NWAC rating for this day') : '')}${reasonsHtml(d.safetyReasons)}`;
+  const head = `<h3>${T('安全', 'Safety')} · ${d.safety ?? '—'}</h3>${d.safety == null ? `<p class="mute">${T('这一天没有 NWAC 评级', 'No NWAC rating for this day')}</p>` : ''}${reasonsHtml(d.safetyReasons)}`;
   if (!n) return `<section>${head}<p class="mute">${T('没有取到 NWAC 数据。', 'No NWAC data.')}</p></section>`;
   const figs = z.days.slice(0, 2).map((x, i) => `<figure>${pyramid(x.danger, 44)}<figcaption><b>${esc(fmtDay(data.days[i]))}</b><br>${dnum(x.danger, true)}<br><span class="mute">${T('以上 / 附近 / 以下', 'above / near / below')}</span><br><span class="fine">${esc(dangerText(x.danger))}</span></figcaption></figure>`).join('');
   const probs = n.problems.map(p => `<div class="prob"><div class="probtop">${problemRose(p)}<div>
@@ -285,10 +305,11 @@ function avySection(z, d) {
     ${head}
     <p class="fine" style="margin-top:12px">${T('NWAC 雪崩预报', 'NWAC avalanche forecast')}</p>
     <div class="dangers">${figs}</div>
+    ${n.travelAdvice ? `<p class="fine"><b>${T('出行建议（NWAC）', 'Travel advice (NWAC)')}</b>: <span class="en">${esc(n.travelAdvice)}</span></p>` : ''}
     ${n.bottomLine ? `<p class="en"><b>Bottom line:</b> ${esc(n.bottomLine)}</p>` : `<p class="mute">${T('今天没有发布预报。', 'No forecast issued today.')}</p>`}
     ${probs ? `<div class="probs">${probs}</div>` : ''}
-    ${n.media?.length ? `<p class="fine" style="margin:10px 0 4px">${T('预报附带的照片', 'Photos from the forecast')}</p>${gallery(n.media, p => esc((p.caption || '').slice(0, 140)))}` : ''}
-    ${n.discussion ? `<details class="more"><summary>${T('危险讨论（原文）', 'Forecast discussion')}</summary><p class="en" style="white-space:pre-line">${esc(n.discussion)}</p></details>` : ''}
+    ${n.discussion ? discussionBlock(n.discussion) : ''}
+    ${n.media?.length ? `<p class="fine" style="margin:10px 0 4px">${T('预报附带的照片', 'Photos from the forecast')}</p>${gallery(n.media, p => esc((p.caption || '').slice(0, 140)), true)}` : ''}
     <p class="fine">${n.author ? esc(n.author) + ' · ' : ''}${T('发布', 'issued')} ${esc(fmtTime(n.published))} · ${T('到期', 'expires')} ${esc(fmtTime(n.expires))} · <a href="${esc(n.link)}" target="_blank" rel="noopener">${T('NWAC 原文', 'NWAC forecast')}</a></p>
   </section>`;
 }
@@ -404,48 +425,53 @@ const dirTxt = d => (d ? (EN ? d : DIRZ[d] || d) : '—');
 const WSTEPS = { ski: [[10, 0], [15, 3], [20, 6], [30, 12], [40, 20], [1e9, 30]], top: [[20, 0], [30, 3], [40, 6], [50, 10], [1e9, 15]] };
 const stepTxt = k => WSTEPS[k].map(([lim, p], i) => `${i ? WSTEPS[k][i - 1][0] : '<'}${i ? (lim < 1e9 ? '–' + lim : '+') : lim}: ${p ? '−' + p : 0}`).join(' · ');
 
-function windBlock(d) {
-  const w = d.wx?.wind, pen = d.windPen;
-  if (!w?.bands) return '';
+// One table for the three elevations: the snow numbers and the wind numbers share rows.
+function elevTable(z, d) {
+  const b = d.wx?.bands || {}, w = d.wx?.wind, pen = d.windPen;
+  if (!b.ski && !w?.bands) return '';
   const ptsCell = k => {
-    if (k === 'base') return `<span class="fine">${T('不计分', 'not scored')}</span>`;
+    if (k === 'base') return `<span class="fine">${T('不计', 'n/a')}</span>`;
     const p = pen?.[k]?.pts;
     if (p == null) return '—';
     const decides = pen.from === k;
     return `<span class="${p >= 12 ? 'bad' : p ? 'warnc' : ''}" style="${decides ? 'font-weight:700' : 'opacity:.7'}">${p ? '−' + p : '0'}</span>${decides ? ' ◀' : ''}`;
   };
-  const row = (k, lbl) => {
-    const b = w.bands[k];
-    if (!b) return '';
-    return `<tr class="${k === 'ski' ? 'sel' : ''}"><td>${lbl} <span class="fine">${b.ft ? ftx(b.ft) + ' ft' : ''}</span></td><td class="n">${b.mph ?? '—'}</td><td class="n">${b.max ?? '—'}</td><td class="n">${b.gust ?? '—'}</td><td class="n">${ptsCell(k)}</td></tr>`;
+  const row = k => {
+    const x = b[k], wb = w?.bands?.[k];
+    if (!x && !wb) return '';
+    const ft = x?.ft ?? wb?.ft;
+    return `<tr class="${k === 'ski' ? 'sel' : ''}"><td>${k === 'base' ? T('底部', 'Base') : k === 'ski' ? T('滑雪海拔', 'Skiing') : T('顶部', 'Top')} <span class="fine">${ft ? ftx(ft) : ''}</span></td>
+      <td class="n">${num(x?.snowIn, '″')}</td><td class="n">${x ? slrTag(x.slr, true) : '—'}</td>
+      <td class="n">${x?.rainLikely ? `<span class="bad">${T('会下雨', 'rain')}</span>` : x?.rainy && x.rainy[0] !== '0' ? `<span class="warnc">${x.rainy}</span>` : '—'}</td>
+      <td class="n">${num(x?.tempMaxF, '°')}</td>
+      <td class="n wsep">${wb ? `${wb.mph ?? '—'}<span class="fine"> / ${wb.gust ?? '—'}</span>` : '—'}</td><td class="n">${w ? ptsCell(k) : ''}</td></tr>`;
   };
+  return `<p class="fine" style="margin:12px 0 4px">${T('三个海拔（模型中位数）：雪是前晚到中午，风是出行时段 7–16 点的平均持续风 / 阵风（mph）；评分用滑雪海拔', 'Three elevations (model median): snow evening to noon; wind = touring-hours (7 am–4 pm) mean sustained / gust, mph; scores use the skiing elevation')}</p>
+    <div class="scroll"><table class="bands"><thead><tr><th>ft</th><th>${T('新雪', 'Snow')}</th><th>${T('雪水比', 'SLR')}</th><th>${T('下雨', 'Rain')}</th><th>${T('最高', 'High')}</th><th class="wsep">${T('风 / 阵风', 'Wind / gust')}</th><th>${T('风扣分', 'Wind pts')}</th></tr></thead>
+    <tbody>${row('top')}${row('ski')}${row('base')}</tbody></table></div>`;
+}
+
+function windNotes(d) {
+  const w = d.wx?.wind, pen = d.windPen;
+  if (!w?.bands) return '';
   const f = w.flow;
   const arrow = deg => deg == null ? '' : `<svg width="22" height="22" viewBox="-11 -11 22 22" class="warr" aria-hidden="true"><g transform="rotate(${deg + 180})"><path d="M0,-8 L4,4 L0,1 L-4,4Z" fill="currentColor"/></g></svg>`;
-  // One line that adds up: which band set the penalty, and the storm-day halving.
   const why = !pen ? '' : !pen.raw
     ? T('风不扣分：滑雪海拔和山脊的持续风都在不扣分的范围。', 'No wind penalty: sustained wind at the skiing elevation and on the ridges is below the first step.')
     : T(`风扣 <b>${pen.total}</b> 分 = 滑雪海拔 −${pen.ski.pts ?? 0} 和山脊 −${pen.top.pts ?? 0} 里较大的那个（不相加）${pen.storm ? `，下雪天减半：${pen.raw} → ${pen.total}` : ''}。`,
         `Wind penalty <b>−${pen.total}</b> = the larger of skiing elevation −${pen.ski.pts ?? 0} and ridge −${pen.top.pts ?? 0} (not added)${pen.storm ? `, halved on a storm day: ${pen.raw} → ${pen.total}` : ''}.`);
-  return `<p class="fine" style="margin:12px 0 4px">${T('风（出行时段 7–16 点，mph）', 'Wind (touring hours 7 am–4 pm, mph)')}</p>
-    ${f ? `<p class="surf">${arrow(f.deg)} <b>${T(`${dirTxt(f.dir)}风`, `${dirTxt(f.dir)} flow`)}</b>${f.mph != null ? ` ${f.mph} mph` : ''} <span class="fine">${T('（约 5,000 ft 的低层气流）', '(low-level flow, ~5,000 ft)')}</span><br>${esc(EN ? f.en : f.zh)}</p>` : ''}
+  return `${f ? `<p class="surf">${arrow(f.deg)} <b>${T(`${dirTxt(f.dir)}风`, `${dirTxt(f.dir)} flow`)}</b>${f.mph != null ? ` ${f.mph} mph` : ''} <span class="fine">${T('（约 5,000 ft 的低层气流）', '(low-level flow, ~5,000 ft)')}</span> · ${esc(EN ? f.en : f.zh)}</p>` : ''}
     ${w.shear && w.aloft ? `<p class="fine">${T(`高空（约 10,000 ft）是${dirTxt(w.aloft.dir)}风 ${w.aloft.mph} mph，和低层方向相反：山口风和逆温常见，低处冷、高处暖`, `Aloft (~10,000 ft) the wind is ${dirTxt(w.aloft.dir)} at ${w.aloft.mph} mph, opposite the low-level flow: gap winds and inversions are common, cold low and mild high`)}</p>` : ''}
     ${w.lee?.length ? `<p class="fine">${T(`山脊风来自${dirTxt(w.ridgeDir)}（${w.ridgeDirSrc === 'NWAC' ? 'NWAC 预报' : '模型'}）：背风坡 <b>${w.lee.map(dirTxt).join('、')}</b> 容易堆积风板，迎风坡吹硬或吹秃`, `Ridge wind from the ${dirTxt(w.ridgeDir)} (${w.ridgeDirSrc === 'NWAC' ? 'NWAC forecast' : 'models'}): lee aspects <b>${w.lee.join(', ')}</b> load with wind slab; windward slopes get packed or scoured`)}</p>` : ''}
-    <div class="scroll"><table class="bands"><thead><tr><th></th><th>${T('持续（平均）', 'Sustained (mean)')}</th><th>${T('持续最大', 'Sustained max')}</th><th>${T('阵风', 'Gust')}</th><th>${T('扣分', 'Points')}</th></tr></thead>
-    <tbody>${row('top', T('山脊', 'Ridge'))}${row('ski', T('滑雪海拔', 'Skiing'))}${row('base', T('底部', 'Base'))}</tbody></table></div>
     ${why ? `<p class="surf">${why}</p>` : ''}
-    <p class="fine">${T(`按出行时段的平均持续风分档：滑雪海拔 ${stepTxt('ski')}；山脊（可以躲开，扣得轻）${stepTxt('top')}。`, `Steps on the touring-hours mean sustained wind: skiing elevation ${stepTxt('ski')}; ridge (you can stay off it, so lighter) ${stepTxt('top')}.`)}
-      ${T(`风速来源：底部是模型 10 m 风；山脊是 850/700 hPa 自由大气风插值到顶部高度 × 0.8${w.bands.top?.src === 'NWAC' ? '（这一天用 NWAC 山脊风预报）' : ''}；滑雪海拔取两者平均。`, `Sources: base = model 10 m wind; ridge = free-air wind (850/700 hPa) at the top elevation × 0.8${w.bands.top?.src === 'NWAC' ? ' (NWAC ridgeline forecast this day)' : ''}; skiing elevation = the average of the two.`)}</p>`;
+    <details class="more"><summary>${T('风扣分怎么算', 'How the wind penalty works')}</summary><p class="fine">${T(`按出行时段的平均持续风分档：滑雪海拔 ${stepTxt('ski')}；山脊（可以躲开，扣得轻）${stepTxt('top')}。`, `Steps on the touring-hours mean sustained wind: skiing elevation ${stepTxt('ski')}; ridge (you can stay off it, so lighter) ${stepTxt('top')}.`)}
+      ${T(`风速来源：底部是模型 10 m 风；顶部是 850/700 hPa 自由大气风插值到顶部高度 × 0.8${w.bands.top?.src === 'NWAC' ? '（这一天用 NWAC 山脊风预报）' : ''}；滑雪海拔取两者平均。`, `Sources: base = model 10 m wind; top = free-air wind (850/700 hPa) at the top elevation × 0.8${w.bands.top?.src === 'NWAC' ? ' (NWAC ridgeline forecast this day)' : ''}; skiing elevation = the average of the two.`)}</p></details>`;
 }
 
-function bandTable(z, d) {
-  const b = d.wx?.bands;
-  if (!b?.ski) return '';
-  const row = (k, x) => x ? `<tr class="${k === 'ski' ? 'sel' : ''}"><td>${k === 'base' ? T('底部', 'Base') : k === 'ski' ? T('滑雪海拔', 'Skiing') : T('顶部', 'Top')} <span class="fine">${ftx(x.ft)} ft</span></td>
-    <td class="n">${num(x.snowIn, '″')}</td><td class="n">${slrTag(x.slr, true)}</td><td class="n">${x.rainLikely ? `<span class="bad">${T('会下雨', 'rain')}</span>` : x.rainy && x.rainy[0] !== '0' ? `<span class="warnc">${x.rainy}</span>` : '—'}</td><td class="n">${num(x.tempMaxF, '°')}</td></tr>` : '';
-  return `<p class="fine" style="margin:12px 0 4px">${T('三个海拔（模型中位数，前晚到中午）：评分用滑雪海拔', 'Three elevations (model median, evening to noon); scores use the skiing elevation')}</p>
-    <div class="scroll"><table class="bands"><thead><tr><th></th><th>${T('新雪', 'Snow')}</th><th>${T('雪水比', 'SLR')}</th><th>${T('下雨', 'Rain')}</th><th>${T('最高 °F', 'High °F')}</th></tr></thead>
-    <tbody>${row('top', b.top)}${row('ski', b.ski)}${row('base', b.base)}</tbody></table></div>`;
-}
+// Reasons are tagged at the source; older data had no tags, so fall back to the wording.
+const ROAD_RE = /封路|雪链|雪地胎|Mazama|NPS|公路|路段|闸门|假日|Longmire/;
+const isRoad = r => r.kind === 'road' || (!r.kind && ROAD_RE.test(r.t));
+const isWind = r => r.kind === 'wind' || (!r.kind && /^滑雪海拔风约/.test(r.t));
 
 function snowSection(z, d) {
   const p = d.parts;
@@ -466,20 +492,20 @@ function snowSection(z, d) {
     ${s && day > 0 ? `<p class="fine">${T('这一天的雪面是按预报推算的。', 'Surface for this day is projected from the forecast.')}</p>` : ''}
     ${s ? `<p class="surf">${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
     ${rs}
-    ${reasonsHtml(d.snowReasons.filter(r => !/^雪面：/.test(r.t)))}
-    ${bandTable(z, d)}
-    ${windBlock(d)}
+    ${reasonsHtml(d.snowReasons.filter(r => !/^雪面：/.test(r.t) && !isRoad(r) && !isWind(r)))}
+    ${elevTable(z, d)}
+    ${windNotes(d)}
     ${recap}
-    ${day === 0 ? pit(z) : ''}
+    ${day === 0 && z.snowpack?.layers?.length ? `<h4 class="sub">${T('积雪结构（模型推算）', 'Snowpack structure (from the models)')}</h4>${pit(z)}` : ''}
     ${z.depthStation ? `<p class="fine">${T(`积雪深度：${esc(z.depthStation.name)}（${ftx(z.depthStation.ft)} ft）实测 ${z.depthStation.depthIn}″，换算到滑雪海拔约 ${z.depthIn}″（每 1000 ft 最多加 10″）。`, `Snowpack: ${esc(z.depthStation.name)} (${ftx(z.depthStation.ft)} ft) reads ${z.depthStation.depthIn}″; about ${z.depthIn}″ at skiing elevation (up to +10″ per 1000 ft).`)}</p>` : ''}
   </section>`;
 }
 
 const FLAG = T({ caught: '有人被卷入', triggered: '人为触发', avalanches: '看到雪崩', cracking: '裂纹', collapsing: '塌陷（whumpf）' }, { caught: 'caught', triggered: 'human-triggered', avalanches: 'avalanches seen', cracking: 'cracking', collapsing: 'collapsing' });
 // Photo strip: opens the large image at avalanche.org's media host.
-function gallery(ps, cap) {
+function gallery(ps, cap, grid = false) {
   if (!ps?.length) return '';
-  return `<div class="gal">${ps.map(p => `<a href="${esc(p.full || p.src)}" target="_blank" rel="noopener"><img src="${esc(p.src)}" loading="lazy" referrerpolicy="no-referrer" alt="${esc(p.caption || '')}"><span>${cap(p)}</span></a>`).join('')}</div>`;
+  return `<div class="gal${grid ? ' grid' : ''}">${ps.map(p => `<a href="${esc(p.full || p.src)}" target="_blank" rel="noopener"><img src="${esc(p.src)}" loading="lazy" referrerpolicy="no-referrer" alt="${esc(p.caption || '')}"><span>${cap(p)}</span></a>`).join('')}</div>`;
 }
 const elevNote = (z, ft, est) => {
   if (ft == null) return '';
@@ -532,11 +558,11 @@ function wxSection(z, d) {
   }).join('');
   return `<section class="wide"><h3>${T('天气预报 · 模型共识', 'Forecast · model consensus')}</h3>
     <div class="scroll"><table class="cons">
-      <thead><tr><th>${T('日期', 'Day')}</th><th>${T('新雪', 'New snow')}<br><span class="fine">${T('前晚到中午', 'eve. to noon')}</span></th><th>${T('模型一致度', 'Agreement')}</th><th>${T('雪水比', 'SLR')}</th><th>${T('冻结高度 ft', 'Freezing lvl ft')}<br><span class="fine">${T('中位 · 范围', 'median · range')}</span></th><th>${T('雪线 ft', 'Snow lvl ft')}<br><span class="fine">NWAC / NWS</span></th><th>${T('风 mph', 'Wind mph')}</th><th>${T('气温 °F', 'Temp °F')}</th><th>${T('下雨概率', 'Rain chance')}</th></tr></thead>
+      <thead><tr><th>${T('日期', 'Day')}</th><th>${T('新雪', 'New snow')}<br><span class="fine">${T('前晚到中午', 'eve. to noon')}</span></th><th>${T('模型一致度', 'Agreement')}</th><th>${T('雪水比', 'SLR')}</th><th>${T('冻结高度 ft', 'Freezing lvl ft')}<br><span class="fine">${T('中位 · 模型范围 · 最高', 'median · models · peak')}</span></th><th>${T('雪线 ft', 'Snow lvl ft')}<br><span class="fine">NWAC / NWS</span></th><th>${T('风 mph', 'Wind mph')}</th><th>${T('气温 °F', 'Temp °F')}</th><th>${T('下雨概率', 'Rain chance')}</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     ${slrLegend()}
-    <p class="fine">${T(`<b>雪水比</b>是 1 英寸水能下出几英寸雪（10:1 = 密度 10%），越高越轻，Cascades 平均约 10:1。按滑雪海拔（${ftx(z.bands?.ski)} ft）降水时的湿球温度和风估算：0°C 左右约 7:1，−2°C 约 10:1，−6°C 约 16:1，−10°C 左右最轻；阵风大会压实。<b>冻结高度</b>来自 GFS、ICON、HRRR；红色 = 高过区域顶部（${ftx(z.topFt)} ft），橙色 = 最高时超过底部（${ftx(z.baseFt)} ft）。`,
-      `<b>Snow-to-liquid ratio</b>: inches of snow per inch of water (10:1 = 10% density); higher is lighter, the Cascades average about 10:1. Estimated from the wet-bulb temperature and wind at the skiing elevation (${ftx(z.bands?.ski)} ft): about 7:1 near 0°C, 10:1 at −2°C, 16:1 at −6°C, lightest near −10°C; strong wind packs it. <b>Freezing level</b> from GFS, ICON and HRRR; red = above the top (${ftx(z.topFt)} ft), orange = above the base (${ftx(z.baseFt)} ft) at its highest.`)}</p>
+    <p class="fine">${T(`<b>雪水比</b>是 1 英寸水能下出几英寸雪（10:1 = 密度 10%），越高越轻，Cascades 平均约 10:1。按滑雪海拔（${ftx(z.bands?.ski)} ft）降水时的湿球温度和风估算：0°C 左右约 7:1，−2°C 约 10:1，−6°C 约 16:1，−10°C 左右最轻；阵风大会压实。<b>冻结高度</b>由每个模型的温度廓线（滑雪海拔、850、700 hPa）用同一种方法算出（ECMWF AIFS、GFS、ICON、HRDPS、HRRR），大字是中位数，小字是各模型之间的范围（不是一天里的起伏）和最高的那个小时；和其他模型差 2,000 ft 以上的单个模型不计。红色 = 高过区域顶部（${ftx(z.topFt)} ft），橙色 = 最高时超过底部（${ftx(z.baseFt)} ft）。`,
+      `<b>Snow-to-liquid ratio</b>: inches of snow per inch of water (10:1 = 10% density); higher is lighter, the Cascades average about 10:1. Estimated from the wet-bulb temperature and wind at the skiing elevation (${ftx(z.bands?.ski)} ft): about 7:1 near 0°C, 10:1 at −2°C, 16:1 at −6°C, lightest near −10°C; strong wind packs it. <b>Freezing level</b> worked out the same way from each model's temperature profile (skiing elevation, 850 and 700 hPa: ECMWF AIFS, GFS, ICON, HRDPS, HRRR); large = median, small = the spread between models (not the swing through the day) and the peak hour; a single model 2,000+ ft from all the others is left out. Red = above the top (${ftx(z.topFt)} ft), orange = above the base (${ftx(z.baseFt)} ft) at its peak.`)}</p>
     <p class="fine">${T('新雪优先用 NWAC 预报员数字，其次是各模型中位数，第 3 天以后用集合预报中位数。小字是范围：近两天是 7 个模型的最小到最大，之后是集合预报的 10%–90%。', 'New snow: the NWAC forecaster first, then the model median, then the ensemble median after day 2. Small print is the range: min–max of 7 models for two days, then the ensemble 10–90%.')}</p>
     <details class="more"><summary>${T('展开：NWAC 山地天气、NWS 和每个模型', 'More: NWAC mountain weather, NWS and each model')}</summary>
       ${nwacWxBlock(z, d)}${nwsBlock(z, d)}${modelTable(z)}
@@ -651,7 +677,12 @@ function stationSection(z) {
 
 function roadSection(z, d) {
   const p = z.pass;
-  const notes = d.snowReasons.filter(r => /封路|雪链|雪地胎|Mazama|NPS|公路|路段|闸门|假日/.test(r.t));
+  const notes = d.snowReasons.filter(isRoad);
+  const rn = z.roadNotes;
+  // NPS road status / alerts, read from the park's pages every 6 hours.
+  const nps = (rn?.pages || []).filter(pg => pg.lines?.length).map(pg => `<div class="npsbox"><p class="fine" style="margin:0 0 4px"><b>${esc(EN ? pg.labelEn || pg.label : pg.label)}</b> · ${T('抓取于', 'read')} ${esc(fmtTime(rn.fetched))}</p>
+      <ul>${pg.lines.map(l => `<li class="en">${esc(l)}</li>`).join('')}</ul></div>`).join('');
+  const npsLinks = (z.roadPages || []).map(pg => `<a href="${esc(pg.url)}" target="_blank" rel="noopener">${esc(EN ? pg.labelEn || pg.label : pg.label)}</a>`).join(' · ');
   let body;
   if (p) {
     body = `<p><b>${esc(p.name)}</b>${p.elevFt ? ` · ${esc(p.elevFt)} ft` : ''}${p.tempF != null ? ` · ${esc(p.tempF)}°F` : ''}</p>
@@ -664,6 +695,8 @@ function roadSection(z, d) {
   }
   return `<section><h3>${T('路况', 'Roads')}</h3>${body}
     ${notes.length ? reasonsHtml(notes) : ''}
+    ${nps}
+    ${npsLinks ? `<p class="fine">${T('当天开不开以官方为准：', 'Check the official status the same day: ')}${npsLinks}</p>` : ''}
     <p class="fine">${T(`车程是从 ${esc(data.origin.name)} 出发、正常路况下的估计。`, `Drive time from ${esc(data.origin.name)} in normal conditions.`)} <a href="https://wsdot.com/travel/real-time/mountainpasses" target="_blank" rel="noopener">${T('WSDOT 山口路况', 'WSDOT mountain passes')}</a></p></section>`;
 }
 
@@ -703,10 +736,7 @@ function fillDetail(el) {
   const z = data.zones.find(x => x.id === el.id);
   const d = z.days[day];
   box.innerHTML = `
-    <section class="wide"><h3>${d.blocked ? T('🚧 这一天路不通（雪况照算，只作参考）', '🚧 Road closed this day (snow still scored, for reference)') : `${T('雪况', 'Snow')} ${d.snow ?? '—'} · ${esc(V(d.verdict))}`}</h3>
-      <div class="meters two">${meter(T('雪况', 'Snow'), d.snow)}${meter(T('安全', 'Safety'), d.safety)}</div>
-      <p class="fine">${T('两个指数分开算、分开看：雪况决定排序，安全只看 NWAC，不混进分数。去不去、能接受多大风险由你决定。', 'Two separate indices: snow sets the order; safety comes only from NWAC and is never mixed in. Where to go and how much risk to accept is your call.')}</p>
-    </section>
+    ${d.blocked ? `<section class="wide"><p class="surf bad">${T('🚧 这一天路不通（雪况照算，只作参考）', '🚧 Road closed this day (snow still scored, for reference)')}</p></section>` : ''}
     ${snowSection(z, d)}${avySection(z, d)}${wxSection(z, d)}${obsSection(z)}${nwacStationSection(z)}${stationSection(z)}${roadSection(z, d)}${camSection(z)}`;
   box.dataset.done = String(day);
 }
@@ -721,39 +751,69 @@ function renderOutlook() {
     return `<th class="${d < today ? 'past' : ''} ${i >= 8 ? 'lr' : ''}">${EN ? WEEK[wdOf(d)].slice(0, 2) : WEEK[wdOf(d)].slice(1)}<br>${m}/${dd}</th>`;
   }).join('');
   const showX = localStorage.getItem('otlx') !== '0';
+  const uMode = ['bar', 'range', 'hatch'].includes(localStorage.getItem('otlu')) ? localStorage.getItem('otlu') : 'bar';
   const kft = ft => ft == null ? '' : ft >= 9950 ? `${Math.round(ft / 1000)}k` : `${(ft / 1000).toFixed(1)}k`;
   const arr = deg => deg == null ? '' : `<svg width="11" height="11" viewBox="-6 -6 12 12" aria-hidden="true"><g transform="rotate(${deg + 180})"><path d="M0,-5 L3,3 L0,1 L-3,3Z" fill="currentColor"/></g></svg>`;
   // Ridge wind shading in NWAC's purple: light under 15 mph, darker with speed.
   const wcol = v => v == null || v < 15 ? 'transparent' : v < 25 ? 'var(--w1)' : v < 40 ? 'var(--w2)' : 'var(--w3)';
   const rows = data.zones.map(z => {
     const cls = (e, i) => `${e.date < today ? 'past' : ''} ${i >= 8 ? 'lr' : ''}`;
-    const cells = (z.ens || []).map((e, i) => `<td class="${cls(e, i)}" style="background:${col(e.p50)};color:${e.p50 >= 4 ? '#fff' : 'inherit'}"
+    const ens = z.ens || [];
+    const cells = ens.map((e, i) => {
+      const spread = e.p90 - e.p10;
+      // Spread, three ways to compare: a whisker (10–90% on a fixed 0–24″ scale), the range as text, or hatching
+      // that gets stronger the less the members agree.
+      const sc = v => Math.min(100, Math.max(0, v / 24 * 100));
+      const sp = uMode === 'bar' ? `<span class="wh"><i style="left:${sc(e.p10)}%;width:${Math.max(2, sc(e.p90) - sc(e.p10))}%"></i><b style="left:${sc(e.p50)}%"></b></span>`
+        : uMode === 'range' ? (e.p90 >= 1 ? `<span class="rg">${Math.round(e.p10)}–${Math.round(e.p90)}</span>` : '')
+        : e.p90 >= 1 ? `<i class="hatch" style="opacity:${Math.min(0.6, spread / (e.p50 + 4) / 3).toFixed(2)}"></i>` : '';
+      // Snow and rain icons: ❄ when snow is the median outcome, a drop with the median rain (water) when it rains.
+      const ic = `${e.p50 >= 0.5 ? '<span class="ic sn" aria-hidden="true">❄</span>' : ''}${e.rain >= 0.05 ? `<span class="ic rn2">💧${String(e.rain).replace(/^0/, '')}</span>` : e.pRain >= 40 ? '<span class="ic rn2">💧</span>' : ''}`;
+      return `<td class="${cls(e, i)}" style="background:${col(e.p50)};color:${e.p50 >= 4 ? '#fff' : 'inherit'}"
       title="${esc(z.name)} ${esc(e.date)}: ${T('新雪中位数', 'median')} ${e.p50}″ (10–90%: ${e.p10}–${e.p90}″), ≥6″ ${e.pSnow6}%${e.water != null ? `, ${T('降水', 'precip')} ${e.water}″` : ''}, ${T('下雨', 'rain')} ${e.pRain ?? '—'}%${e.rain ? ` (${e.rain}″)` : ''}${e.slr ? `, ${Math.round(e.slr)}:1` : ''}, ${T('最高', 'high')} ${e.tMax}°F · ECMWF ${e.ecmwf}″ / GEFS ${e.gefs}″">
-      ${e.p50 >= 0.5 ? Math.round(e.p50) : ''}${e.rain >= 0.05 ? `<span class="rn">${T('雨', 'R')}${String(e.rain).replace(/^0/, '')}″</span>` : e.pRain >= 40 ? '<i class="rain"></i>' : ''}${e.p90 - e.p10 > Math.max(6, e.p50 * 1.6) ? '<i class="unc"></i>' : ''}</td>`).join('');
+      ${ic}<span class="v">${e.p50 >= 0.5 ? Math.round(e.p50) : ''}</span>${sp}</td>`;
+    }).join('');
     const w = z.weeks || [];
     const wk = x => x ? `<td class="wk"><b>${Math.round(x.p50)}″</b><br><span class="fine">${Math.round(x.p10)}–${Math.round(x.p90)}</span></td>` : '<td class="wk">—</td>';
     // Second row, like NWAC's table: snow-to-liquid ratio, snow level, ridge wind.
-    const xcells = (z.ens || []).map((e, i) => {
+    // Snow level as one curve across the row (cell by cell, joined at the edges), median with the 25–75% band,
+    // scaled to this row's own range so the swings show; dashed line = this zone's skiing elevation.
+    const CH = 30;
+    const slAll = ens.flatMap(e => [e.snowLevel?.p25, e.snowLevel?.p75]).concat(z.bands?.ski).filter(v => v != null);
+    const sLo = Math.max(0, Math.min(...slAll) - 300), sHi = Math.max(...slAll) + 300;
+    const yS = v => (CH - (Math.min(sHi, Math.max(sLo, v)) - sLo) / (sHi - sLo || 1) * CH).toFixed(1);
+    const slv = ens.map(e => e.snowLevel);
+    const edge = (i, k, side) => { const a = slv[i]?.[k], b = slv[i + side]?.[k]; return a == null ? null : b == null ? a : (a + b) / 2; };
+    const skiY = yS(z.bands?.ski ?? 0);
+    const xcells = ens.map((e, i) => {
       const k = e.p50 >= 0.5 ? slrInfo(e.slr) : null, sl = e.snowLevel, wd = e.wind;
       const slc = sl?.p50 == null ? '' : sl.p50 > z.topFt ? 'bad' : sl.p50 > (z.bands?.ski ?? z.baseFt) ? 'warnc' : '';
+      const cv = sl?.p50 == null ? '' : `<svg class="slc" viewBox="0 0 100 ${CH}" preserveAspectRatio="none" aria-hidden="true">
+          <line x1="0" x2="100" y1="${skiY}" y2="${skiY}" class="ski" vector-effect="non-scaling-stroke"/>
+          ${sl.p25 != null && sl.p75 != null ? `<polygon class="band" points="0,${yS(edge(i, 'p75', -1))} 50,${yS(sl.p75)} 100,${yS(edge(i, 'p75', 1))} 100,${yS(edge(i, 'p25', 1))} 50,${yS(sl.p25)} 0,${yS(edge(i, 'p25', -1))}"/>` : ''}
+          <polyline class="med ${slc}" points="0,${yS(edge(i, 'p50', -1))} 50,${yS(sl.p50)} 100,${yS(edge(i, 'p50', 1))}" vector-effect="non-scaling-stroke"/></svg>`;
       return `<td class="x ${cls(e, i)}" title="${esc(e.date)}: ${T('雪水比', 'SLR')} ${e.slr ? Math.round(e.slr) + ':1' : '—'}${sl ? ` · ${T('雪线', 'snow level')} ${ftx(sl.p50)} ft (${ftx(sl.p25)}–${ftx(sl.p75)})` : ''}${wd ? ` · ${T('山脊风', 'ridge wind')} ${T(`${dirTxt(compass(wd.dir))}风`, `from ${compass(wd.dir)}`)} ${wd.p25}–${wd.p75} mph` : ''}">
         <span class="xs" style="color:${k ? k[1] : 'var(--mute)'}">${k ? `${Math.round(e.slr)}:1` : '·'}</span>
-        <span class="xl ${slc}">${sl ? kft(sl.p50) : ''}</span>
+        <span class="xc">${cv}<span class="xl ${slc}">${sl ? kft(sl.p50) : ''}</span></span>
         <span class="xw" style="background:${wcol(wd?.p50)}">${wd ? `${arr(wd.dir)}${wd.p50}` : ''}</span></td>`;
     }).join('');
     return `<tr><th class="zn"><a href="#${esc(z.id)}">${esc(z.name)}</a><br><span class="fine">${esc((tx(z.days[0]?.surface, 'label') || '').slice(0, EN ? 30 : 18))}</span></th>${cells}${wk(w[0])}${wk(w[1])}</tr>
       ${showX ? `<tr class="xrow"><th class="zn fine">${T('雪水比 · 雪线 · 山脊风', 'SLR · snow level · ridge wind')}</th>${xcells}<td></td><td></td></tr>` : ''}`;
   }).join('');
-  $('#outlook').innerHTML = `<h2>${T('未来 16 天 · 集合预报', 'Next 16 days · ensembles')} <button class="otlx">${showX ? T('简洁', 'Compact') : T('显示雪水比 / 雪线 / 风', 'Show SLR / snow level / wind')}</button></h2>
+  $('#outlook').innerHTML = `<h2>${T('未来 16 天 · 集合预报', 'Next 16 days · ensembles')} <button class="otlx">${showX ? T('简洁', 'Compact') : T('显示雪水比 / 雪线 / 风', 'Show SLR / snow level / wind')}</button>
+    <span class="otlu" role="group" aria-label="${T('成员分歧的显示方式', 'How to show the spread')}">${T('分歧：', 'Spread: ')}${[['bar', T('须线', 'whisker')], ['range', T('范围数字', 'range')], ['hatch', T('斜线阴影', 'hatching')]].map(([k, l]) => `<button data-u="${k}" aria-pressed="${k === uMode}">${l}</button>`).join('')}</span></h2>
     <div class="scroll"><table class="heat"><thead><tr><th class="zn">${T('区域 · 现在雪面', 'Zone · surface now')}</th>${head}<th class="wk">${T('第 1 周', 'Week 1')}</th><th class="wk">${T('第 2 周', 'Week 2')}</th></tr></thead><tbody>${rows}</tbody></table></div>
     <div class="legend">${T('每天新雪中位数（英寸）：', 'Median new snow per day (in):')}
       ${[['<0.5', 'var(--c0)'], ['0.5–2', 'var(--c1)'], ['2–4', 'var(--c2)'], ['4–8', 'var(--c3)'], ['8–12', 'var(--c4)'], ['12+', 'var(--c5)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}
-      <span><b class="rn">${T('雨', 'R')}.3″</b> ${T('雨量中位数（水）', 'median rain (water)')}</span><span><i class="rain dot"></i>${T('下雨概率 ≥ 40%', 'rain chance ≥ 40%')}</span><span><i class="unc dot"></i>${T('成员分歧大', 'members disagree')}</span></div>
+      <span>❄ ${T('以雪为主', 'snow')}</span><span>💧.3 ${T('雨量中位数（水，英寸）；只有 💧 = 下雨概率 ≥ 40%', 'median rain (water, in); 💧 alone = rain chance ≥ 40%')}</span>
+      <span>${uMode === 'bar' ? `<span class="wh demo"><i style="left:15%;width:45%"></i><b style="left:30%"></b></span> ${T('须线：成员 10%–90% 的范围（0–24″），竖线是中位数；越长越没把握', 'whisker: the members’ 10–90% range (0–24″), tick = median; longer = less certain')}`
+        : uMode === 'range' ? T('小字：成员 10%–90% 的范围（英寸）', 'small print: the members’ 10–90% range (in)') : `<i class="hatch demo"></i>${T('斜线越浓，成员分歧越大', 'the stronger the hatching, the more the members disagree')}`}</span></div>
     ${showX ? `<div class="legend">${T('第二行：', 'Second row: ')}${T('雪水比（颜色同上面的说明）', 'snow-to-liquid ratio (colours as elsewhere)')} ·
-      ${T('雪线（千英尺；<b class="warnc">橙</b> 高于滑雪海拔，<b class="bad">红</b> 高于区域顶部）', 'snow level (thousand ft; <b class="warnc">orange</b> above the skiing elevation, <b class="bad">red</b> above the top)')} ·
+      ${T('雪线曲线（每行按自己的范围缩放，阴影 = 成员 25%–75%，虚线 = 滑雪海拔；数字是千英尺，<b class="warnc">橙</b> 高于滑雪海拔，<b class="bad">红</b> 高于区域顶部）', 'snow-level curve (each row on its own scale, shading = members 25–75%, dashed = skiing elevation; numbers in thousand ft, <b class="warnc">orange</b> above the skiing elevation, <b class="bad">red</b> above the top)')} ·
       ${T('山脊风 mph，箭头指向风吹去的方向：', 'ridge wind mph, arrow points downwind:')} ${[['15–25', 'var(--w1)'], ['25–40', 'var(--w2)'], ['40+', 'var(--w3)']].map(([t, c]) => `<span><i style="background:${c}"></i>${t}</span>`).join('')}</div>` : ''}
     <p class="fine">${T('ECMWF 集合（51 个成员）和 GEFS（31 个成员），滑雪海拔，雪量按湿球温度的雪水比换算。雪线和山脊风只有 ECMWF 集合（GEFS 在 Open-Meteo 上没有高空层）：雪线 = 温度廓线（滑雪海拔、850、700 hPa）降到 0°C 的高度减 1,000 ft；山脊风 = 区域顶部高度的自由大气风 × 0.8，白天（6–18 点）平均，取成员中位数。第 9 天以后（浅色）只看趋势。', 'ECMWF ensemble (51 members) and GEFS (31 members) at the skiing elevation, snow from a wet-bulb snow-to-liquid ratio. Snow level and ridge wind come from the ECMWF ensemble only (GEFS has no upper levels on Open-Meteo): snow level = the 0°C height of the temperature profile (skiing elevation, 850, 700 hPa) minus 1,000 ft; ridge wind = 0.8 × free-air wind at the zone top, daytime (6 am–6 pm) mean, member median. After day 9 (faded) look at trends only.')}</p>`;
   $('#outlook .otlx').onclick = () => { localStorage.setItem('otlx', showX ? '0' : '1'); renderOutlook(); };
+  for (const b of document.querySelectorAll('#outlook .otlu button')) b.onclick = () => { localStorage.setItem('otlu', b.dataset.u); renderOutlook(); };
 }
 
 function renderAfd() {
