@@ -1,4 +1,6 @@
-# 华盛顿州野雪看板
+# 华盛顿州雪况全景
+
+**中文** · [English](README.en.md)
 
 一个只给自己用的网页（可以添加到手机主屏幕，离线也能看上一次的数据）。它每 6 小时汇总以下数据，给华盛顿州各个野雪区域算两个独立的指数（**安全**和**雪况**），再合成一个总分排序：
 
@@ -9,7 +11,7 @@
 - WSDOT 山口路况和公路摄像头（需要免费的 access code）
 - NWAC 气象站（23 个站，过去 7 天逐小时数据，从 nwac.us/weather/stations/<站点>?period=7d 网页解析；24 小时数字只用最后 24 小时）：新雪、24 小时降水（SWE）、新雪密度（SWE ÷ 新雪，越低越粉）、降雨、气温、阵风、雪深走势。当天的评分会用到它（新雪多、密度低加分；偏重或下过雨扣分）。站点列表在 `config/zones.json` 的 `nwacStationPages`，每个区域用哪些站在 `nwacStationSlugs`
 - 集合预报（Open-Meteo Ensemble API：ECMWF 51 个成员、GEFS 31 个成员，16 天）：每天的新雪 p10/p50/p90、≥6″ 概率、下雨概率。用来判断模型是否一致，以及做中长期（8–16 天）展望
-- SLR 和冻结高度：Open-Meteo 的降雪是按固定 7:1 算的，这里改成先换回降水量，再按每小时的湿球温度和阵风估算 SLR（0°C 约 7:1、−2°C 约 10:1、−6°C 约 16:1、−10°C 左右最轻，风大会压实），新雪深度 = 降水 × SLR。确定性模型、集合预报和过去 7 天都这样算。冻结高度由每个模型的温度廓线（滑雪海拔 2 m、850、700 hPa）统一算出（ECMWF AIFS、GFS、ICON、HRDPS、HRRR），不用 Open-Meteo 的 freezing_level_height：那个字段各模型定义不同（遇到逆温 GFS 报低处的 0°C、ICON 报高处的，地面冻着时 GFS 直接报 0）。每天取各模型窗口内的中位数，显示中位数、模型之间的范围和最高的那个小时；和其他模型都差 2,000 ft 以上的单个模型不计。GFS 用 `gfs_global`：`gfs_seamless` 在美国前两天其实是 HRRR，会把 HRRR 算两遍
+- SLR 和冻结高度：SLR（雪水比）是 1 英寸水能下出几英寸雪，10:1 就是 1″ 水 = 10″ 雪；越大越轻，15:1 以上是轻粉，Cascades 平均约 10:1，8:1 以下又湿又重。Open-Meteo 的降雪是按固定 7:1 算的，这里改成先换回降水量，再按每小时的湿球温度和阵风估算 SLR（0°C 约 7:1、−2°C 约 10:1、−6°C 约 16:1、−10°C 左右最轻，风大会压实），新雪深度 = 降水 × SLR。确定性模型、集合预报和过去 7 天都这样算。冻结高度由每个模型的温度廓线（滑雪海拔 2 m、850、700 hPa）统一算出（ECMWF AIFS、GFS、ICON、HRDPS、HRRR），不用 Open-Meteo 的 freezing_level_height：那个字段各模型定义不同（遇到逆温 GFS 报低处的 0°C、ICON 报高处的，地面冻着时 GFS 直接报 0）。每天取各模型窗口内的中位数，显示中位数、模型之间的范围和最高的那个小时；和其他模型都差 2,000 ft 以上的单个模型不计。GFS 用 `gfs_global`：`gfs_seamless` 在美国前两天其实是 HRRR，会把 HRRR 算两遍
 - 首页“天气一段话”：从 NWAC 山地天气概述和 NWS 西雅图预报讨论里按关键词提取要点（锋面、汇聚带、大气河、雪线升降、逆温、风……），加上逐日新雪、SLR、冻结高度，自动拼成一段中文。设置了 ANTHROPIC_API_KEY 后由 Claude 读讨论原文重写
 - 雪面推算：取过去 14 天逐小时的气温、降水、日照、阵风（Open-Meteo），推算现在的雪面是新雪、沉降旧雪、rain crust、melt-freeze crust 还是风吹雪；再用 NWAC 气象站、NWAC 预报文字和附近观测里提到的 crust / breakable / wind slab 等修正
 - 地图：第一个标签页是“总评分”，NWAC 雪崩区按危险等级上色，每个区域标出总分和安全 / 雪况指数；“实况”标签页叠加 NOAA 图层（NOHRSC 雪深，RFC 24 小时 / 3 天 / 7 天降水，带图例）、气象站数值和最近 7 天的用户观测；还有一个标签页嵌入 Windy 地图（ECMWF、GFS、ICON、NAM、HRRR；新雪累计、降水类型、风、阵风、气温等），点预报不准的时候看图更清楚
@@ -55,7 +57,7 @@ cd site && python3 -m http.server    # 打开 http://localhost:8000
 用你电脑上已经登录的 Claude Code（`claude`）生成 AI 总结，推送到仓库，网站下一次构建时显示（12 小时内有效）。消耗的是你的 Claude 订阅额度，每次输入大约几万 token。
 
 ```bash
-cd wa-backcountry && git pull
+cd snow-condition && git pull
 node scripts/local-summary.mjs            # 下载网站最新数据 → claude -p → 写 ai/summary.json → commit + push
 node scripts/local-summary.mjs --no-push  # 只生成，不推送
 node scripts/local-summary.mjs --force    # 输入没变也重新生成
@@ -71,7 +73,7 @@ CLAUDE_MODEL=opus node scripts/local-summary.mjs   # 指定模型
 
 ```bash
 crontab -e
-40 6,18 * * * cd $HOME/wa-backcountry && PATH=/usr/local/bin:/opt/homebrew/bin:$PATH node scripts/local-summary.mjs >> $HOME/wa-ai.log 2>&1
+40 6,18 * * * cd $HOME/snow-condition && PATH=/usr/local/bin:/opt/homebrew/bin:$PATH node scripts/local-summary.mjs >> $HOME/wa-ai.log 2>&1
 ```
 
 电脑需要开着并且联网；`claude` 需要事先登录过一次。
@@ -164,7 +166,7 @@ crontab -e
 翻译只用 Claude（在自己电脑上的 Claude Code，不需要 API key）。让 `scripts/local-summary.mjs` 在每次定时 build 之后约 40 分钟跑一次：它读已部署的数据，只翻译新段落，提交 `ai/translations.json` 并 push；push 又触发一次 build（用缓存的数据），把中文发布出去。macOS / Linux 的 crontab（`crontab -e`，时间是本机时区，下面按太平洋时间冬令时写）：
 
 ```
-57 17,23,5,11 * * * cd ~/wa-backcountry && /usr/local/bin/node scripts/local-summary.mjs >> /tmp/wa-bc-ai.log 2>&1
+57 17,23,5,11 * * * cd ~/snow-condition && /usr/local/bin/node scripts/local-summary.mjs >> /tmp/wa-bc-ai.log 2>&1
 ```
 电脑睡眠时这一次会跳过，下次补上；macOS 需要给 cron「完全磁盘访问」权限，或者改用 launchd。
 

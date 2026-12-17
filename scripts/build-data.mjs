@@ -30,7 +30,7 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const out = process.argv[2] || join(root, 'site/data/latest.json');
 const cfg = JSON.parse(await readFile(join(root, 'config/zones.json'), 'utf8'));
 
-const UA = `wa-backcountry-dashboard (https://github.com/${process.env.GITHUB_REPOSITORY || 'personal-project'})`;
+const UA = `snow-condition-dashboard (https://github.com/${process.env.GITHUB_REPOSITORY || 'personal-project'})`;
 const WSDOT = process.env.WSDOT_ACCESS_CODE;
 const SYNOPTIC = process.env.SYNOPTIC_TOKEN;
 const WINDY = process.env.WINDY_API_KEY;

@@ -449,3 +449,5 @@ details.disc .lesson p{margin:0;line-height:1.65}
 .ob .tag.t-wx{color:#b26a00;border-color:color-mix(in srgb,#b26a00 45%,transparent)}
 .ob .tag.t-access{color:var(--mute)}
 .ob .gist{margin:4px 0;font-size:14px}
+
+.slrnote{margin:4px 0 0;max-width:80ch}
