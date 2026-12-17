@@ -78,7 +78,7 @@ export async function translateGithubModels(items, { token, model = 'openai/gpt-
     try {
       res = await fetchImpl('https://models.github.ai/inference/chat/completions', {
         method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
         body: JSON.stringify({ model, temperature: 0.2, messages: [{ role: 'system', content: TRANSLATE_SYSTEM }, { role: 'user', content: user }] }),
         signal: AbortSignal.timeout(90_000),
       });
@@ -89,7 +89,9 @@ export async function translateGithubModels(items, { token, model = 'openai/gpt-
       continue;
     }
     try {
-      const j = await res.json();
+      const body = await res.text();
+      let j;
+      try { j = JSON.parse(body); } catch { throw new Error(`HTTP ${res.status} ${res.headers?.get?.('content-type') || ''} 不是 JSON：${body.slice(0, 120)}`); }
       const ans = parseJsonAnswer(j.choices?.[0]?.message?.content);
       for (const x of b) if (typeof ans[x.id] === 'string' && ans[x.id].trim()) { tr[x.id] = ans[x.id].trim(); done++; }
       log(`  翻译批次 ${i + 1}/${all.length}：${b.length} 段`);

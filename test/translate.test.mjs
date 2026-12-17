@@ -18,7 +18,7 @@ test('translateGithubModels stops at rate limit and keeps what it got', async ()
     n++;
     if (n === 1) {
       const ids = Object.keys(JSON.parse(JSON.parse(opt.body).messages[1].content));
-      return { ok: true, json: async () => ({ choices: [{ message: { content: JSON.stringify({ [ids[0]]: '中文' }) } }] }) };
+      return { ok: true, status: 200, text: async () => JSON.stringify({ choices: [{ message: { content: JSON.stringify({ [ids[0]]: '中文' }) } }] }) };
     }
     return { ok: false, status: 429, text: async () => 'rate limited' };
   };
