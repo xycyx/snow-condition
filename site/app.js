@@ -413,6 +413,7 @@ function roses(s) {
 
 // Snowpit-style sketch of the layers the model weather built (sheltered slope, skiing elevation).
 const FLAGTXT = T({ wind: '风', buriedHoar: 'surface hoar', buriedFacets: 'facets', wet: '湿过' }, { wind: 'wind', buriedHoar: 'surface hoar', buriedFacets: 'facets', wet: 'wetted' });
+const ratioTxt = pct => `${Math.round(100 / pct)}:1`;   // layer density as snow:water (20% → 5:1)
 const densCol = ramp([[5, '#e8f4fd'], [9, '#a9d6f5'], [14, '#5ea9e0'], [20, '#2f7fc0'], [30, '#1d4f80']]);
 function pit(sp, z) {
   if (!sp?.layers?.length) return '';
@@ -429,12 +430,12 @@ function pit(sp, z) {
     }
     const h = Math.max(14, l.thickIn * k);
     const flags = l.flags;
-    rows += `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="${densCol(l.densityPct)}" stroke="var(--card)"><title>${esc(fmtShort(l.from))} → ${esc(fmtShort(l.to))}: ${T('新雪', 'fresh')} ${l.freshIn}″ → ${T('现在', 'now')} ${l.thickIn}″, ${T('密度', 'density')} ${l.densityPct}%</title></rect>
+    rows += `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="${densCol(l.densityPct)}" stroke="var(--card)"><title>${esc(fmtShort(l.from))} → ${esc(fmtShort(l.to))}: ${T('新雪', 'fresh')} ${l.freshIn}″ → ${T('现在', 'now')} ${l.thickIn}″, ${T('雪水比', 'snow:water')} ${ratioTxt(l.densityPct)}</title></rect>
       ${l.flags.includes('wind') ? `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="url(#hatch)"/>` : ''}
       ${l.flags.includes('buriedHoar') ? `<path d="M${x0} ${y + h} ${Array.from({ length: 11 }, (_, i) => `L${x0 + i * bw / 10} ${y + h - (i % 2 ? 4 : 0)}`).join(' ')}" stroke="#c0392b" fill="none" stroke-width="1.5"/>` : ''}
       ${l.flags.includes('buriedFacets') ? `<line x1="${x0}" y1="${y + h - 1}" x2="${x0 + bw}" y2="${y + h - 1}" stroke="#c0392b" stroke-dasharray="2 3" stroke-width="2"/>` : ''}
       <text x="${x0 + bw / 2}" y="${y + h / 2 + 4}" text-anchor="middle" class="pv${l.densityPct >= 15 ? ' dk' : ''}">${l.thickIn}″</text>
-      <text x="${x0 + bw + 8}" y="${y + Math.min(h / 2 + 4, 13)}" class="pl">${esc(fmtShort(l.from))} · ${l.freshIn}″ → ${l.thickIn}″ · ${l.densityPct}%</text>
+      <text x="${x0 + bw + 8}" y="${y + Math.min(h / 2 + 4, 13)}" class="pl">${esc(fmtShort(l.from))} · ${l.freshIn}″ → ${l.thickIn}″ · ${ratioTxt(l.densityPct)}</text>
       ${flags.length ? `<text x="${x0 + bw + 8}" y="${y + Math.min(h / 2 + 4, 13) + 12}" class="pl warnt">${flags.map(f => FLAGTXT[f] || f).join(' · ')}</text>` : ''}
       ${Math.round(depth) !== lastTick ? `<text x="${x0 - 6}" y="${y + 4}" text-anchor="end" class="tk">${Math.round(depth)}″</text>` : ''}`;
     lastTick = Math.round(depth);
@@ -454,7 +455,7 @@ function pit(sp, z) {
   const cons = sp.concerns?.length ? `<ul class="reasons">${sp.concerns.map(c => `<li class="bad">${esc(EN ? c.en : c.zh)}</li>`).join('')}</ul>` : '';
   return `<div class="pitbox">${note(`${T(`积雪分层估算（滑雪海拔 ${ftx(z.bands?.ski)} ft 的避风缓坡，用过去两周的模型天气逐小时推演：每场雪一层，按 CLM5 压实方案（破坏性变质 + 上覆重量黏性压实 + 融化）沉降；雨/融化后冻成壳；晴朗无风夜晚的 surface hoar、晴冷时的 facets 被下一场雪埋住就是弱层）`, `Estimated layering (sheltered slope at the skiing elevation, ${ftx(z.bands?.ski)} ft, replayed hour by hour from two weeks of model weather: one layer per snowfall, settled with the CLM5 compaction scheme (destructive metamorphism, overburden viscosity, melt); rain or melt then refreeze makes a crust; surface hoar from clear calm nights and facets from clear cold spells become weak layers once buried)`)}`, '雪层是怎么估算的', 'How the layers are estimated')}
     ${svg}
-    <div class="legend"><span><i style="background:${densCol(6)}"></i>${T('轻', 'light')} 6%</span><span><i style="background:${densCol(12)}"></i>12%</span><span><i style="background:${densCol(20)}"></i>${T('重', 'dense')} 20%+</span><span><i style="background:#7b3f1d"></i>${T('壳', 'crust')}</span><span><i class="hatchi"></i>${T('风影响', 'wind')}</span><span><i style="border-bottom:2px dashed #c0392b;background:none"></i>${T('可能的弱层', 'possible weak layer')}</span></div>
+    <div class="legend"><span><i style="background:${densCol(6)}"></i>${T('轻', 'light')} 17:1</span><span><i style="background:${densCol(12)}"></i>8:1</span><span><i style="background:${densCol(20)}"></i>${T('重', 'dense')} 5:1−</span><span><i style="background:#7b3f1d"></i>${T('壳', 'crust')}</span><span><i class="hatchi"></i>${T('风影响', 'wind')}</span><span><i style="border-bottom:2px dashed #c0392b;background:none"></i>${T('可能的弱层', 'possible weak layer')}</span></div>
     ${cons}
     <p class="fine">${T('只是按模型天气推算的草图，不是雪坑；挖坑和 NWAC 的说法为准。', 'A sketch from model weather, not a snow pit: trust pits and NWAC over it.')}</p></div>`;
 }
@@ -639,8 +640,8 @@ function wxSection(z, d) {
       <thead><tr><th>${T('日期', 'Day')}</th><th>${T('新雪', 'New snow')}<br><span class="fine">${T('前晚到中午', 'eve. to noon')}</span></th><th>${T('模型一致度', 'Agreement')}</th><th>${T('SLR', 'SLR')}</th><th>${T('冻结高度 ft', 'Freezing lvl ft')}<br><span class="fine">${T('中位 · 模型范围 · 最高', 'median · models · peak')}</span></th><th>${T('雪线 ft', 'Snow lvl ft')}<br><span class="fine">NWAC / NWS</span></th><th>${T('风 mph', 'Wind mph')}<br><span class="fine">${T('持续（阵风）', 'sustained (gust)')}</span></th><th>${T('气温 °F', 'Temp °F')}</th><th>${T('天空', 'Sky')}<br><span class="fine">${T('7–16 点云量', 'cloud 7 am–4 pm')}</span></th><th>${T('能见度', 'Visibility')}<br><span class="fine">${T('滑雪海拔 · 指数', 'skiing elev. · index')}</span></th><th>${T('下雨概率', 'Rain chance')}</th></tr></thead>
       <tbody>${rows}</tbody></table></div>
     ${slrLegend()}
-    ${note(`${T(`<b>SLR</b>是 1 英寸水能下出几英寸雪（10:1 = 密度 10%），越高越轻，Cascades 平均约 10:1。按滑雪海拔（${ftx(z.bands?.ski)} ft）降水时的湿球温度和风估算：0°C 左右约 7:1，−2°C 约 10:1，−6°C 约 16:1，−10°C 左右最轻；阵风大会压实。<b>冻结高度</b>由每个模型的温度廓线（滑雪海拔、850、700 hPa）用同一种方法算出（ECMWF AIFS、GFS、ICON、HRDPS、HRRR），大字是中位数，小字是各模型之间的范围（不是一天里的起伏）和最高的那个小时；和其他模型差 2,000 ft 以上的单个模型不计。红色 = 高过区域顶部（${ftx(z.topFt)} ft），橙色 = 最高时超过底部（${ftx(z.baseFt)} ft）。`,
-      `<b>Snow-to-liquid ratio</b>: inches of snow per inch of water (10:1 = 10% density); higher is lighter, the Cascades average about 10:1. Estimated from the wet-bulb temperature and wind at the skiing elevation (${ftx(z.bands?.ski)} ft): about 7:1 near 0°C, 10:1 at −2°C, 16:1 at −6°C, lightest near −10°C; strong wind packs it. <b>Freezing level</b> worked out the same way from each model's temperature profile (skiing elevation, 850 and 700 hPa: ECMWF AIFS, GFS, ICON, HRDPS, HRRR); large = median, small = the spread between models (not the swing through the day) and the peak hour; a single model 2,000+ ft from all the others is left out. Red = above the top (${ftx(z.topFt)} ft), orange = above the base (${ftx(z.baseFt)} ft) at its peak.`)}<br>
+    ${note(`${T(`<b>SLR</b>是 1 英寸水能下出几英寸雪，越高越轻，Cascades 平均约 10:1。按滑雪海拔（${ftx(z.bands?.ski)} ft）降水时的湿球温度和风估算：0°C 左右约 7:1，−2°C 约 10:1，−6°C 约 16:1，−10°C 左右最轻；阵风大会压实。<b>冻结高度</b>由每个模型的温度廓线（滑雪海拔、850、700 hPa）用同一种方法算出（ECMWF AIFS、GFS、ICON、HRDPS、HRRR），大字是中位数，小字是各模型之间的范围（不是一天里的起伏）和最高的那个小时；和其他模型差 2,000 ft 以上的单个模型不计。红色 = 高过区域顶部（${ftx(z.topFt)} ft），橙色 = 最高时超过底部（${ftx(z.baseFt)} ft）。`,
+      `<b>Snow-to-liquid ratio</b>: inches of snow per inch of water; higher is lighter, the Cascades average about 10:1. Estimated from the wet-bulb temperature and wind at the skiing elevation (${ftx(z.bands?.ski)} ft): about 7:1 near 0°C, 10:1 at −2°C, 16:1 at −6°C, lightest near −10°C; strong wind packs it. <b>Freezing level</b> worked out the same way from each model's temperature profile (skiing elevation, 850 and 700 hPa: ECMWF AIFS, GFS, ICON, HRDPS, HRRR); large = median, small = the spread between models (not the swing through the day) and the peak hour; a single model 2,000+ ft from all the others is left out. Red = above the top (${ftx(z.topFt)} ft), orange = above the base (${ftx(z.baseFt)} ft) at its peak.`)}<br>
     ${T('新雪优先用 NWAC 预报员数字，其次是各模型中位数，第 3 天以后用集合预报中位数。小字是范围：近两天是 7 个模型的最小到最大，之后是集合预报的 10%–90%。', 'New snow: the NWAC forecaster first, then the model median, then the ensemble median after day 2. Small print is the range: min–max of 7 models for two days, then the ensemble 10–90%.')}`, 'SLR、冻结高度、新雪来源', 'SLR, freezing level, snow sources')}
     <details class="more"><summary>${T('展开：NWAC 山地天气、NWS 和每个模型', 'More: NWAC mountain weather, NWS and each model')}</summary>
       ${nwacWxBlock(z, d)}${nwsBlock(z, d)}${modelTable(z)}

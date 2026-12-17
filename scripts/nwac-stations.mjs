@@ -52,7 +52,7 @@ export function densityLabel(pct) {
   if (pct == null) return null;
   if (pct < 6) return '很轻的粉雪';
   if (pct < 9) return '轻粉';
-  if (pct < 12) return '普通密度';
+  if (pct < 12) return '普通';
   if (pct < 16) return '偏重';
   return '重湿雪';
 }

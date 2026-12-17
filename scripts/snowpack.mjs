@@ -180,8 +180,8 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
   if (windHrs >= 4 && score > 25) { score -= 15; ev.push({ zh: `新雪后有 ${windHrs} 小时阵风超过 35 mph：迎风面可能被吹硬或掏空`, en: `${windHrs} hours of gusts over 35 mph since the snow: wind-packed or scoured on exposed slopes` }); }
   // Density of the newest layer (station)
   if (recent && obs.densityPct != null && newIn >= 2) {
-    if (obs.densityPct < 8) { score += 6; ev.push({ zh: `新雪密度约 ${obs.densityPct}%：轻`, en: `New snow about ${obs.densityPct}% density: light` }); }
-    else if (obs.densityPct >= 13) { score -= 8; ev.push({ zh: `新雪密度约 ${obs.densityPct}%：偏重`, en: `New snow about ${obs.densityPct}% density: dense` }); }
+    if (obs.densityPct < 8) { score += 6; ev.push({ zh: `新雪 SLR 约 ${Math.round(100 / obs.densityPct)}:1：轻`, en: `New snow about ${Math.round(100 / obs.densityPct)}:1: light` }); }
+    else if (obs.densityPct >= 13) { score -= 8; ev.push({ zh: `新雪 SLR 约 ${Math.round(100 / obs.densityPct)}:1：偏重`, en: `New snow about ${Math.round(100 / obs.densityPct)}:1: dense` }); }
   }
   // NWAC wording
   if (hints.length) ev.push({ zh: `NWAC 提到：${hints.map(h => h.zh).join('、')}`, en: `NWAC mentions: ${hints.map(h => h.en).join(', ')}` });
