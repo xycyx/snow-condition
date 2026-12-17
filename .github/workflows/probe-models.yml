@@ -1,0 +1,16 @@
+name: Probe GitHub Models (temporary)
+on: workflow_dispatch
+permissions:
+  contents: read
+  models: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          node -e "import('./scripts/translate.mjs').then(async m => { const t='Expect increasingly stormy weather and rising avalanche danger Thursday afternoon. Avoid slopes holding wind-drifted snow.'; const r = await m.translateGithubModels([{id:m.trId(t),text:t}], {token:process.env.GITHUB_TOKEN}); console.log(JSON.stringify(r)); })"
