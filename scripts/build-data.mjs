@@ -474,6 +474,19 @@ const zones = cfg.zones.map(z => {
   const gate = rnNow ? npsGate(rnNow.pages.flatMap(p => p.lines || []), rnNow.fetched) : null;
   const newSnow = [];
   let fcSnow = 0;
+  // The hourly feed's future hours come from one deterministic model, which can run far wetter than the
+  // rest (Crystal 12/19: 47″ against an ensemble p90 of 30″). Future layering, depth and the 7-day bars
+  // use a copy whose precipitation is scaled, window by window, to the day's consensus new snow.
+  const HF = H.map(h => ({ ...h }));
+  const nowT = now.getTime();
+  const fitWindow = (win, target) => {
+    if (target == null) return;
+    const hrs = HF.filter(h => h.t > Math.max(win.accum[0], nowT) && h.t <= win.accum[1]);
+    const sum = hrs.reduce((a, h) => a + h.snowIn, 0);
+    if (sum < 0.5) return;
+    const f = Math.min(2, Math.max(0.2, target / sum));
+    for (const h of hrs) { h.pIn *= f; h.snowIn *= f; h.rainIn *= f; }
+  };
   const scored = days.map((win, i) => {
     const danger = dangerFor(prod, win.date);
     const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
@@ -492,16 +505,17 @@ const zones = cfg.zones.map(z => {
         : e ? agreement({ lo: e.snow.p10, mid: e.snow.p50, hi: e.snow.p90, rainSplit: e.pRain >= 30 && e.pRain <= 70 }) : null;
       if (wx.snowIn == null && e) { wx.snowIn = e.snow.p50; wx.snowSrc = '集合预报中位数'; }
     }
+    if (i >= 1 && wx) fitWindow(win, wx.snowIn ?? null);
     if (i >= 1 && wx && !wx.rainLikely) fcSnow += wx.snowIn ?? 0;
-    newSnow[i] = i >= 1 && H.length ? Math.round(depthChange(H, now.getTime(), win.accum[1], fcSnow)) : i >= 1 ? Math.round(0.45 * fcSnow) : 0;
+    newSnow[i] = i >= 1 && H.length ? Math.round(depthChange(HF, now.getTime(), win.accum[1], fcSnow)) : i >= 1 ? Math.round(0.45 * fcSnow) : 0;
     // NWAC wording only describes the days it covers.
     const hints = surfaceHints([i <= 1 ? `${prod?.bottomLine || ''} ${prod?.discussion || ''}` : '', i === 0 ? obsText : ''].join(' '));
-    const surface = H.length ? surfaceAt(H, win.accum[1], { obs: i === 0 ? obs : null, month, hints, now: now.getTime(), lat: z.point[0], lon: z.point[1] }) : null;
-    if (surface) surface.accumIn = Math.round(H.filter(h => h.t > win.accum[0] && h.t <= win.accum[1]).reduce((s, h) => s + h.snowIn, 0) * 10) / 10;
+    const surface = H.length ? surfaceAt(i >= 1 ? HF : H, win.accum[1], { obs: i === 0 ? obs : null, month, hints, now: now.getTime(), lat: z.point[0], lon: z.point[1] }) : null;
+    if (surface) surface.accumIn = Math.round((i >= 1 ? HF : H).filter(h => h.t > win.accum[0] && h.t <= win.accum[1]).reduce((s, h) => s + h.snowIn, 0) * 10) / 10;
     // Layering for future days: the same replay carried on through the forecast hours (the history feed has 8 days ahead).
     const lastH = H.length ? H[H.length - 1].t : 0;
     const spDay = i >= 1 && H.length && win.accum[1] <= lastH
-      ? snowpackAt(H, win.accum[1], { depthIn: depthIn == null ? null : Math.max(0, depthIn + (newSnow[i] || 0)) }) : null;
+      ? snowpackAt(HF, win.accum[1], { depthIn: depthIn == null ? null : Math.max(0, depthIn + (newSnow[i] || 0)) }) : null;
     return {
       date: win.date,
       danger,
@@ -527,7 +541,7 @@ const zones = cfg.zones.map(z => {
     nwacStation: z.nwacStation,
     snowpack: H.length ? snowpackAt(H, now.getTime(), { depthIn }) : null,
     // Daily recap from 7 days back through the forecast hours; days after today are forecast (fc: true).
-    recap: H.length ? recapDays(H, d => pacificDay(d), now.getTime() - 7 * 864e5, H[H.length - 1].t)
+    recap: H.length ? recapDays(HF, d => pacificDay(d), now.getTime() - 7 * 864e5, H[H.length - 1].t)
       .map(r => r.date > pacificDay(now) ? { ...r, fc: true } : r) : [],
     ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p25: d.snow.p25, p50: d.snow.p50, p75: d.snow.p75, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
       tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS,
