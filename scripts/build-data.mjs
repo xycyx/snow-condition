@@ -301,7 +301,8 @@ for (const z of cfg.zones) {
   const B = zoneBands(z), url = ensExtrasUrl(z.point[0], z.point[1], B.ski / 3.28084);
   const fetchX = async () => parseEnsExtras(await get(url, { tries: 1 }), { elevFt: B.ski, topFt: B.top });
   let days = await fetchX().catch(e => e);
-  if (days instanceof Error && /429|limit/i.test(days.message)) { await new Promise(r => setTimeout(r, 61000)); days = await fetchX().catch(e => e); }
+  // One retry: after a minute for a rate limit (429), after 20 s for a dropped connection ("fetch failed") or timeout.
+  if (days instanceof Error) { await new Promise(r => setTimeout(r, /429|limit/i.test(days.message) ? 61000 : 20000)); days = await fetchX().catch(e => e); }
   note('集合预报（山脊风/雪线）', !(days instanceof Error), `${z.id}: ${String(days?.message || '').replace(/https:\/\/\S+?: /, '').slice(0, 120)}`);
   if (!(days instanceof Error) && Object.keys(days).length) ensX[z.id] = { fetched: now.toISOString(), days };
 }
