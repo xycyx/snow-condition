@@ -42,12 +42,12 @@ export function stormStats(rows, now = Date.now()) {
   const depthNow = median(d.slice(-3));
 
   if (snowIdx.length) {
-    // Storms: snow hours joined while the gaps are under 24 h. Take the latest one that amounted
+    // Storms: snow hours joined while the gaps are under 12 h (a longer dry spell ends the storm). Take the latest one that amounted
     // to something (2″ or more of depth, or 0.25″ of water); flurries don't count as a storm.
     const clusters = [];
     for (const i of snowIdx) {
       const c = clusters.at(-1);
-      if (c && rows[i][0] - rows[c[1]][0] < 24 * H) c[1] = i; else clusters.push([i, i]);
+      if (c && rows[i][0] - rows[c[1]][0] < 12 * H) c[1] = i; else clusters.push([i, i]);
     }
     const sizeOf = ([a, b]) => {
       const pre = d.slice(Math.max(0, a - 6), a + 1).filter(v => v != null);
