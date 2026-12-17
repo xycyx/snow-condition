@@ -9,26 +9,17 @@ jobs:
       fail-fast: false
       matrix:
         model:
-          - Qwen/Qwen2.5-3B-Instruct-GGUF/qwen2.5-3b-instruct-q4_k_m.gguf
-          - unsloth/Qwen3-4B-Instruct-2507-GGUF/Qwen3-4B-Instruct-2507-Q4_K_M.gguf
+          - qwen2.5:3b
+          - qwen3:4b-instruct-2507-q4_K_M
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - env:
-          GH_TOKEN: ${{ github.token }}
-        run: |
+      - run: |
           nproc
-          gh release view -R ggml-org/llama.cpp --json tagName,assets -q '.tagName, .assets[].name'; exit 1
-          gh release download -R ggml-org/llama.cpp -p '*bin-ubuntu-x64.*' -D /tmp/llama
-          cd /tmp/llama && ls && (for f in *.zip; do [ -f "$f" ] && unzip -q "$f"; done; for f in *.tar.gz; do [ -f "$f" ] && tar xzf "$f"; done; true) && find . -name llama-server
-          m="${{ matrix.model }}"; repo="${m%/*}"; file="${m##*/}"
-          time curl -sSL -o /tmp/model.gguf "https://huggingface.co/$repo/resolve/main/$file"
-          ls -la /tmp/model.gguf
-          srv=$(find /tmp/llama -name llama-server | head -1)
-          (cd "$(dirname $srv)" && ./llama-server -m /tmp/model.gguf -c 4096 --port 8080 > /tmp/srv.log 2>&1 &)
-          for i in $(seq 60); do curl -sf localhost:8080/health >/dev/null && break; sleep 2; done
-          tail -3 /tmp/srv.log
+          time (curl -fsSL https://ollama.com/install.sh | sh)
+          (ollama serve > /tmp/srv.log 2>&1 &) ; sleep 3
+          time ollama pull ${{ matrix.model }}
       - run: |
           cat > /tmp/p.mjs <<'JS'
           import { TRANSLATE_PARA } from '/home/runner/work/wa-backcountry/wa-backcountry/scripts/translate.mjs';
@@ -39,10 +30,10 @@ jobs:
           ];
           for (const t of texts) {
             const t0 = Date.now();
-            const r = await fetch('http://localhost:8080/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ temperature: 0.1, messages: [{ role: 'system', content: TRANSLATE_PARA }, { role: 'user', content: t }] }) });
+            const r = await fetch('http://localhost:11434/v1/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ model: process.env.M, temperature: 0.1, messages: [{ role: 'system', content: TRANSLATE_PARA }, { role: 'user', content: t }] }) });
             const j = await r.json();
             console.log(((Date.now() - t0) / 1000).toFixed(1) + 's', JSON.stringify(j.choices?.[0]?.message?.content), j.usage?.completion_tokens);
           }
           JS
-          node /tmp/p.mjs
+          M='${{ matrix.model }}' node /tmp/p.mjs
