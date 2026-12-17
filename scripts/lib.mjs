@@ -558,7 +558,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   if (pass?.chains) { sayN(`${pass.name}：要求雪链`, false, `${pass.name}: chains required`); }
   else if (pass?.traction) { sayN(`${pass.name}：建议雪地胎`, null, `${pass.name}: traction tires advised`); }
   const road = roadOpen(zone, date);
-  if (gate?.closed?.has(date)) { blocked = true; sayN(gate.note, false, gate.noteEn); }
+  if (gate?.closed?.has(date)) { blocked = true; const md = date.slice(5).replace('-', '/'); sayN(`NPS：Longmire–Paradise 闸门关闭，${md} 预计不开`, false, `NPS: Longmire–Paradise gate closed, not expected to open ${md}`); }
   else if (!road.open) { blocked = true; sayN(road.note, false, road.noteEn); }
   else if (road.note) sayN(road.note, true, road.noteEn);
   if (zone.accessNote) sayN(zone.accessNote, null, zone.accessNoteEn);
