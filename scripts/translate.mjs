@@ -41,3 +41,60 @@ Rules:
   and place names (zones, peaks, passes, ski areas, stations).
 - Everything else in natural, concise Chinese a skier would write; no notes, no added advice.
 - Answer with one JSON object only: {"<id>": "<Chinese>", ...}, one entry per input id, no prose, no code fence.`;
+
+/** Split [{id,text}] into batches of about `maxChars` English characters. */
+export function batches(items, maxChars) {
+  const out = []; let cur = [], n = 0;
+  for (const it of items) {
+    if (cur.length && n + it.text.length > maxChars) { out.push(cur); cur = []; n = 0; }
+    cur.push(it); n += it.text.length;
+  }
+  if (cur.length) out.push(cur);
+  return out;
+}
+
+/** Pull the first JSON object out of a model answer (tolerates a code fence). */
+export function parseJsonAnswer(s) {
+  const t = String(s || '').replace(/^```(?:json)?\s*/i, '').replace(/```\s*$/, '');
+  const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b <= a) throw new Error('no JSON in answer');
+  return JSON.parse(t.slice(a, b + 1));
+}
+
+/**
+ * Translate on GitHub Actions with GitHub Models (free, authenticated by the workflow's own GITHUB_TOKEN with
+ * `permissions: models: read`; no key to keep). Free limits are small (per minute, per day and about 8k input
+ * tokens per request), so this sends small batches, only for paragraphs not translated before, and stops at the
+ * first rate-limit answer: whatever is left stays English and is tried again on the next build.
+ * → { tr: {id: zh}, done, left, errors }
+ */
+export async function translateGithubModels(items, { token, model = 'openai/gpt-4o-mini', maxBatches = 12, maxChars = 3500, fetchImpl = fetch, log = () => {} } = {}) {
+  const tr = {}, errors = [];
+  const all = batches(items, maxChars);
+  let done = 0;
+  for (const [i, b] of all.slice(0, maxBatches).entries()) {
+    const user = JSON.stringify(Object.fromEntries(b.map(x => [x.id, x.text])));
+    let res;
+    try {
+      res = await fetchImpl('https://models.github.ai/inference/chat/completions', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ model, temperature: 0.2, messages: [{ role: 'system', content: TRANSLATE_SYSTEM }, { role: 'user', content: user }] }),
+        signal: AbortSignal.timeout(90_000),
+      });
+    } catch (e) { errors.push(`批次 ${i + 1}: ${e.message}`); break; }
+    if (!res.ok) {
+      errors.push(`批次 ${i + 1}: HTTP ${res.status} ${(await res.text().catch(() => '')).slice(0, 160)}`);
+      if (res.status === 429 || res.status === 401 || res.status === 403) break;
+      continue;
+    }
+    try {
+      const j = await res.json();
+      const ans = parseJsonAnswer(j.choices?.[0]?.message?.content);
+      for (const x of b) if (typeof ans[x.id] === 'string' && ans[x.id].trim()) { tr[x.id] = ans[x.id].trim(); done++; }
+      log(`  翻译批次 ${i + 1}/${all.length}：${b.length} 段`);
+    } catch (e) { errors.push(`批次 ${i + 1}: ${e.message}`); }
+    if (i + 1 < Math.min(all.length, maxBatches)) await new Promise(r => setTimeout(r, 4500));
+  }
+  return { tr, done, left: items.length - done, errors };
+}

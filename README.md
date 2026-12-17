@@ -158,3 +158,7 @@ crontab -e
 
 ### 测试构建不重新拉天气
 每 6 小时的定时运行和手动运行（Run workflow）会重新拉所有数据，并把 API 响应和直播截图存进 GitHub Actions 缓存。push 触发的构建只用来测网页和管线：用 18 小时内缓存的响应重新解析、打分，跳过 NWAC 观测和摄像头抓取。想在 push 时强制刷新，在 commit message 里写 `[refresh]`。手动运行时把 refresh 勾掉，也只用缓存。
+
+### 每次 build 自动翻译
+
+Actions 每次 build 用 GitHub Models（`openai/gpt-4o-mini`，用这次运行自带的 `GITHUB_TOKEN`，workflow 里 `permissions: models: read`，不需要任何 key，免费）把还没有中文的 NWAC 段落翻译成中文。已有译文从三处合并：`ai/translations.json`（本地 Claude 生成）、已部署页面的 `data.tr`、Actions 缓存 `.station-hist/translations.json`，所以每段只翻译一次。免费额度很小（每分钟/每天请求数有限），遇到限流就停下，剩下的段落保持英文，下次 build 再试。`TRANSLATE=0` 关掉；`TRANSLATE_MODEL` 换模型。

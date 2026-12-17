@@ -420,10 +420,12 @@ details.orig[open] .en{display:block;font-size:.92em;color:var(--mute)}
 div.zh{margin:0 0 .7em;line-height:1.6}
 /* ⓘ explanation folds */
 details.note{margin:6px 0}
-details.note>summary{display:inline-block;cursor:pointer;font-size:11px;color:var(--mute);list-style:none;padding:1px 6px;border:1px solid var(--line);border-radius:10px}
+details.note>summary{display:inline-block;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--accent,#2b6cb0);background:color-mix(in srgb,var(--accent,#2b6cb0) 9%,transparent);list-style:none;padding:3px 10px;border:1px solid color-mix(in srgb,var(--accent,#2b6cb0) 35%,transparent);border-radius:12px}
+details.note[open]>summary{opacity:.8}
 details.note>summary::-webkit-details-marker{display:none}
 details.note[open]>summary{margin-bottom:4px}
 details.note>.fine{max-width:80ch}
 .legend.mini{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:6px 0 0}
 .legend.mini i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
 .legend.mini .lg-day{background:#2171b5}.legend.mini .lg-night{background:#3f3a8f}
+table.heat td.x .xg{display:block;font-size:10px;line-height:1.1}

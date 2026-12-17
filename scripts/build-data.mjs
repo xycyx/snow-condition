@@ -15,7 +15,7 @@ import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
-import { collectTexts } from './translate.mjs';
+import { collectTexts, translateGithubModels } from './translate.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
@@ -586,16 +586,40 @@ if (process.env.ANTHROPIC_API_KEY) {
 } else {
   status['AI 总结'] = { ok: 0, fail: 0, errors: [local?.summary ? `本地总结已过期（${local.generated}）` : '没有 AI 总结：未设置 ANTHROPIC_API_KEY，也没有 ai/summary.json'] };
 }
-// Chinese translations of the NWAC text (ai/translations.json, made by scripts/local-summary.mjs): only the
-// paragraphs on this page, so a stale file simply leaves new paragraphs in English.
+// Chinese translations of the NWAC text. Kept from three places: ai/translations.json (made on the owner's
+// computer by scripts/local-summary.mjs), the deployed page's own data.tr, and the Actions cache. Paragraphs
+// still missing are translated here with GitHub Models (free, the workflow's GITHUB_TOKEN) when available;
+// anything that fails stays English and is tried again next build.
 {
+  const all = collectTexts(data);
+  const known = {};
   let trFile = null;
   try { trFile = JSON.parse(await readFile(join(root, 'ai/translations.json'), 'utf8')); } catch {}
-  const all = collectTexts(data);
-  data.tr = Object.fromEntries(all.filter(x => trFile?.tr?.[x.id]).map(x => [x.id, trFile.tr[x.id]]));
+  const trCacheFile = join(root, '.station-hist', 'translations.json');
+  let trCache = {};
+  try { trCache = JSON.parse(await readFile(trCacheFile, 'utf8')); } catch {}
+  Object.assign(known, trCache, previous?.tr || {}, trFile?.tr || {});
+  const missing = all.filter(x => !known[x.id]);
+  const errs = [];
+  let fresh = 0;
+  const token = process.env.GITHUB_TOKEN;
+  if (missing.length && token && process.env.TRANSLATE !== '0') {
+    const r = await translateGithubModels(missing, { token, model: process.env.TRANSLATE_MODEL || undefined, log: console.log });
+    Object.assign(known, r.tr);
+    fresh = r.done;
+    errs.push(...r.errors.slice(0, 3));
+    if (r.left) errs.push(`${r.left} 段这次没翻译，下次 build 再试`);
+  } else if (missing.length && !token) errs.push('没有 GITHUB_TOKEN：新段落保持英文');
+  data.tr = Object.fromEntries(all.filter(x => known[x.id]).map(x => [x.id, known[x.id]]));
+  // Keep the current page's translations plus the newest cached ones (bounded) for the next build.
+  try {
+    await mkdir(dirname(trCacheFile), { recursive: true });
+    const keep = Object.entries({ ...trCache, ...data.tr }).slice(-600);
+    await writeFile(trCacheFile, JSON.stringify(Object.fromEntries(keep)));
+  } catch {}
   const k = Object.keys(data.tr).length;
-  status['中文翻译'] = { ok: k ? 1 : 0, fail: 0, errors: [trFile ? `${k}/${all.length} 段有中文（${trFile.generated}）` : '没有 ai/translations.json：在自己电脑上跑 scripts/local-summary.mjs'] };
-  console.log(`  中文翻译：${k}/${all.length} 段`);
+  status['中文翻译'] = { ok: k ? 1 : 0, fail: errs.length && !fresh && missing.length ? 1 : 0, errors: [`${k}/${all.length} 段有中文${fresh ? `（这次新翻译 ${fresh} 段，GitHub Models）` : ''}`, ...errs] };
+  console.log(`  中文翻译：${k}/${all.length} 段，新翻译 ${fresh}`);
 }
 data.status = status;
 

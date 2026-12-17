@@ -16,6 +16,7 @@ permissions:
   contents: read
   pages: write
   id-token: write
+  models: read     # GitHub Models: free Chinese translation of the NWAC text with this run's GITHUB_TOKEN
 
 concurrency:
   group: pages
@@ -68,6 +69,7 @@ jobs:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           OBS_FILE: ${{ env.REFRESH == 'true' && format('{0}/obs.json', runner.temp) || '' }}
           CAMS_FILE: ${{ env.REFRESH == 'true' && format('{0}/cams.json', runner.temp) || '' }}
           HTTP_CACHE_DIR: .http-cache
