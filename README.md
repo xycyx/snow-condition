@@ -83,7 +83,7 @@ crontab -e
 页面右上角可以切到“北美”：美国（含阿拉斯加）和加拿大 43 个热门野雪区，`scripts/build-na.mjs` 生成 `site/data/na.json`。
 
 - 雪崩预报：美国全部预报区来自 avalanche.org（`map-layer` 一次拿到所有中心的多边形和今天的等级，配置的点所在区再取分海拔的今明两天），加拿大来自 Avalanche Canada（api.avalanche.ca）。每个点落在哪个预报区按多边形自动判断。
-- 天气：ECMWF / GEFS 集合预报（Open-Meteo，6 个点一个请求，遇到每分钟限额会等一分钟再试）。
+- 天气：ECMWF / GEFS 集合预报（Open-Meteo，6 个点一个请求）。为了不超 Open-Meteo 的限额，集合预报最多每 12 小时取一次（ECMWF/GEFS 本来一天也只更新两次），中间的运行沿用上次部署的 na.json；遇到每小时限额就停，没取到的区沿用上次的数据。
 - 指数比华盛顿州简单：没有积雪深度、雪面历史、坡向模型和用户观测，规则写在页面的 ⓘ 里。
 - 区域列表在 `config/na-zones.json`：`lat/lon` 要落在预报区里面，`skiFt` 是滑雪海拔（天气按这个高度算），`topFt` 是山脊高度（山脊风）。这些海拔是初稿估计，随便改。
 

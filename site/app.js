@@ -958,7 +958,7 @@ function naMapDraw() {
   }
 }
 
-const naMeta = () => { if (na) $('#meta').textContent = T(`北美数据更新于 ${fmtTime(na.generated)}（${ago(na.generated)}）`, `North America updated ${fmtTime(na.generated)} (${ago(na.generated)})`); };
+const naMeta = () => { if (na) $('#meta').textContent = T(`雪崩预报更新于 ${fmtTime(na.generated)}（${ago(na.generated)}）· 集合预报每 12 小时更新，上次 ${fmtTime(na.ensFetched)}`, `Avalanche forecasts updated ${fmtTime(na.generated)} (${ago(na.generated)}) · ensembles every 12 h, last ${fmtTime(na.ensFetched)}`); };
 function naTable() {
   const rows = naSorted().map(z => {
     const d = z.days[naDay] || {}, e = z.ens[naDay] || {};

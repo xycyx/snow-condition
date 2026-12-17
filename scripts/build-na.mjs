@@ -22,8 +22,11 @@ const safe = async (src, fn) => { try { const v = await fn(); note(src, true); r
 // Same response cache as build-data.mjs (HTTP_CACHE_DIR, HTTP_CACHE_MAX_AGE_H for test builds).
 const CACHE_DIR = process.env.HTTP_CACHE_DIR;
 const CACHE_MAX_MS = Number(process.env.HTTP_CACHE_MAX_AGE_H || 0) * 3600e3;
-async function get(url, { tries = 3 } = {}) {
-  const f = CACHE_DIR && join(CACHE_DIR, createHash('sha1').update(url).digest('hex') + '.json');
+// Set once Open-Meteo says the hourly or daily limit is spent: no more requests to it this run.
+let omBlocked = false;
+async function get(url, { tries = 3, noCache = false } = {}) {
+  if (omBlocked && url.includes('open-meteo.com')) throw new Error('Open-Meteo limit reached earlier in this run');
+  const f = !noCache && CACHE_DIR && join(CACHE_DIR, createHash('sha1').update(url).digest('hex') + '.json');
   if (f && CACHE_MAX_MS) {
     try { if (Date.now() - (await stat(f)).mtimeMs < CACHE_MAX_MS) return JSON.parse(await readFile(f, 'utf8')).v; } catch {}
   }
@@ -37,7 +40,9 @@ async function get(url, { tries = 3 } = {}) {
       return v;
     } catch (e) {
       err = e;
-      // Open-Meteo's per-minute limit (ensembles weigh many calls each): wait for the next minute.
+      // Open-Meteo: an hourly or daily limit won't lift during this run (the runner's IP is shared): stop.
+      // The per-minute limit (ensembles weigh many calls each): wait for the next minute.
+      if (/HTTP 429/.test(e.message) && /hourly|daily/i.test(e.message)) { omBlocked = true; break; }
       await new Promise(r => setTimeout(r, /HTTP 429/.test(e.message) ? 61000 : 2000 * (i + 1)));
     }
   }
@@ -107,9 +112,21 @@ await Promise.all([...new Set(Object.values(zoneAv).filter(f => f.center !== 'Av
 }));
 
 // ---- ensembles, several locations per request ----
+// ECMWF ENS and GEFS update twice a day and 43 points weigh a lot against Open-Meteo's limits, so the ensembles are
+// fetched at most every NA_ENS_MAX_AGE_H hours (default 11); in between, and for any zone a run could not fetch,
+// the rows of the last deployed na.json are reused. Avalanche forecasts above are fetched every run.
+const repo = process.env.GITHUB_REPOSITORY;
+const previous = process.env.NA_PREVIOUS_FILE ? JSON.parse(await readFile(process.env.NA_PREVIOUS_FILE, 'utf8')) : repo ? await (async () => {
+  const [o, n] = repo.split('/');
+  try { return await get(`https://${o.toLowerCase()}.github.io/${n}/data/na.json?t=${Date.now()}`, { tries: 1, noCache: true }); } catch { return null; }
+})() : null;
+const prevZ = new Map((previous?.zones || []).map(z => [z.id, z]));
+const ensAge = previous?.ensFetched ? (Date.now() - Date.parse(previous.ensFetched)) / 3600e3 : Infinity;
+const fetchEns = process.env.NA_ENS_FORCE === '1' || ensAge >= Number(process.env.NA_ENS_MAX_AGE_H || 11);
+console.log(fetchEns ? 'Fetching ensembles' : `Reusing ensembles from ${previous.ensFetched} (${ensAge.toFixed(1)} h old)`);
 const BATCH = 6;
 const ens = {}, extras = {}, tzOf = {};
-for (let i = 0; i < zones.length; i += BATCH) {
+for (let i = 0; fetchEns && !omBlocked && i < zones.length; i += BATCH) {
   const b = zones.slice(i, i + BATCH);
   const lat = b.map(z => z.lat), lon = b.map(z => z.lon), el = b.map(z => z.skiFt / 3.28084);
   const arr = j => Array.isArray(j) ? j : [j];
@@ -127,11 +144,13 @@ const localDay = off => new Date(now.getTime() + (off || 0) * 1000).toISOString(
 const r1 = v => v == null ? null : Math.round(v * 10) / 10;
 
 const outZones = zones.map(z => {
-  const t = tzOf[z.id] || {};
-  const today = localDay(t.off ?? -8 * 3600);
+  const P = prevZ.get(z.id);
+  const fresh = !!ens[z.id]?.length;
+  const t = fresh ? tzOf[z.id] : { tz: P?.tz, off: P?.utcOffset };
+  const today = localDay(t?.off ?? -8 * 3600);
   const all = ens[z.id] || [];
   const X = extras[z.id] || {};
-  const rows = all.map(d => ({ date: d.date, p10: d.snow.p10, p25: d.snow.p25, p50: d.snow.p50, p75: d.snow.p75, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
+  const rows = !fresh ? [...(P?.before || []), ...(P?.ens || [])] : all.map(d => ({ date: d.date, p10: d.snow.p10, p25: d.snow.p25, p50: d.snow.p50, p75: d.snow.p75, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
     tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS,
     rain: d.rainP50, water: d.waterP50, wind: X[d.date]?.wind || null, snowLevel: X[d.date]?.snowLevel || null, sky: X[d.date]?.sky || null }));
   const i0 = Math.max(0, rows.findIndex(r => r.date === today));
@@ -145,18 +164,20 @@ const outZones = zones.map(z => {
     if (b && b.ntl > 0) return { btl: b.btl, ntl: b.ntl, atl: b.atl };
     return k === 0 && f.level > 0 ? { level: f.level } : null;
   };
-  const days = rows.slice(i0).map((e, k) => {
+  const days = rows.slice(i0, i0 + 16).map((e, k) => {
     const s = naSki(rows[i0 + k - 1], e, z);
     const danger = dangerOn(e.date, k);
     return { date: e.date, ski: s?.ski ?? null, newIn: s?.newIn ?? null, reasons: s?.reasons || [], danger, safety: naSafety(danger) };
   });
   return {
-    id: z.id, name: z.name, region: z.region, lat: z.lat, lon: z.lon, skiFt: z.skiFt, topFt: z.topFt, tz: t.tz || null,
+    id: z.id, name: z.name, region: z.region, lat: z.lat, lon: z.lon, skiFt: z.skiFt, topFt: z.topFt, tz: t?.tz || null,
     av: f ? { center: f.center, centerName: f.centerName, zone: f.name, link: f.link, offSeason: f.offSeason || undefined,
       published: f.center === 'AvCan' ? f.prod?.issued : usProd[f.id]?.published, bottomLine: usProd[f.id]?.bottomLine?.slice(0, 600) || undefined,
       problems: (usProd[f.id]?.problems || []).map(p => p.name) } : null,
     ens: rows.slice(i0, i0 + 16),
-    weeks: all.length ? weekTotals(all.slice(i0)) : null,
+    // Weekly totals need the members, so a reused zone keeps the weeks it was fetched with.
+    weeks: fresh ? weekTotals(all.slice(i0)) : P?.weeks || null,
+    before: rows.slice(0, i0), ensAt: fresh ? now.toISOString() : P?.ensAt || null, utcOffset: t?.off ?? null,
     days,
   };
 });
@@ -164,6 +185,8 @@ const outZones = zones.map(z => {
 const feat = f => ({ type: 'Feature', id: f.id, properties: { center: f.center, centerName: f.centerName, name: f.name, level: f.level, off: f.offSeason || undefined, link: f.link }, geometry: shrink(f.geometry) });
 const data = {
   generated: now.toISOString(),
+  // Oldest ensemble among the zones: the next run fetches again once it is NA_ENS_MAX_AGE_H old.
+  ensFetched: outZones.map(z => z.ensAt).filter(Boolean).sort()[0] || null,
   zones: outZones,
   areas: { type: 'FeatureCollection', features: [...usFeatures, ...caFeatures].map(feat).filter(f => f.geometry) },
   status,
