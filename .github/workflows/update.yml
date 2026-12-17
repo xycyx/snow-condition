@@ -68,7 +68,6 @@ jobs:
           SYNOPTIC_TOKEN: ${{ secrets.SYNOPTIC_TOKEN }}
           WINDY_API_KEY: ${{ secrets.WINDY_API_KEY }}
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}   # optional: translate new NWAC text on every build
           OBS_FILE: ${{ env.REFRESH == 'true' && format('{0}/obs.json', runner.temp) || '' }}
           CAMS_FILE: ${{ env.REFRESH == 'true' && format('{0}/cams.json', runner.temp) || '' }}
           HTTP_CACHE_DIR: .http-cache

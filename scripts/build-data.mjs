@@ -15,7 +15,7 @@ import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
-import { collectTexts, translateChat } from './translate.mjs';
+import { collectTexts } from './translate.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
@@ -588,8 +588,7 @@ if (process.env.ANTHROPIC_API_KEY) {
 }
 // Chinese translations of the NWAC text. Kept from three places: ai/translations.json (made on the owner's
 // computer by scripts/local-summary.mjs), the deployed page's own data.tr, and the Actions cache.
-// Paragraphs still missing are translated here only if the owner adds OPENAI_API_KEY (GitHub Models, the free
-// option, was retired); otherwise they stay English until the owner's computer runs scripts/local-summary.mjs.
+// Paragraphs still missing stay English until Claude (scripts/local-summary.mjs) translates them.
 {
   const all = collectTexts(data);
   const known = {};
@@ -600,16 +599,7 @@ if (process.env.ANTHROPIC_API_KEY) {
   try { trCache = JSON.parse(await readFile(trCacheFile, 'utf8')); } catch {}
   Object.assign(known, trCache, previous?.tr || {}, trFile?.tr || {});
   const missing = all.filter(x => !known[x.id]);
-  const errs = [];
-  let fresh = 0;
-  const token = process.env.OPENAI_API_KEY;
-  if (missing.length && token && process.env.TRANSLATE !== '0') {
-    const r = await translateChat(missing, { token, model: process.env.TRANSLATE_MODEL || undefined, log: console.log });
-    Object.assign(known, r.tr);
-    fresh = r.done;
-    errs.push(...r.errors.slice(0, 3));
-    if (r.left) errs.push(`${r.left} 段这次没翻译，下次 build 再试`);
-  } else if (missing.length && !token) errs.push(`${missing.length} 段新文字还是英文：在自己电脑上跑 scripts/local-summary.mjs（或加 OPENAI_API_KEY）`);
+  const errs = missing.length ? [`${missing.length} 段新文字还是英文：等本地 Claude（scripts/local-summary.mjs）翻译`] : [];
   data.tr = Object.fromEntries(all.filter(x => known[x.id]).map(x => [x.id, known[x.id]]));
   // Keep the current page's translations plus the newest cached ones (bounded) for the next build.
   try {
@@ -618,8 +608,8 @@ if (process.env.ANTHROPIC_API_KEY) {
     await writeFile(trCacheFile, JSON.stringify(Object.fromEntries(keep)));
   } catch {}
   const k = Object.keys(data.tr).length;
-  status['中文翻译'] = { ok: k ? 1 : 0, fail: errs.length && !fresh && missing.length ? 1 : 0, errors: [`${k}/${all.length} 段有中文${fresh ? `（这次新翻译 ${fresh} 段）` : ''}`, ...errs] };
-  console.log(`  中文翻译：${k}/${all.length} 段，新翻译 ${fresh}`);
+  status['中文翻译'] = { ok: k ? 1 : 0, fail: 0, errors: [`${k}/${all.length} 段有中文`, ...errs] };
+  console.log(`  中文翻译：${k}/${all.length} 段`);
 }
 data.status = status;
 
