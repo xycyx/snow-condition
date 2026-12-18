@@ -35,7 +35,7 @@ A personal web page for backcountry skiing in Washington State. You can add it t
   - A Windy tab embeds model maps (ECMWF, GFS, ICON, NAM, HRRR: accumulated snow, precipitation type, wind, gusts, temperature) for when point forecasts are unreliable and the pattern is easier to see on a map.
 - **Claude-written weather text** (optional; see "Claude summary" below):
   - Claude writes only about the weather. It never recommends or ranks zones.
-  - It writes the big-picture paragraph, the forecast-discussion points, an explainer of this week's weather systems, notes on where models disagree, and a one-line gist plus tags for each observation.
+  - It writes the big-picture paragraph, the forecast-discussion points, an explainer of this week's weather systems (each section can carry a live NOAA image, Cliff Mass-style: water-vapour or GeoColor satellite, radar, OPC surface and 500 hPa maps, WPC fronts and 3-day precipitation, the Quillayute sounding; see `scripts/figs.mjs`. Every build checks the links and shows only images that load right then), notes on where models disagree, and a one-line gist plus tags for each observation.
   - The style follows an NWAC forecaster discussion: time order, short sentences, few numbers, and a clear statement of confidence.
 - **NWAC field observations**:
   - avalanche.org's observation API only answers requests coming from nwac.us pages. So the Actions run opens nwac.us/observations in a headless browser (Playwright) like an ordinary visitor, clicks through the first pages, and records the observation lists the page receives (`scripts/nwac-obs.mjs`).

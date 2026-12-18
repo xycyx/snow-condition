@@ -4,6 +4,7 @@
 import { createHash } from 'node:crypto';
 import Anthropic from '@anthropic-ai/sdk';
 import { afdSections } from './brief.mjs';
+import { FIGS } from './figs.mjs';
 
 const MODEL = 'claude-opus-5-5';
 const MAX_AGE_H = 6;
@@ -28,6 +29,7 @@ WHAT TO WRITE:
 - "weatherBriefEn": the same paragraph written in English (not a word-for-word translation).
 - "discussion.points": 5–7 key points from the NWAC and NWS discussions, in time order, each with its source ("NWAC" / "NWS Seattle" / …) and a Chinese and an English version. One or two short sentences each. Faithful to what they wrote, including their confidence.
 - "discussion.lesson": 3–5 short sections in Chinese for a skier who wants to understand mountain weather. Each takes one thing that is happening this week (e.g. why the snow line goes up Friday, why the east slopes get less, why the snow gets lighter behind the front) and explains it the way a forecaster would over a beer: what is going on, why, and how you would see it on the stations or in the next forecast. Start from this week's weather, not from a definition. Give the English name of the feature once. 100–200 Chinese characters each. Accurate meteorology. Only features that are in this forecast.
+  Each lesson can point at one live NOAA image that shows it, the way Cliff Mass puts a satellite picture or a weather map next to his explanation: "fig" is one of ${Object.entries(FIGS).map(([k, f]) => `"${k}" (${f.en})`).join(', ')}, or "" if none fits; "figLook" says in Chinese, in one or two sentences, what to look for in that image this week (where the plume, front, trough, band or inversion should be). You cannot see the image: go by what the discussions say, and word it as what to look for, not as a description of the picture. Use each image at most once. Prefer the image that best shows the week's main feature for the first lesson.
 - "disagreements": for each item in "flagged", which way the models split and what that would mean, one or two plain sentences in Chinese.
 - "obsNotes": for every item in "observationsToRead": its id, a one-sentence Chinese gist of what the observer found (surface, instability, weather, access; snow-science terms stay English), and 2–6 tags. Each tag: "zh" (short Chinese label; wind slab, rain crust, surface hoar, facets, graupel, wind buff, whiteout stay English), "en", and "kind": inst (shooting cracks, collapsing, avalanches, failed tests), ok (looked and found no instability), surf (snow surface), wx (weather), access (cover, obstacles, road/trail). Only what the text says.
 - Use only the data given; if something is missing, say so instead of guessing.`;
@@ -56,8 +58,8 @@ export const SCHEMA = {
         lesson: {
           type: 'array',
           items: {
-            type: 'object', additionalProperties: false, required: ['title', 'body'],
-            properties: { title: { type: 'string' }, body: { type: 'string' } },
+            type: 'object', additionalProperties: false, required: ['title', 'body', 'fig', 'figLook'],
+            properties: { title: { type: 'string' }, body: { type: 'string' }, fig: { type: 'string', enum: ['', ...Object.keys(FIGS)] }, figLook: { type: 'string' } },
           },
         },
       },

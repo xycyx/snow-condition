@@ -492,3 +492,13 @@ table.tl tr.fc{background:light-dark(#f4f7fa,#111d26)}
 #mapTabs button{border:1px solid light-dark(#b9c6d1,#2b3c48);background:var(--card)}
 #mapTabs button[aria-pressed=true]{border-color:var(--top)}
 .tabhint{font-size:12px;opacity:.75;margin:4px 0 0}
+/* 收起 button at the bottom of a long open fold */
+.foldup{display:block;margin:10px auto 4px;padding:6px 16px;min-height:36px;font-size:13.5px;color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,transparent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:18px;cursor:pointer;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Live NOAA teaching figures in the weather explainer */
+.figs{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:6px 0 4px}
+figure.wxfig{margin:10px 0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}
+figure.wxfig img{display:block;width:100%;height:auto;max-height:70vh;object-fit:contain;background:#000}
+figure.wxfig figcaption{padding:8px 12px;font-size:13.5px;line-height:1.55}
+figure.wxfig details.figread>summary{font-size:13px;min-height:28px;padding:4px 0}
+figure.wxfig details.figread p{margin:0 0 6px}
+.figmore a{white-space:nowrap}

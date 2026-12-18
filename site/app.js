@@ -19,6 +19,11 @@ function trP(s, lead = '') {
   return zh ? `<div class="zh">${L}${esc(zh)} <details class="orig"><summary>EN</summary><span class="en">${esc(t)}</span></details></div>` : `<p class="en">${L}${esc(t)}</p>`;
 }
 // Explanations fold behind a small ⓘ so the numbers and legends get the attention.
+// A live NOAA image with what to look for: this week's note (AI, from the discussions) and how to read the chart.
+const figHtml = (f, now = '') => `<figure class="wxfig"><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(EN ? f.title.en : f.title.zh)}" loading="lazy" decoding="async" onerror="this.closest('figure').remove()"></a>
+  <figcaption><b>${esc(EN ? f.title.en : f.title.zh)}</b>${f.why ? ` · ${esc(EN ? f.why.en : f.why.zh)}` : ''}${now ? `<br>${T('这周看', 'This week, look for')}：${esc(now)}` : ''}
+  <details class="more figread"><summary>${T('这张图怎么看', 'How to read this map')}</summary><p>${esc(EN ? f.look.en : f.look.zh)}</p></details>
+  <span class="fine">${T('实时图，打开时的最新一张', 'Live image, latest when you open it')} · <a href="${esc(f.page)}" target="_blank" rel="noopener">${esc(f.credit)}</a></span></figcaption></figure>`;
 const note = (html, zh = '怎么看', en = 'How to read') => `<details class="note"><summary>ⓘ ${T(zh, en)} ▾</summary><div class="fine">${html}</div></details>`;
 const trParas = s => String(s || '').split(/\n+/).map(t => t.trim()).filter(Boolean);
 const EN = window.LANG === 'en';
@@ -218,7 +223,18 @@ function renderPick() {
   const head = A?.headline ? (EN ? A.headline.en : A.headline.zh) : (EN ? b.headline.en : b.headline.zh);
   const story = A ? (EN ? A.weatherBriefEn || b.text.en : A.weatherBrief) : (EN ? b.text.en : b.text.zh);
   const pts = (disc?.points?.length ? disc.points : b.points || []).map(p => `<li><span class="fine">${esc(p.src)}</span> ${esc(EN ? p.en : p.zh)}</li>`).join('');
-  const lesson = (disc?.lesson || []).map(l => `<h4>${esc(l.title)}</h4><p>${esc(l.body)}</p>`).join('');
+  const F = data.figs, figById = Object.fromEntries([...(F?.main || []), ...(F?.more || [])].map(f => [f.id, f]));
+  const usedFig = new Set();
+  const lesson = (disc?.lesson || []).map(l => {
+    const f = l.fig && !usedFig.has(l.fig) && figById[l.fig];
+    if (f) usedFig.add(f.id);
+    return `<h4>${esc(l.title)}</h4><p>${esc(l.body)}</p>${f ? figHtml(f, l.figLook) : ''}`;
+  }).join('');
+  // No lesson pointed at an image: the build's own pick (from what the discussions talk about) leads.
+  const figTop = usedFig.size ? '' : (F?.main || []).map(f => figHtml(f)).join('');
+  const topIds = usedFig.size ? [] : (F?.main || []).map(f => f.id);
+  const figMore = Object.values(figById).filter(f => !usedFig.has(f.id) && !topIds.includes(f.id));
+  const moreHtml = figMore.length ? `<p class="fine figmore">${T('更多实时天气图', 'More live maps')}：${figMore.map(f => `<a href="${esc(f.url)}" target="_blank" rel="noopener">${esc(EN ? f.title.en : f.title.zh)}</a>`).join(' · ')}</p>` : '';
   const src = b.sources || {};
   $('#pick').innerHTML = `<div class="hero big">
       <div>
@@ -230,7 +246,7 @@ function renderPick() {
         <p class="slrnote fine"><b>SLR</b>${T('（雪水比）：1 英寸水能下出几英寸雪，比如 10:1 就是 1″ 水 = 10″ 雪。数字越大雪越轻：15:1 以上是轻粉，Cascades 平均约 10:1，8:1 以下又湿又重。', ' (snow-to-liquid ratio): inches of snow from one inch of water; 10:1 means 1″ of water makes 10″ of snow. Higher is lighter: 15:1 and up is light powder, the Cascades average about 10:1, under 8:1 is wet and heavy.')}</p>
         ${note(`${halves ? T('每天两根柱：<b>白天</b>（6–18 点）和<b class="nt">夜间</b>（18 点–次日 6 点）；顶上是两者合计。深色 = 各区新雪中位数，浅色 = 最多的区域，滑雪海拔。<b class="fzk">橙线</b>：冻结高度（各区中位数，0–8,000 ft，标的是白天的值）。🌧：有区域滑雪海拔可能下雨。彩色小字：SLR。点一天切换。', 'Two bars a day: <b>day</b> (6 am–6 pm) and <b class="nt">night</b> (6 pm–6 am); the number on top is both together. Dark = median new snow across zones, light = the snowiest zone, at skiing elevation. <b class="fzk">Orange line</b>: freezing level (median across zones, 0–8,000 ft; labels are the daytime value). 🌧: rain possible at skiing elevation somewhere. Coloured ratio: snow-to-liquid. Tap a day to switch.') : T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：SLR。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio. Tap a day to switch.')}`, '柱子和橙线怎么看', 'Bars and orange line')}
         ${pts ? `<details class="more disc"><summary>${disc?.points?.length ? T('预报员讨论要点 · 天气系统详解', 'Forecaster discussion · how the weather works') : T('预报员讨论要点（关键词提取）', 'Forecaster discussion points (keywords)')}</summary><ul>${pts}</ul>
-          ${lesson ? `<div class="lesson"><h3>${T('看懂这周的天气', 'Understanding this week’s weather')}${EN ? ' <span class="fine">(in Chinese)</span>' : ''}</h3>${lesson}</div>` : ''}
+          ${lesson || figTop || moreHtml ? `<div class="lesson"><h3>${T('看懂这周的天气', 'Understanding this week’s weather')}${EN && lesson ? ' <span class="fine">(in Chinese)</span>' : ''}</h3>${figTop ? `<div class="figs">${figTop}</div>` : ''}${lesson}${moreHtml}</div>` : ''}
           ${src.nws?.synopsis && !lesson ? `<p class="en">NWS Seattle: ${esc(src.nws.synopsis)}</p>` : ''}</details>` : ''}
         <p class="src fine">${A ? `${esc(aiLabel(data.ai))} · ${esc(fmtTime(data.ai.generated))}` : T('按各模型数字和 NWAC / NWS 讨论关键词自动生成', 'Generated from the model numbers and NWAC / NWS discussion keywords')}${src.nwac ? ` · NWAC ${esc(src.nwac.author || '')} ${esc(src.nwac.issued || '')}` : ''}${src.nws ? ` · NWS ${esc(fmtTime(src.nws.issued))}` : ''}</p>
       </div>
@@ -983,7 +999,7 @@ function renderAfd() {
     `<details><summary>${esc(names[k] || k)} · ${esc(fmtTime(v.issued))}</summary><pre>${esc(v.text)}</pre></details>`).join('');
 }
 
-const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 中文翻译: 'Chinese translation', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary', '测试构建（缓存数据）': 'Test build (cached data)', '摄像头（雪场/NPS 页面）': 'Webcams (ski area / NPS pages)', '摄像头（直链）': 'Webcams (direct links)' };
+const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 中文翻译: 'Chinese translation', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary', '测试构建（缓存数据）': 'Test build (cached data)', '摄像头（雪场/NPS 页面）': 'Webcams (ski area / NPS pages)', '摄像头（直链）': 'Webcams (direct links)', 天气示意图: 'Weather figures' };
 function renderFoot() {
   $('#weights').innerHTML = [[T('雪况', 'Snow'), 70], [T('能见度 / 天气', 'Visibility / weather'), 30]]
     .map(([k, v]) => `<div><span>${k}</span><span><i style="width:${v * 2}%"></i></span><b>${v}%</b></div>`).join('')
@@ -1194,3 +1210,25 @@ function edgeFade(el) {
 addEventListener('resize', stickHeader);
 addEventListener('load', () => { stickHeader(); document.querySelectorAll('.scrollx,#days').forEach(edgeFade); });
 document.querySelector('#region')?.addEventListener('click', () => setTimeout(stickHeader, 0));
+// Every opened fold that is taller than a screen-ish gets a 收起 button at its bottom: tap it to close the fold
+// and land back on its heading instead of scrolling all the way up.
+document.addEventListener('toggle', e => {
+  const d = e.target;
+  if (!(d instanceof HTMLDetailsElement) || !d.open || d.matches('details.orig')) return;
+  setTimeout(() => {
+    if (!d.open || d.querySelector(':scope > .foldup')) return;
+    if (d.scrollHeight < Math.min(420, innerHeight * 0.6)) return;
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'foldup';
+    const en = window.LANG === 'en';
+    const s = d.querySelector(':scope > summary');
+    const name = (s?.querySelector('.zname')?.textContent || s?.textContent || '').replace(/[▾ⓘ]/g, '').split(/[·（(:：]/)[0].trim().slice(0, 20);
+    b.textContent = (en ? 'Collapse' : '收起') + (name ? ` · ${name}` : '') + ' ▲';
+    b.addEventListener('click', () => {
+      d.open = false;
+      const top = d.getBoundingClientRect().top;
+      if (top < 0 || top > innerHeight) d.scrollIntoView({ block: 'start' });
+    });
+    d.appendChild(b);
+  }, 0);
+}, true);

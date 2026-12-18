@@ -208,7 +208,7 @@ crontab -e
 
 ### 天气大局和"看懂这周的天气"（Claude）
 
-`scripts/local-summary.mjs` 让 Claude 写首页的天气标题和总结（中英文），并把 NWAC / NWS 的讨论要点整理出来，再写一份 3–6 节的天气系统讲解（冷锋、纬向气流、冻结高度、地形抬升等，只讲这周预报里真的出现的天气系统，并和这周的数字对上），放在「预报员讨论要点 · 天气系统详解」折叠里。没有 12 小时内的 Claude 总结时，退回关键词版本。
+`scripts/local-summary.mjs` 让 Claude 写首页的天气标题和总结（中英文），并把 NWAC / NWS 的讨论要点整理出来，再写一份 3–6 节的天气系统讲解（冷锋、纬向气流、冻结高度、地形抬升等，只讲这周预报里真的出现的天气系统，并和这周的数字对上），放在「预报员讨论要点 · 天气系统详解」折叠里。每节可以配一张 NOAA 的实时图（水汽/GeoColor 卫星云图、雷达、OPC 地面图和 500 hPa 图、WPC 锋面和 3 天降水、Quillayute 探空，见 `scripts/figs.mjs`），像 Cliff Mass 的博客那样“图 + 讲解”：图下面写这周该看哪里，再折叠一段这类图通用的看法。没有 AI 总结时，按讨论里提到的天气系统（atmospheric river、锋面、辐合带、逆温…）自动配图。每次构建都会检查这些图的链接，只放当时能打开的图，不放猜的链接。没有 12 小时内的 Claude 总结时，退回关键词版本。
 
 数据来源依次是：`DATA_FILE`、`DATA_URL`、每次 build 推送的 `data` 分支（`raw.githubusercontent.com/<owner>/<repo>/data/latest.json`）、已部署的网站。
 

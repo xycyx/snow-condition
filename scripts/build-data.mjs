@@ -20,6 +20,7 @@ import { collectTexts } from './translate.mjs';
 import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
+import { buildFigs } from './figs.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
@@ -648,6 +649,13 @@ if (process.env.ANTHROPIC_API_KEY) {
   console.log(`  AI 总结：用本地生成的（${local.generated}）`);
 } else {
   status['AI 总结'] = { ok: 0, fail: 0, errors: [local?.summary ? `本地总结已过期（${local.generated}）` : '没有 AI 总结：未设置 ANTHROPIC_API_KEY，也没有 ai/summary.json'] };
+}
+// Teaching figures for the weather explainer: live NOAA images, only those that answer right now.
+{
+  const aiIds = (data.ai?.summary?.discussion?.lesson || []).map(l => l.fig).filter(Boolean);
+  const f = await safe('天气示意图', () => buildFigs(data, aiIds));
+  data.figs = f?.working?.length ? f : previous?.figs || null;
+  console.log(`  天气示意图：能用 ${f?.working?.join(', ') || '无'}；选了 ${(data.figs?.main || []).map(x => x.id).join(', ')}`);
 }
 // Chinese translations of the NWAC text. Kept from three places: ai/translations.json (made on the owner's
 // computer by scripts/local-summary.mjs), the deployed page's own data.tr, and the Actions cache.
