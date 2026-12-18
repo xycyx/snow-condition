@@ -540,13 +540,14 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     const storm = (wx.snowIn ?? 0) >= 4 && !wx.rainLikely;
     const v = wx.vis;
     if (v) {
-      // Visibility index (models: in cloud at skiing elevation, heavy or blowing snow, flat light). On a storm day
-      // trees give contrast, so 70 % of the loss counts; above treeline a whiteout is still a whiteout.
-      weather = storm ? 100 - (100 - v.index) * 0.7 : v.index;
+      // Visibility index (models: in cloud at skiing elevation, heavy or blowing snow, flat light). The models see a
+      // grid cell, not the terrain: trees give contrast, lee slopes and gullies sit below the cloud deck now and then,
+      // so only part of the loss counts (half on a storm day, when people ski the trees anyway), and never below 35.
+      weather = Math.max(35, 100 - (100 - v.index) * (storm ? 0.5 : 0.65));
       kind = 'vis';
       const hrs = `${T_HRS(v)}`;
-      if (v.level === 'whiteout') sayN(`能见度：whiteout（${hrs}）${storm ? '，林线以上难导航，林子里好些' : ''}`, false, `Visibility: whiteout (${T_HRS(v, true)})${storm ? '; hard to navigate above treeline, better in the trees' : ''}`);
-      else if (v.level === 'poor') sayN(`能见度差：滑雪海拔多在云里（${hrs}）`, false, `Poor visibility: skiing elevation mostly in cloud (${T_HRS(v, true)})`);
+      if (v.level === 'whiteout') sayN(`能见度：whiteout（${hrs}），林线以上难导航；林子里和背风处好些`, false, `Visibility: whiteout (${T_HRS(v, true)}); hard to navigate above treeline, better in the trees and out of the wind`);
+      else if (v.level === 'poor') sayN(`能见度差：滑雪海拔多在云里（${hrs}），林子里好些`, false, `Poor visibility: skiing elevation mostly in cloud (${T_HRS(v, true)}); better in the trees`);
       else if (v.level === 'mixed') sayN(`能见度时好时坏（${hrs}）`, null, `Visibility on and off (${T_HRS(v, true)})`);
       else if (v.level === 'flat') sayN('阴天平光，但不在云里', null, 'Overcast, flat light, but below the cloud');
       else sayN('能见度好', true, 'Good visibility');

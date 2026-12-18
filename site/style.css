@@ -509,3 +509,21 @@ figure.wxfig details.figread p{margin:0 0 6px}
 .windkey i.ww{border-top:3px dashed #8a96a3}
 details.more.elev>summary{font-weight:600}
 table.tl tbody th{white-space:nowrap}
+/* Zone card: name and score on top, avalanche pyramid beside the facts, a hint to open it */
+.zone>summary{grid-template-columns:2.2em 56px minmax(0,1fr) auto;grid-template-areas:"rank pyr head score" "rank pyr facts score" ". . hint hint";row-gap:4px}
+.zone>summary>.rank{grid-area:rank}.zone>summary>.pyr{grid-area:pyr;align-self:center}.zhead{grid-area:head;min-width:0}.zfacts{grid-area:facts;min-width:0}
+.zone>summary>.score{grid-area:score}
+.zfacts .surf{margin:0 0 2px}
+.zhint{grid-area:hint;justify-self:end;font-size:12.5px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 35%,transparent);border-radius:12px;padding:1px 10px}
+.zhint .cl{display:none}.zone[open]>summary .zhint .op{display:none}.zone[open]>summary .zhint .cl{display:inline}
+@media (max-width:560px){
+  .zone>summary{grid-template-columns:44px minmax(0,1fr) auto;grid-template-areas:"head head score" "pyr facts facts" "hint hint hint";gap:6px 10px}
+  .zone>summary>.pyr svg{width:44px;height:44px}
+  .zlong{display:none}
+  .zname{font-size:22px}
+  .zsub{font-size:13px}
+  .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 10px;font-size:13.5px}
+  .facts span{white-space:normal}
+  .zone>summary>.score{align-self:start}
+  .score b{font-size:30px}
+}
