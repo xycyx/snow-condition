@@ -622,8 +622,6 @@ function nowBlock(z, d) {
   }
   if (tp) L.push(T(`<b>气温</b> 现在 ${tp.tempF}°F（${ftx(tp.tempElev)} ft），24 小时 ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°F`, `<b>Temp</b> now ${tp.tempF}°F (${ftx(tp.tempElev)} ft), 24 h ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°F`));
   if (wd) L.push(T(`<b>风</b> ${esc(wd.name)}（${ftx(wd.windElev)} ft）现在 ${num(wd.windMph)} mph，阵风 ${num(wd.gustMph)}，24 小时最大 ${num(wd.gustMax24Mph)}`, `<b>Wind</b> ${esc(wd.name)} (${ftx(wd.windElev)} ft) now ${num(wd.windMph)} mph, gusts ${num(wd.gustMph)}, 24 h max ${num(wd.gustMax24Mph)}`));
-  const newest = (z.observations || []).filter(o => (o.km ?? 99) <= 25)[0];
-  const obs = newest && Date.now() - Date.parse(newest.date) < 3 * 864e5 ? `<p><b>${T('最新观测', 'Latest observation')}</b> ${esc(newest.date.slice(5).replace('-', '/'))} · ${esc((newest.place || '').slice(0, 40))}：${esc(!EN && newest.gist ? newest.gist : newest.text.slice(0, 140) + (newest.text.length > 140 ? '…' : ''))}</p>` : '';
   const w = d.wx || {}, v = w.vis;
   const fc = [w.snowRange ? `${T('NWAC 新雪', 'NWAC new snow')} ${w.snowRange[0]}–${w.snowRange[1]}″` : w.snowIn != null ? `${T('新雪', 'new snow')} ~${w.snowIn}″` : '',
     w.fzlFt ? `${T('冻结高度', 'freezing level')} ${ftx(w.fzlFt.mid)} ft` : '',
@@ -635,7 +633,6 @@ function nowBlock(z, d) {
     ${L.length ? `<p class="fine">${T('气象站实测', 'Stations')}${time ? ` · ${T('截至', 'as of')} ${esc(fmtTime(time))}（${esc(ago(time))}）` : ''}</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
     ${timeline(z)}
     ${fc ? `<p><b>${T('今天预报', 'Today’s forecast')}</b> ${fc}</p>` : ''}
-    ${obs}
   </div>`;
 }
 // The surface part runs to 110 inside the score (so big storm days stay apart); shown on 0–100 with the
