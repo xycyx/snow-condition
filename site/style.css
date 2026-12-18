@@ -542,3 +542,4 @@ html,body{overflow-x:clip} /* a stray wide element must never widen the page on 
   .storymore .cl,.storybox.open .storymore .op{display:none}
   .storybox.open .storymore .cl{display:inline}
 }
+.aihint{margin:4px 0 6px;font-size:12px;opacity:.8}

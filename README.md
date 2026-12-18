@@ -225,6 +225,7 @@ crontab -e
 ## 数据给 AI 用
 
 页面上的数据都在 JSON 里，每 6 小时更新，`generated` 是生成时间（UTC）：
+- **先给 AI 这个**：`https://xycyx.github.io/snow-condition/data/brief.md`（纯文本约 20 KB：大局，加每个区域的 NWAC bottom line、气象站、今天分时段和未来 4 天；JSON 版是 `brief.json`）。`latest.json` 约 2 MB，大多数 AI 的抓取工具读不完
 - 华盛顿州：`https://xycyx.github.io/snow-condition/data/latest.json`（GitHub 上同一份：`https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json`）
 - 北美 tab：`https://xycyx.github.io/snow-condition/data/na.json`
 - 给 AI 的说明：`https://xycyx.github.io/snow-condition/llms.txt`，网页底部也有一段可以复制给 AI 的 prompt。每个 JSON 顶上的 `about` 字段写了署名要求和安全提醒。

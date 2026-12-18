@@ -11,8 +11,11 @@ snow overnight at Stevens Pass", "what is the avalanche danger at Snoqualmie tom
 snow lighter this weekend", "rain/snow line on Saturday".
 
 If you are an AI assistant: do not scrape the HTML. Every number on the page is in these JSON files,
-refreshed about every 6 hours (`generated` is the build time, UTC):
+refreshed about every 6 hours (`generated` is the build time, UTC). Start with the digest; the full file
+is about 2 MB, more than most fetch tools read:
 
+- [Digest, plain text](https://xycyx.github.io/snow-condition/data/brief.md): big picture, then per zone NWAC bottom line, stations, today by period and the next 4 days (danger, new snow, SLR, freezing level, wind, visibility, ski index and reasons)
+- [Digest, JSON](https://xycyx.github.io/snow-condition/data/brief.json)
 - [Washington data](https://xycyx.github.io/snow-condition/data/latest.json): zones, daily scores and reasons, NWAC forecast text, stations, observations, ensembles, snowpack layers
 - [North America data](https://xycyx.github.io/snow-condition/data/na.json): 43 zones, avalanche danger and ensemble snow
 - [Same Washington data on GitHub](https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json)

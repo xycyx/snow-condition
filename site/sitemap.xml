@@ -2,6 +2,7 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url><loc>https://xycyx.github.io/snow-condition/</loc><changefreq>hourly</changefreq><priority>1.0</priority></url>
   <url><loc>https://xycyx.github.io/snow-condition/llms.txt</loc><changefreq>monthly</changefreq></url>
+  <url><loc>https://xycyx.github.io/snow-condition/data/brief.md</loc><changefreq>hourly</changefreq></url>
   <url><loc>https://xycyx.github.io/snow-condition/data/latest.json</loc><changefreq>hourly</changefreq></url>
   <url><loc>https://xycyx.github.io/snow-condition/data/na.json</loc><changefreq>hourly</changefreq></url>
 </urlset>

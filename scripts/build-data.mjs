@@ -21,6 +21,7 @@ import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { buildFigs } from './figs.mjs';
+import { aiBrief, briefMarkdown } from './ai-brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
@@ -691,6 +692,12 @@ if (CACHE_MAX_MS) {
   console.log(`HTTP cache: ${cacheStats.hit} hits, ${cacheStats.miss} live fetches`);
 }
 await writeFile(out, JSON.stringify(data));
+// A small digest for AI assistants (latest.json is more than most fetch tools read).
+{
+  const b = aiBrief(data);
+  await writeFile(join(dirname(out), 'brief.json'), JSON.stringify(b));
+  await writeFile(join(dirname(out), 'brief.md'), briefMarkdown(b));
+}
 await writeFile(histFile, JSON.stringify(stationHist));
 await mkdir(dirname(cacheHistFile), { recursive: true }).then(() => writeFile(cacheHistFile, JSON.stringify(stationHist))).catch(() => {});
 console.log(`wrote ${out}`);

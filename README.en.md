@@ -298,6 +298,8 @@ Scoring lives in `scoreZone()` in `scripts/lib.mjs`; change the weights to suit 
 
 ## Using the data from your own AI
 
+**Give your AI this first**: `https://xycyx.github.io/snow-condition/data/brief.md`, a plain-text digest (~20 KB: the big picture, then per zone the NWAC bottom line, stations, today by period and the next 4 days; JSON: `brief.json`). The full file below is about 2 MB, more than most AI fetch tools read.
+
 All the data the site shows is one public JSON file, refreshed on every build (about 1.5 MB):
 `https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json`
 

@@ -94,8 +94,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          d=$(mktemp -d) && cp site/data/latest.json "$d/" && cd "$d"
-          git init -q -b data && git add latest.json
+          d=$(mktemp -d) && cp site/data/latest.json site/data/brief.json site/data/brief.md "$d/" && cd "$d"
+          git init -q -b data && git add latest.json brief.json brief.md
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "data $(date -u +%FT%TZ)"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" data
       - uses: actions/configure-pages@v5
