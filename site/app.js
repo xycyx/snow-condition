@@ -311,7 +311,7 @@ function aspectsOf(p) {
 const LIKE_N = { unlikely: 1, possible: 2, likely: 3, 'very likely': 4, certain: 5 };
 function problemRose(p, size = 112) {
   const set = new Set(p.aspects || []);
-  const c = size / 2, R = [c * 0.3, c * 0.58, c * 0.86];
+  const c = size / 2, R = [c * 0.25, c * 0.5, c * 0.74]; // rings leave room for the N/E/S/W labels outside
   const pt = (deg, r) => [c + r * Math.sin(deg * Math.PI / 180), c - r * Math.cos(deg * Math.PI / 180)];
   const rings = ['upper', 'middle', 'lower'];
   let paths = '';
@@ -326,7 +326,7 @@ function problemRose(p, size = 112) {
       paths += `<path d="${d}" class="${on ? 'on' : 'off'}" stroke="var(--card)" stroke-width="1"><title>${ASP_LBL[i]} · ${ELEV[band]}${on ? '' : T('（不在内）', ' (not included)')}</title></path>`;
     });
   });
-  const lbl = ASP_LBL.map((t, i) => { const [x, y] = pt(i * 45, c - 3); return i % 2 ? '' : `<text x="${x}" y="${y + 3}" text-anchor="middle" class="tk">${t}</text>`; }).join('');
+  const lbl = ASP_LBL.map((t, i) => { const [x, y] = pt(i * 45, c * 0.88); return i % 2 ? '' : `<text x="${x}" y="${y + 4}" text-anchor="middle" class="tk">${t}</text>`; }).join('');
   return `<svg class="prose" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${esc(aspectsOf(p))}">${paths}${lbl}</svg>`;
 }
 function likeBar(p) {
@@ -468,7 +468,7 @@ function roses(s, z, d) {
       ? T(`长度和上数：近 3 天新雪${f ? `，≈ 按风粗估（迎风少约 ${Math.round(f * 100)}%）` : '，晒湿/结壳的坡向变短'} · 下数和颜色：雪面最高温度`, `Length and top: last 3 days’ snow${f ? `, ≈ rough wind shift (windward ~${Math.round(f * 100)}% less)` : ', shorter where sun-wetted or crusted'} · bottom and colour: peak surface temp`)
       : T(`数字和颜色：各坡向雪面最高温度 °F（近 3 天新雪各坡向都约 ${Math.round(dry[0])}″，没算风）`, `Number and colour: peak surface temperature °F by aspect (last 3 days’ snow ~${Math.round(dry[0])}″ on every aspect, wind not counted)`)}${colorbar(TEFF, '°F')}
       ${wind ? `<span class="windkey">${T(`<i class="lee"></i>背风：更厚、wind slab<br><i class="ww"></i>迎风：吹薄、吹硬 <span class="fine">（${dirTxt(wind.dir)}风 ~${wind.mph} mph）</span>`, `<i class="lee"></i>lee: deeper, wind slab<br><i class="ww"></i>windward: thinner, packed <span class="fine">(${wind.dir} ~${wind.mph} mph)</span>`)}</span>` : ''}</figcaption></figure>
-    <figure>${rose(s.aspects, 'sun')}<figcaption>${T('下雪后吸收的日照', 'Sun absorbed since the snow')}${colorbar(SUNK, ' kWh/m²')}</figcaption></figure>
+    ${Math.max(...s.aspects.map(a => a.sunKWh ?? 0)) >= 0.1 ? `<figure>${rose(s.aspects, 'sun')}<figcaption>${T('下雪后累计吸收的日照（越多越容易晒出 sun crust）', 'Sun absorbed since the snow (more = closer to a sun crust)')}${colorbar(SUNK, ' kWh/m²')}</figcaption></figure>` : `<p class="fine nosun">${T('下雪后各坡向都还没怎么晒到太阳。', 'No aspect has had much sun since the snow.')}</p>`}
     <div class="asptxt">
       ${note(`${T('35° 坡。新雪 = 模型算的近 3 天新雪（和上面标题同一个数）；下雪后被晒到湿或结壳的坡向算 0，只晒过一点的打 85 折。风大（山脊风 17 mph 以上）时按风粗估搬运：迎风坡（灰色虚线弧）按风速少 0–45%，其中八成堆到背风坡（橙色弧），带 ≈ 的数字就是这样估的。实际差多少很看地形：小的背风坡、沟槽和山脊下沿可以堆好几倍，迎风坡可能吹到露石头，现场看。有效温度 = 湿球温度 + 日照 + 夜空辐射换算的温度：超过 32°F 一段时间雪就会湿、之后冻成壳；粗黑边 = 已经不是干雪。', '35° slopes. Dry new snow = the model’s new snow of the last 3 days (the headline figure); 0 on aspects the sun has wetted or crusted since the snow, 85% where only warmed a little. Wind transport is not included: lee aspects (listed in the wind notes) will be deeper, windward ones thinner. Effective temperature = wet bulb + sun + sky radiation as degrees: above 32°F for a while the snow gets wet, then freezes into a crust; thick black edge = no longer dry.')}`, '坡向图怎么看', 'Aspect chart')}
       ${states.length ? `<p class="fine" style="margin:0 0 4px">${states.map(a => `<b>${esc(a.a)}</b> ${esc(ASTATE[a.state] || a.state)}`).join(' · ')}</p>` : ''}
@@ -668,16 +668,20 @@ function snowSection(z, d) {
   return `<section>
     <h3>${T('滑雪指数', 'Ski index')} · ${d.snow ?? '—'}</h3>
     <div class="meters">${meter(T('雪况', 'Snow'), p.surface == null ? null : Math.round(p.surface <= 70 ? p.surface : Math.min(100, 70 + (p.surface - 70) * 0.75)))}${meter(T('base 深度', 'Base depth'), p.cover, (d.depthIn ?? z.depthIn) != null ? `~${d.depthIn ?? z.depthIn}″${day > 0 && d.depthIn != null ? T('（预报）', ' (fcst)') : ''}` : '')}${meter(T('能见度', 'Visibility'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? '' : T('风不大', 'light wind')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
+    ${day === 0 ? `<h4 class="sub">${T('今天：气象站实测和预报', 'Today: stations and forecast')}</h4>` : ''}
     ${nowBlock(z, d)}
+    <h4 class="sub">${T('打分依据', 'What the score is based on')}</h4>
     ${reasonsHtml(d.snowReasons.filter(r => !/^雪面：/.test(r.t) && !isRoad(r) && !isWind(r) && !(day === 0 && DUP_NOW.test(r.t))))}
     ${(() => { const et = elevTable(z, d), wn = windNotes(d); return et || wn ? `<details class="more elev"><summary>${T('不同海拔 · 风', 'By elevation · wind')}${d.windPen?.total ? ` <span class="warnc">${T('风扣', 'wind')} −${d.windPen.total}</span>` : ''}</summary>${et}${wn}</details>` : ''; })()}
-    ${s && day > 0 ? `<p class="fine">${T('这一天的雪况是按预报推算的。', 'Snow conditions for this day is projected from the forecast.')}</p>` : ''}
-    ${s ? `<p class="surf">${day > 0 ? T('预报 · ', 'Forecast · ') : ''}${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
-    ${rs}
-    ${recap}
     ${day === 0 && z.snowpack?.layers?.length ? `<h4 class="sub">${T('积雪结构（模型推算）', 'Snowpack structure (from the models)')}</h4>${pit(z.snowpack, z)}`
       : d.snowpack?.layers?.length ? `<h4 class="sub">${T(`积雪结构（模型推算，按预报推到 ${esc(fmtDay(d.date))}）`, `Snowpack structure (modelled, carried forward on the forecast to ${esc(fmtDay(d.date))})`)}</h4>${pit(d.snowpack, z)}`
       : day > 0 ? `<p class="fine">${T('这一天超出逐小时预报的范围（8 天），没有雪层推算。', 'Beyond the 8-day hourly forecast: no layering for this day.')}</p>` : ''}
+    ${rs ? `<h4 class="sub">${T('各坡向雪面：新雪、温度、风', 'Surface by aspect: new snow, temperature, wind')}</h4>` : ''}
+    ${s && day > 0 ? `<p class="fine">${T('这一天的雪况是按预报推算的。', 'Snow conditions for this day is projected from the forecast.')}</p>` : ''}
+    ${s ? `<p class="surf">${day > 0 ? T('预报 · ', 'Forecast · ') : ''}${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
+    ${rs}
+    ${recap ? `<h4 class="sub">${T('近 7 天的雪和气温', 'Snow and temperature, 7 days')}</h4>` : ''}
+    ${recap}
     ${z.depthStation ? `${note(`${T(`base 深度：${esc(z.depthStation.name)}（${ftx(z.depthStation.ft)} ft）实测 ${z.depthStation.depthIn}″，换算到滑雪海拔约 ${z.depthIn}″（每 1000 ft 最多加 10″）。`, `Base depth: ${esc(z.depthStation.name)} (${ftx(z.depthStation.ft)} ft) reads ${z.depthStation.depthIn}″; about ${z.depthIn}″ at skiing elevation (up to +10″ per 1000 ft).`)}`, 'base 深度怎么换算', 'Base depth')}` : ''}
   </section>`;
 }

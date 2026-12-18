@@ -36,7 +36,8 @@
         }
       ],
       "extraCams": [],
-      "camPages": []
+      "camPages": [],
+      "treeShare": 0.4
     },
     {
       "id": "washington-pass",
@@ -69,7 +70,8 @@
         "note": "SR 20 北瀑布公路冬季封路（通常 11 月中到次年 4–5 月，WSDOT 宣布开通为准）：只能雪地摩托或长距离滑进，不适合一日往返",
         "noteEn": "SR 20 (North Cascades Highway) is closed for the winter (usually mid-November to April/May; WSDOT announces the reopening): snowmobile or a long approach only, not a day trip"
       },
-      "extraCams": []
+      "extraCams": [],
+      "treeShare": 0.3
     },
     {
       "id": "stevens",
@@ -106,7 +108,8 @@
       "extraCams": [],
       "camPages": [
         "https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx"
-      ]
+      ],
+      "treeShare": 0.6
     },
     {
       "id": "snoqualmie",
@@ -142,7 +145,8 @@
       "extraCams": [],
       "camPages": [
         "https://summitatsnoqualmie.com/webcams"
-      ]
+      ],
+      "treeShare": 0.6
     },
     {
       "id": "blewett",
@@ -169,7 +173,8 @@
       ],
       "camRadiusKm": 10,
       "links": [],
-      "extraCams": []
+      "extraCams": [],
+      "treeShare": 0.6
     },
     {
       "id": "crystal",
@@ -206,7 +211,8 @@
       "extraCams": [],
       "camPages": [
         "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams"
-      ]
+      ],
+      "treeShare": 0.4
     },
     {
       "id": "paradise",
@@ -269,7 +275,8 @@
             "projected to"
           ]
         }
-      ]
+      ],
+      "treeShare": 0.2
     },
     {
       "id": "white-pass",
@@ -304,7 +311,8 @@
       "extraCams": [],
       "camPages": [
         "https://skiwhitepass.com/mountain-cams"
-      ]
+      ],
+      "treeShare": 0.5
     },
     {
       "id": "hurricane-ridge",
@@ -353,7 +361,8 @@
             "chain"
           ]
         }
-      ]
+      ],
+      "treeShare": 0.5
     }
   ],
   "windyModels": [],

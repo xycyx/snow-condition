@@ -240,7 +240,7 @@ function concerns(layers) {
     const below = depth + x.thickIn;
     if (x.flags.includes('buriedHoar') && below < 48) c.push({ k: 'hoar', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能埋着 surface hoar（晴朗无风的夜晚之后下雪）`, en: `Possible buried surface hoar about ${r1(below)}″ down (clear calm nights before the snow)` });
     if (x.flags.includes('buriedFacets') && below < 48) c.push({ k: 'facets', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能有 near-surface facets（下雪前连续晴冷）`, en: `Possible near-surface facets about ${r1(below)}″ down (clear cold spell before the snow)` });
-    if (i === 0 && x.flags.includes('wind')) c.push({ k: 'wind', depth: 0, zh: '最新一层雪下雪时或之后有大风：迎风面 wind slab、背风面堆积', en: 'Strong wind during or after the newest snow: wind slabs on lee slopes, scoured windward' });
+    if (i === 0 && x.flags.includes('wind')) c.push({ k: 'wind', depth: 0, zh: '最新一层雪下雪时或之后有大风：背风坡堆出 wind slab，迎风坡被吹薄吹硬', en: 'Strong wind during or after the newest snow: wind slabs on lee slopes, scoured windward' });
   });
   const s = stacking(layers);
   if (s?.kind === 'upsideDown') c.push({ k: 'upsideDown', depth: s.depth, zh: `约 ${s.depth}″ 深处 upside down（上重下轻：${s.upper}:1 压在 ${s.lower}:1 上）`, en: `Upside-down about ${s.depth}″ down (${s.upper}:1 snow on ${s.lower}:1)` });

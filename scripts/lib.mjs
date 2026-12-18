@@ -541,9 +541,12 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
     const v = wx.vis;
     if (v) {
       // Visibility index (models: in cloud at skiing elevation, heavy or blowing snow, flat light). The models see a
-      // grid cell, not the terrain: trees give contrast, lee slopes and gullies sit below the cloud deck now and then,
-      // so only part of the loss counts (half on a storm day, when people ski the trees anyway), and never below 35.
-      weather = Math.max(35, 100 - (100 - v.index) * (storm ? 0.5 : 0.65));
+      // grid cell, not the terrain: trees give contrast and somewhere to go, so how much of the loss counts depends
+      // on the zone's tree cover at skiing elevation (zone.treeShare, a rough 0–1 judgement; 0.4 if unset). Open
+      // alpine terrain like Paradise takes nearly all of it; Stevens or Snoqualmie, with trees to retreat into,
+      // about 60 %. Floor 20 in open terrain, 35 with trees.
+      const trees = zone.treeShare ?? 0.4;
+      weather = Math.max(trees < 0.3 ? 20 : 35, 100 - (100 - v.index) * clamp(0.95 - 0.6 * trees, 0.5, 0.9));
       kind = 'vis';
       const hrs = `${T_HRS(v)}`;
       if (v.level === 'whiteout') sayN(`能见度：whiteout（${hrs}），林线以上难导航；林子里和背风处好些`, false, `Visibility: whiteout (${T_HRS(v, true)}); hard to navigate above treeline, better in the trees and out of the wind`);
@@ -551,6 +554,7 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
       else if (v.level === 'mixed') sayN(`能见度时好时坏（${hrs}）`, null, `Visibility on and off (${T_HRS(v, true)})`);
       else if (v.level === 'flat') sayN('阴天平光，但不在云里', null, 'Overcast, flat light, but below the cloud');
       else sayN('能见度好', true, 'Good visibility');
+      if ((v.level === 'whiteout' || v.level === 'poor') && trees < 0.3) sayN('这里林线以上开阔地为主，能见度差时没什么树林可躲', false, 'Mostly open terrain above treeline here: few trees to retreat into when visibility is poor');
       kind = undefined;
     } else if (storm) {
       if (wx.skyAvg != null && wx.skyAvg >= 90) { weather -= 3; sayN('下雪天：平光，树林里能见度更好', null, 'Snowing: flat light, tree skiing sees better'); }
@@ -630,7 +634,9 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   if (surf != null) {
     // Snowpack depth multiplies rather than adds: fresh snow on a thin base still hits rocks and stumps,
     // so a deep base lifts everything and a thin one drags everything down.
-    const quality = 0.7 * surf + 0.3 * (weather ?? 70);
+    // Weather counts 30 %, rising to 45 % as it drops below 50: in a real whiteout a perfect surface is hard to use.
+    const ww = weather == null ? 0.3 : 0.3 + 0.15 * clamp((50 - weather) / 30, 0, 1);
+    const quality = (1 - ww) * surf + ww * (weather ?? 70);
     const raw = quality * (0.4 + 0.6 * (cover ?? 70) / 100) - (wind?.total ?? 0);
     // The surface can reach 110 on big storms; rather than cut at 100 (every big day read 100), scale the top
     // linearly: up to 70 unchanged, 70–110 → 70–100. Linear, so differences between great days stay visible.
