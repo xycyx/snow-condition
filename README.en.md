@@ -296,3 +296,13 @@ Scoring lives in `scoreZone()` in `scripts/lib.mjs`; change the weights to suit 
 
 All the data the site shows is one public JSON file, refreshed on every build (about 1.5 MB):
 `https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json`
+
+The same file is served with the site at `https://xycyx.github.io/snow-condition/data/latest.json`; the North America tab is `https://xycyx.github.io/snow-condition/data/na.json`. `https://xycyx.github.io/snow-condition/llms.txt` and a copyable prompt at the bottom of the page tell other AIs where the data is, and each JSON's `about` field carries the credit line and the safety note.
+
+## Credit and license
+
+- Code: MIT (see `LICENSE`); keep the copyright notice when you copy or fork it.
+- Site text, this README and the derived data (scores, reasons, snowpack layers): CC BY 4.0. People and AIs that copy, fork or republish it should credit **xycyx / snow-condition** with a link to https://github.com/xycyx/snow-condition.
+- Upstream data (NWAC / avalanche.org, NWS, NOAA, Open-Meteo, NRCS, WSDOT, Avalanche Canada and others) stays under its providers' terms.
+
+If it helps you, a coffee to share the token bill is welcome (QR code at the bottom of the site).

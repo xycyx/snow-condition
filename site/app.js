@@ -569,6 +569,8 @@ function nowBlock(z, d) {
     ${fc ? `<p><b>${T('今天预报', 'Today’s forecast')}</b> ${fc}</p>` : ''}
   </div>`;
 }
+// The surface part runs to 110 inside the score (so big storm days stay apart); shown on 0–100 with the
+// same top scaling the ski index uses (70–110 → 70–100).
 function snowSection(z, d) {
   const p = d.parts;
   // The 7 days up to the selected day: model analysis for days gone by, forecast (faded, hatched) after today.
@@ -594,7 +596,7 @@ function snowSection(z, d) {
     ${reasonsHtml(d.snowReasons.filter(r => !/^雪面：/.test(r.t) && !isRoad(r) && !isWind(r)))}
     ${elevTable(z, d)}
     ${windNotes(d)}
-    <div class="meters">${meter(T('雪况', 'Snow'), p.surface)}${meter(T('base 深度', 'Base depth'), p.cover, (d.depthIn ?? z.depthIn) != null ? `~${d.depthIn ?? z.depthIn}″${day > 0 && d.depthIn != null ? T('（预报）', ' (fcst)') : ''}` : '')}${meter(T('能见度', 'Visibility'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? T('从前三项算出的分数里直接减去', 'taken straight off the score from the three above') : T('风不大，不扣', 'light wind, nothing off')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
+    <div class="meters">${meter(T('雪况', 'Snow'), p.surface == null ? null : Math.round(p.surface <= 70 ? p.surface : Math.min(100, 70 + (p.surface - 70) * 0.75)))}${meter(T('base 深度', 'Base depth'), p.cover, (d.depthIn ?? z.depthIn) != null ? `~${d.depthIn ?? z.depthIn}″${day > 0 && d.depthIn != null ? T('（预报）', ' (fcst)') : ''}` : '')}${meter(T('能见度', 'Visibility'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? T('从前三项算出的分数里直接减去', 'taken straight off the score from the three above') : T('风不大，不扣', 'light wind, nothing off')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
     ${s && day > 0 ? `<p class="fine">${T('这一天的雪况是按预报推算的。', 'Snow conditions for this day is projected from the forecast.')}</p>` : ''}
     ${s ? `<p class="surf">${day > 0 ? T('预报 · ', 'Forecast · ') : ''}${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
     ${rs}

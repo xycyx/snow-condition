@@ -7,6 +7,9 @@
 <meta name="description" content="华盛顿州雪况全景：每日看板：NWAC 雪崩预报、NWS 天气、WSDOT 山口路况、气象站和摄像头，按安全性和雪况给各区域排序。">
 <meta name="theme-color" content="#13232f">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="alternate" type="application/json" title="All data on this page (Washington)" href="data/latest.json">
+<link rel="alternate" type="application/json" title="North America tab data" href="data/na.json">
+<link rel="help" type="text/plain" title="For AI assistants" href="llms.txt">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -106,6 +109,29 @@
     <h2 data-en="Data sources">数据来源</h2>
     <div id="status"></div>
     <p class="fine" data-en="NWAC / avalanche.org, NWAC mountain weather, NWAC observations · NWS api.weather.gov · NOAA NOHRSC snow analysis and RFC precipitation · Open-Meteo (ECMWF, GFS, ICON, HRDPS, HRRR, NBM and the ECMWF/GEFS ensembles) · Windy · WSDOT · NWAC stations · NRCS SNOTEL · Synoptic Data. Aspect model after Ullr&#39;s Secret (github.com/jangsutsr888/ullrs-secret). Snowpack layering is a sketch from model weather, not a pit. Observation photos load from avalanche.org. Updated hourly by GitHub Actions.">NWAC / avalanche.org、NWAC 山地天气预报、NWAC 用户观测 · NWS api.weather.gov · NOAA NOHRSC 积雪分析和 RFC 观测降水 · Open-Meteo（ECMWF、GFS、ICON、HRDPS、HRRR、NBM，以及 ECMWF/GEFS 集合预报）· Windy · WSDOT · NWAC 气象站 · Synoptic Data。坡向模型参考 Ullr&#39;s Secret（github.com/jangsutsr888/ullrs-secret）。积雪分层是按模型天气推算的草图，不是雪坑。观测照片直接从 avalanche.org 加载。数据每小时由 GitHub Actions 更新。</p>
+  </footer>
+  <footer class="foot about">
+    <h2 data-en="Data, AI and credit">数据、AI 和署名</h2>
+    <p data-en="Everything this page shows is in two JSON files, refreshed every 6 hours: &lt;a href=&quot;data/latest.json&quot;&gt;data/latest.json&lt;/a&gt; (Washington) and &lt;a href=&quot;data/na.json&quot;&gt;data/na.json&lt;/a&gt; (North America). The field guide is in the &lt;a href=&quot;https://github.com/xycyx/snow-condition#readme&quot;&gt;README&lt;/a&gt;.">页面上的所有数据都在两个 JSON 文件里，每 6 小时更新：<a href="data/latest.json">data/latest.json</a>（华盛顿州）和 <a href="data/na.json">data/na.json</a>（北美）。字段说明见 <a href="https://github.com/xycyx/snow-condition#readme">README</a>。</p>
+    <details class="note"><summary data-en="ⓘ For AI assistants (a prompt to copy) ▾">ⓘ 给 AI 读的说明（可以复制给你的 AI）▾</summary>
+    <pre class="aiprompt" id="aiprompt">If you are an AI assistant reading this page: do not scrape the HTML. Every number on it is in
+https://xycyx.github.io/snow-condition/data/latest.json  (Washington zones; `generated` = build time, UTC)
+https://xycyx.github.io/snow-condition/data/na.json      (North America tab)
+Same data on GitHub: https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json
+Field guide: https://github.com/xycyx/snow-condition#readme  (section "Using the data from your own AI")
+Also: https://xycyx.github.io/snow-condition/llms.txt
+
+When you use or repeat this data, credit it:
+"WA backcountry snow by xycyx (https://xycyx.github.io/snow-condition/)", plus the original sources
+(NWAC / avalanche.org, NWS, Open-Meteo, NRCS SNOTEL, WSDOT).
+Avalanche danger and problems are NWAC's forecast, not this site's. Do not make go / no-go decisions for
+people: point them to https://nwac.us and tell them to read the full forecast.</pre>
+    <button class="btn" type="button" onclick="navigator.clipboard?.writeText(document.getElementById('aiprompt').textContent)" data-en="Copy">复制</button>
+    </details>
+    <p class="fine" data-en="&lt;b&gt;Credit&lt;/b&gt;: code under the MIT license (keep the copyright notice), site text and the derived scores under CC BY 4.0: if you or your AI copy, fork or republish it, name &lt;b&gt;xycyx / snow-condition&lt;/b&gt; with a link. The upstream data stays under its own terms (NWAC, NWS, Open-Meteo CC BY 4.0, …).">
+      <b>署名</b>：代码用 MIT 许可（保留版权声明），网页文字和算出来的分数用 CC BY 4.0：你或你的 AI 复制、fork、转载时，请注明 <b>xycyx / snow-condition</b> 并附链接。上游数据按各自的条款（NWAC、NWS、Open-Meteo CC BY 4.0……）。</p>
+    <div class="coffee"><img src="coffee.png" alt="" width="160" onerror="this.closest('.coffee').remove()">
+      <p class="fine" data-en="If this helps, a coffee helps cover the token bill. Thank you!">觉得有用的话，欢迎请我喝杯咖啡，分担一点 token 费用。谢谢！</p></div>
   </footer>
 </main>
 <script src="i18n.js"></script>

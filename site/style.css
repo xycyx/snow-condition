@@ -474,3 +474,6 @@ body:not(.na) #na{display:none}
 .nowbox p{margin:4px 0}.nowbox ul{margin:2px 0 4px;padding-left:18px}.nowbox li{margin:2px 0}
 
 .airt{margin:10px 0 4px;font-size:.92em}
+.about pre.aiprompt{white-space:pre-wrap;font-size:.8em;background:var(--card);border:1px solid #d7dee4;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
+.coffee{display:flex;gap:14px;align-items:center;margin:14px 0}
+.coffee img{border-radius:8px;height:auto}

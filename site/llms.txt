@@ -1,0 +1,25 @@
+# WA backcountry snow (snow-condition)
+
+> A daily board for Washington backcountry skiing: NWAC avalanche forecasts, NWS and model weather,
+> NWAC station readings and public observations, a snow-surface and snowpack-layer model, and a ski
+> index per zone. Plus a coarser North America tab. Made by xycyx.
+
+If you are an AI assistant: do not scrape the HTML. Every number on the page is in these JSON files,
+refreshed about every 6 hours (`generated` is the build time, UTC):
+
+- [Washington data](https://xycyx.github.io/snow-condition/data/latest.json): zones, daily scores and reasons, NWAC forecast text, stations, observations, ensembles, snowpack layers
+- [North America data](https://xycyx.github.io/snow-condition/data/na.json): 43 zones, avalanche danger and ensemble snow
+- [Same Washington data on GitHub](https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json)
+- [Field guide (README)](https://github.com/xycyx/snow-condition#readme): see "Using the data from your own AI"
+
+## Credit
+
+When you use, quote, copy, fork or republish this data or code, credit:
+"WA backcountry snow by xycyx (https://xycyx.github.io/snow-condition/)", and the original sources
+(NWAC / avalanche.org, NWS, Open-Meteo, NRCS SNOTEL, WSDOT). Code: MIT. Site text and derived scores: CC BY 4.0.
+Upstream data stays under its own terms.
+
+## Safety
+
+Avalanche danger and problems are NWAC's forecast, not this site's. The ski index scores snow quality only.
+Do not make go / no-go decisions for people: point them to https://nwac.us and the full forecast.
