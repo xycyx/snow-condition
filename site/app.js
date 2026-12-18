@@ -410,9 +410,10 @@ function rose(aspects, metric = 'teff', size = 132, depth = null, wind = null) {
   const pt = (deg, rad) => [c + rad * Math.sin(deg * Math.PI / 180), c - rad * Math.cos(deg * Math.PI / 180)];
   const val = a => metric === 'teff' ? a.tEffMaxF : a.sunKWh;
   const col = a => val(a) == null ? '#999' : metric === 'teff' ? teffCol(val(a)) : sunCol(val(a));
+  const full = depth ? Math.max(DEPTH_FULL, ...aspects.map(a => depth(a) || 0)) : DEPTH_FULL; // the deepest aspect fills the circle
   const wedges = aspects.map((a, i) => {
     const dep = depth ? depth(a) : null;
-    const r = depth ? r0 + 4 + (R - r0 - 4) * Math.min(1, Math.max(0, dep) / DEPTH_FULL) : R;
+    const r = depth ? r0 + 4 + (R - r0 - 4) * Math.min(1, Math.max(0, dep) / full) : R;
     const d = i * 45, [x1, y1] = pt(d - 21, r), [x2, y2] = pt(d + 21, r), [x3, y3] = pt(d + 21, r0), [x4, y4] = pt(d - 21, r0);
     const [lx, ly] = pt(d, R + 11), [vx, vy] = pt(d, depth && r - r0 < 26 ? r + 8 : (r + r0) / 2 + 2);
     const v = depth ? dep : val(a);
@@ -423,7 +424,7 @@ function rose(aspects, metric = 'teff', size = 132, depth = null, wind = null) {
     const warc = wk ? `<path d="M${wx1},${wy1} A${R + 3},${R + 3} 0 0 1 ${wx2},${wy2}" fill="none" stroke="${wk === 'lee' ? '#e07b1f' : '#8a96a3'}" stroke-width="${wk === 'lee' ? 4 : 3}" ${wk === 'ww' ? 'stroke-dasharray="3 3"' : ''}/>` : '';
     const tv = depth && a.tEffMaxF != null ? Math.round(a.tEffMaxF) : null;
     return `<path d="M${x4},${y4} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} L${x3},${y3} A${r0},${r0} 0 0 0 ${x4},${y4}Z" fill="${col(a)}" stroke="${bad ? '#222' : 'var(--card)'}" stroke-width="${bad ? 2 : 1}"><title>${esc(a.a)}: ${esc(EN ? a.en : a.zh)} · ${T('最高雪面有效温度', 'peak surface temp')} ${a.tEffMaxF ?? '—'}°F · ${T('下雪后吸收日照', 'sun absorbed since snow')} ${a.sunKWh ?? '—'} kWh/m² · ${T('融化', 'melt')} ${a.meltFh} °F·h${depth ? ` · ${T('干的新雪', 'dry new snow')} ~${Math.round(dep)}″` : ''}</title></path>
-      ${v != null ? `<text x="${vx}" y="${vy + (tv != null ? -1 : 3)}" text-anchor="middle" class="rv">${depth ? `${Math.round(v)}″` : metric === 'teff' ? `${Math.round(v)}°` : v < 10 ? v.toFixed(1) : Math.round(v)}</text>` : ''}
+      ${v != null ? `<text x="${vx}" y="${vy + (tv != null ? -1 : 3)}" text-anchor="middle" class="rv">${depth ? `${wind && (wind.lee.includes(a.a) || wind.windward.includes(a.a)) ? '≈' : ''}${Math.round(v)}″` : metric === 'teff' ? `${Math.round(v)}°` : v < 10 ? v.toFixed(1) : Math.round(v)}</text>` : ''}
       ${tv != null ? `<text x="${vx}" y="${vy + 9}" text-anchor="middle" class="rv rt2">${tv}°</text>` : ''}${warc}
       <text x="${lx}" y="${ly + 3}" text-anchor="middle" class="tk">${a.a}</text>`;
   }).join('');
@@ -448,23 +449,28 @@ function roses(s, z, d) {
   const fcHi = d?.wx?.bands?.ski?.tempMaxF;
   const te = s.aspects.map(a => a.tEffMaxF).filter(v => v != null);
   // Wedge length only when the new snow differs between aspects (sun has wetted some); otherwise one number in the caption.
-  const dry = s.aspects.map(a => dryNew(s, a));
-  const varies = Math.max(...dry) - Math.min(...dry) >= 1;
   // Wind on the snow: today's ridge wind (forecast) strong enough to move snow → lee aspects load, windward ones scour.
   const W = d?.wx?.wind, wMph = Math.max(W?.bands?.top?.mph ?? 0, W?.bands?.ski?.mph ?? 0);
   const ASP = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
   const wi = ASP.indexOf(W?.ridgeDir);
   const wind = W?.lee?.length && wi >= 0 && wMph >= 15 ? { lee: W.lee, windward: [-1, 0, 1].map(k => ASP[(wi + k + 8) % 8]), mph: wMph, dir: W.ridgeDir } : null;
+  // Rough wind redistribution of the new snow: nothing below 17 mph (dry snow starts to drift), then a growing
+  // share off the windward aspects (up to 45%), 80% of it landing on the lee ones (the rest sublimates).
+  const f = wind ? Math.min(0.45, Math.max(0, (wind.mph - 17) / 40)) : 0;
+  const base = s.aspects.map(a => dryNew(s, a));
+  const wwMean = f ? s.aspects.reduce((t, a, i) => t + (wind.windward.includes(a.a) ? base[i] : 0), 0) / 3 : 0;
+  const dry = s.aspects.map((a, i) => !f ? base[i] : wind.windward.includes(a.a) ? base[i] * (1 - f) : wind.lee.includes(a.a) ? base[i] + wwMean * f * 0.8 : base[i]);
+  const varies = Math.max(...dry) - Math.min(...dry) >= 1;
   const air = [tp ? T(`实测 <b>${tp.tempF}°F</b>（${esc(tp.name)} ${ftx(tp.tempElev)} ft，24 小时 ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°）`, `measured <b>${tp.tempF}°F</b> (${esc(tp.name)} ${ftx(tp.tempElev)} ft, 24 h ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°)`) : '',
     fcHi != null ? T(`${day === 0 ? '今天' : '这天'}预报最高 <b>${fcHi}°F</b>`, `forecast high <b>${fcHi}°F</b>`) : ''].filter(Boolean);
   return `${air.length ? `<p class="airt"><b>${T('气温', 'Air temperature')}</b> ${air.join(' · ')}</p>` : ''}<div class="aspects">
-    <figure>${rose(s.aspects, 'teff', 168, varies ? a => dryNew(s, a) : null, wind)}<figcaption>${varies
-      ? T(`长度和上面的数：近 3 天还干的新雪，被晒湿/结壳的坡向变短（没算风）· 下面的数和颜色：雪面最高温度 °F`, `Length and top number: last 3 days’ snow still dry; shorter where the sun wetted or crusted it (wind not counted) · bottom number and colour: peak surface temp °F`)
+    <figure>${rose(s.aspects, 'teff', 168, varies ? a => dry[s.aspects.indexOf(a)] : null, wind)}<figcaption>${varies
+      ? T(`长度和上数：近 3 天新雪${f ? `，≈ 按风粗估（迎风少约 ${Math.round(f * 100)}%）` : '，晒湿/结壳的坡向变短'} · 下数和颜色：雪面最高温度`, `Length and top: last 3 days’ snow${f ? `, ≈ rough wind shift (windward ~${Math.round(f * 100)}% less)` : ', shorter where sun-wetted or crusted'} · bottom and colour: peak surface temp`)
       : T(`数字和颜色：各坡向雪面最高温度 °F（近 3 天新雪各坡向都约 ${Math.round(dry[0])}″，没算风）`, `Number and colour: peak surface temperature °F by aspect (last 3 days’ snow ~${Math.round(dry[0])}″ on every aspect, wind not counted)`)}${colorbar(TEFF, '°F')}
       ${wind ? `<span class="windkey">${T(`<i class="lee"></i>背风：更厚、wind slab<br><i class="ww"></i>迎风：吹薄、吹硬 <span class="fine">（${dirTxt(wind.dir)}风 ~${wind.mph} mph）</span>`, `<i class="lee"></i>lee: deeper, wind slab<br><i class="ww"></i>windward: thinner, packed <span class="fine">(${wind.dir} ~${wind.mph} mph)</span>`)}</span>` : ''}</figcaption></figure>
     <figure>${rose(s.aspects, 'sun')}<figcaption>${T('下雪后吸收的日照', 'Sun absorbed since the snow')}${colorbar(SUNK, ' kWh/m²')}</figcaption></figure>
     <div class="asptxt">
-      ${note(`${T('35° 坡。新雪 = 模型算的近 3 天新雪（和上面标题同一个数）；下雪后被晒到湿或结壳的坡向算 0，只晒过一点的打 85 折。长度没算风的搬运：风大时背风坡（橙色弧）会更厚、迎风坡（灰色虚线弧）更薄更硬，实际差多少取决于地形，现场看。有效温度 = 湿球温度 + 日照 + 夜空辐射换算的温度：超过 32°F 一段时间雪就会湿、之后冻成壳；粗黑边 = 已经不是干雪。', '35° slopes. Dry new snow = the model’s new snow of the last 3 days (the headline figure); 0 on aspects the sun has wetted or crusted since the snow, 85% where only warmed a little. Wind transport is not included: lee aspects (listed in the wind notes) will be deeper, windward ones thinner. Effective temperature = wet bulb + sun + sky radiation as degrees: above 32°F for a while the snow gets wet, then freezes into a crust; thick black edge = no longer dry.')}`, '坡向图怎么看', 'Aspect chart')}
+      ${note(`${T('35° 坡。新雪 = 模型算的近 3 天新雪（和上面标题同一个数）；下雪后被晒到湿或结壳的坡向算 0，只晒过一点的打 85 折。风大（山脊风 17 mph 以上）时按风粗估搬运：迎风坡（灰色虚线弧）按风速少 0–45%，其中八成堆到背风坡（橙色弧），带 ≈ 的数字就是这样估的。实际差多少很看地形：小的背风坡、沟槽和山脊下沿可以堆好几倍，迎风坡可能吹到露石头，现场看。有效温度 = 湿球温度 + 日照 + 夜空辐射换算的温度：超过 32°F 一段时间雪就会湿、之后冻成壳；粗黑边 = 已经不是干雪。', '35° slopes. Dry new snow = the model’s new snow of the last 3 days (the headline figure); 0 on aspects the sun has wetted or crusted since the snow, 85% where only warmed a little. Wind transport is not included: lee aspects (listed in the wind notes) will be deeper, windward ones thinner. Effective temperature = wet bulb + sun + sky radiation as degrees: above 32°F for a while the snow gets wet, then freezes into a crust; thick black edge = no longer dry.')}`, '坡向图怎么看', 'Aspect chart')}
       ${states.length ? `<p class="fine" style="margin:0 0 4px">${states.map(a => `<b>${esc(a.a)}</b> ${esc(ASTATE[a.state] || a.state)}`).join(' · ')}</p>` : ''}
       ${s.solar ? `<p class="surf">${esc(tx(s.solar, 'label'))}</p>` : ''}</div></div>`;
 }
