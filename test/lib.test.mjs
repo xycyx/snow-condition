@@ -120,4 +120,7 @@ test('scoreZone: upside down costs the surface, right side up adds', async () =>
   assert.equal(rs.parts.surface, base.parts.surface + 5);
   assert.ok(ud.snowReasons.some(r => /upside down/.test(r.t) && r.good === false));
   assert.ok(rs.snowReasons.some(r => /right side up/.test(r.t) && r.good === true));
+  const nw = scoreZone({ zone, wx, month: 1, stack: { kind: 'rightSideUp', src: 'NWAC' } });
+  assert.equal(nw.parts.surface, base.parts.surface + 5);
+  assert.ok(nw.snowReasons.some(r => /^NWAC/.test(r.t)));
 });

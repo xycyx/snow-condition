@@ -249,7 +249,7 @@ The parts of the ski index:
   Layers by the density they fell at. Each layer keeps the SLR it fell at, and a storm that turns 35 % denser or lighter for 3 hours starts a new layer.
   - Upside down: in the top 24″, a layer from the last 3 days that fell at least 20 % denser than the layer below it (which fell at 10:1 or lighter), at least 1.5″ thick.
   - Right side up: the newest layer (3″ or more) fell at least 20 % lighter than the one below.
-  - Ski index: upside down within 12″ of the surface −8 on the surface score; right side up +5. The reason gives both SLRs.
+  - Ski index: upside down within 12″ of the surface −8 on the surface score; right side up +5. The reason gives both SLRs. For today and tomorrow, NWAC's own "upside-down" or "right-side-up" in its discussion wins (on 12/18 NWAC called West Slopes South right-side-up while the replay read Crystal as upside down).
 
   Checked against NWAC (151 forecast discussions, 12/05–12/18/2026; Stevens, Crystal, Snoqualmie and Baker replayed to 7 AM each day; station data from 12/10):
 

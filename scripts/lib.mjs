@@ -519,7 +519,10 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
   // Upside down (denser snow on lighter) skis grabby and breaks unevenly when it is within a ski's reach;
   // right side up (lighter on denser) is supportable and smooth.
   if (stack && surf != null) {
-    if (stack.kind === 'upsideDown' && stack.depth <= 12) {
+    if (stack.src === 'NWAC') {
+      if (stack.kind === 'upsideDown') { surf -= 8; sayN('NWAC 说雪层 upside down（重雪压在轻雪上）：滑起来发闷、容易卡板', false, 'NWAC describes upside-down layering (dense over light): grabby skiing'); }
+      else { surf += 5; sayN('NWAC 说雪层 right side up：好滑', true, 'NWAC describes the snowpack as right side up: smooth skiing'); }
+    } else if (stack.kind === 'upsideDown' && stack.depth <= 12) {
       surf -= 8;
       sayN(`upside down：约 ${stack.depth}″ 深处 ${stack.upper}:1 的重雪压在 ${stack.lower}:1 的轻雪上，滑起来发闷、容易卡板`, false,
         `Upside down: ${stack.upper}:1 snow on ${stack.lower}:1 about ${stack.depth}″ down; grabby, uneven skiing`);

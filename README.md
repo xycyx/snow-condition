@@ -159,7 +159,7 @@ crontab -e
   **按下雪时的密度分层**：每层记下落下时的 SLR；同一场雪里连续 3 小时比这一层重或轻 35% 以上就另起一层（升温的雪暴先轻后重）。
   - **upside down**：最上面 24″ 里，3 天内落下的一层比下面那层（10:1 或更轻）重 20% 以上、至少 1.5″ 厚。
   - **right side up**：最新一层（≥3″）比下面那层轻 20% 以上：雪暴越下越冷。
-  - 滑雪指数：12″ 以内的 upside down 雪面分 −8，right side up +5，理由里写出两层的 SLR。
+  - 滑雪指数：12″ 以内的 upside down 雪面分 −8，right side up +5，理由里写出两层的 SLR。当天和明天如果 NWAC 的讨论里自己写了 upside-down 或 right-side-up，以 NWAC 为准（12/18 NWAC 说 West Slopes South right-side-up，模型却把 Crystal 读成 upside down）。
 
   **和 NWAC 对照**（2026-12-05 到 12-18 的 151 份 NWAC 预报讨论；`stevens / crystal / snoqualmie / baker` 每天早上 7 点重放；有站数据的是 12/10 以后）：
 

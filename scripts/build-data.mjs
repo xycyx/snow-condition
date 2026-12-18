@@ -493,6 +493,14 @@ const zones = cfg.zones.map(z => {
     for (const h of hrs) { h.pIn *= f; h.snowIn *= f; h.rainIn *= f; }
   };
   const spNow = H.length ? snowpackAt(H, now.getTime(), { depthIn }) : null;
+  // NWAC's own words beat the model's stacking for the days the forecast covers (12/18/2026: NWAC called
+  // West Slopes South "strong and right-side-up" while the replay read Crystal as upside down).
+  const nwacStack = (() => {
+    const t = `${prod?.bottomLine || ''} ${prod?.discussion || ''}`.replace(/<[^>]+>/g, ' ');
+    if (/upside[- ]down/i.test(t)) return { kind: 'upsideDown', src: 'NWAC' };
+    if (/right[- ]side[- ]up/i.test(t)) return { kind: 'rightSideUp', src: 'NWAC' };
+    return null;
+  })();
   const scored = days.map((win, i) => {
     const danger = dangerFor(prod, win.date);
     const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
@@ -528,7 +536,7 @@ const zones = cfg.zones.map(z => {
       wx,
       snowpack: spDay,
       ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month, date: win.date, gate,
-        stack: i === 0 ? spNow?.stack ?? null : spDay?.stack ?? null,
+        stack: (i <= 1 ? nwacStack : null) ?? (i === 0 ? spNow?.stack ?? null : spDay?.stack ?? null),
         depthIn: depthIn == null ? null : Math.max(0, depthIn + (newSnow[i] || 0)), depthNewIn: newSnow[i] || 0 }),
     };
   });
