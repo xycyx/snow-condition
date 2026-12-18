@@ -21,7 +21,7 @@ export function openMeteoUrl(lat, lon, elevM) {
   const el = [].concat(elevM);
   const p = new URLSearchParams({
     latitude: el.map(() => lat).join(','), longitude: el.map(() => lon).join(','), elevation: el.map(Math.round).join(','),
-    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa,cloud_cover,relative_humidity_850hPa,relative_humidity_700hPa,visibility',
+    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa,cloud_cover,cloud_cover_low,relative_humidity_850hPa,relative_humidity_700hPa,visibility',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
     timezone: 'GMT', past_days: '1', forecast_days: '9',
   });
@@ -85,14 +85,18 @@ export function parseOpenMeteo(json) {
 
 /**
  * Visibility at the skiing elevation, hour by hour: 0 good, 1 flat light (overcast), 2 poor, 3 whiteout.
- * In cloud = the relative humidity at this height (850/700 hPa, interpolated) is 95 % or more, or the model's
- * visibility is under 1 km. Poor = in cloud, or snowing 0.5″/h or more, or blowing snow (gusts 30+ mph on snow
+ * In cloud = the relative humidity at this height (850/700 hPa, interpolated) is 90 % or more, or the model's
+ * visibility is under 1 km, or it is precipitating (0.3 mm/h or more) under 80 %+ low cloud (total cloud when a model
+ * has no low cloud). Models rarely reach 95 % in a grid cell even inside cloud, and their visibility is at the grid's
+ * (lower) ground: on 2026-12-18 at Crystal it snowed all day in cloud while the RH read 86–94 % and ECMWF showed
+ * 2.5–7 km, so the old 95 % rule gave 10 % poor hours against about 90 % with these rules. Poor = in cloud, or snowing 0.5″/h or more, or blowing snow (gusts 30+ mph on snow
  * from the last 24 h, at or below 30 °F). Whiteout = in cloud and snowing 0.3″/h or more or blowing snow,
  * or visibility under 400 m. Models with neither humidity aloft nor visibility give nothing.
  */
 export function visibilitySeries({ t, elevFt, snow, h, id, gust, temp }) {
   const r85 = h[`relative_humidity_850hPa_${id}`] || [], r70 = h[`relative_humidity_700hPa_${id}`] || [];
   const vv = h[`visibility_${id}`] || [], cc = h[`cloud_cover_${id}`] || [];
+  const lo = h[`cloud_cover_low_${id}`] || [], pr = h[`precipitation_${id}`] || [];
   const hasRh = r85.some(v => v != null), hasVis = vv.some(v => v != null);
   if (!hasRh && !hasVis) return [];
   const snowAt = new Map(snow.map(p => [p.end, p.value]));
@@ -106,7 +110,8 @@ export function visibilitySeries({ t, elevFt, snow, h, id, gust, temp }) {
     let recent = 0;
     for (let k = Math.max(0, i - 23); k <= i; k++) recent += snowAt.get(t[k]) ?? 0;
     const blowing = (gust[i] ?? 0) >= 30 && recent >= 2 && (temp[i] ?? 99) <= 30;
-    const inCloud = (rh != null && rh >= 95) || (vis != null && vis < 1000);
+    const wetCloud = (pr[i] ?? 0) >= 0.3 && (lo[i] ?? cc[i] ?? 0) >= 80;
+    const inCloud = (rh != null && rh >= 90) || (vis != null && vis < 1000) || wetCloud;
     let cat = 0;
     if ((vis != null && vis < 400) || (inCloud && (sn >= 0.3 || blowing))) cat = 3;
     else if (inCloud || sn >= 0.5 || blowing) cat = 2;

@@ -376,38 +376,46 @@ const ramp = stops => v => {
 const TEFF = [[0, '#1d3f78'], [15, '#2e86c1'], [24, '#8fc9ee'], [30, '#eef3f6'], [33, '#f7d36b'], [37, '#ec8a2c'], [42, '#b03a2e']];
 const SUNK = [[0, '#eef3f6'], [0.3, '#fbe7a1'], [1, '#f7c948'], [2, '#ec8a2c'], [4, '#b03a2e']];
 const teffCol = ramp(TEFF), sunCol = ramp(SUNK);
-function rose(aspects, metric = 'teff', size = 132) {
+// depth(a) → inches: when given, each wedge's length is that depth (full length = DEPTH_FULL″) and its number the depth.
+const DEPTH_FULL = 18;
+function rose(aspects, metric = 'teff', size = 132, depth = null) {
   if (!aspects?.length) return '';
-  const c = size / 2, r = c - 14, r0 = 10;
+  const c = size / 2, R = c - 14, r0 = 10;
   const pt = (deg, rad) => [c + rad * Math.sin(deg * Math.PI / 180), c - rad * Math.cos(deg * Math.PI / 180)];
   const val = a => metric === 'teff' ? a.tEffMaxF : a.sunKWh;
   const col = a => val(a) == null ? '#999' : metric === 'teff' ? teffCol(val(a)) : sunCol(val(a));
   const wedges = aspects.map((a, i) => {
+    const dep = depth ? depth(a) : null;
+    const r = depth ? r0 + 4 + (R - r0 - 4) * Math.min(1, Math.max(0, dep) / DEPTH_FULL) : R;
     const d = i * 45, [x1, y1] = pt(d - 21, r), [x2, y2] = pt(d + 21, r), [x3, y3] = pt(d + 21, r0), [x4, y4] = pt(d - 21, r0);
-    const [lx, ly] = pt(d, r + 8), [vx, vy] = pt(d, (r + r0) / 2 + 2);
-    const v = val(a);
+    const [lx, ly] = pt(d, R + 8), [vx, vy] = pt(d, depth && r - r0 < 26 ? r + 8 : (r + r0) / 2 + 2);
+    const v = depth ? dep : val(a);
     const bad = a.state && a.state !== 'dry';
-    return `<path d="M${x4},${y4} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} L${x3},${y3} A${r0},${r0} 0 0 0 ${x4},${y4}Z" fill="${col(a)}" stroke="${bad ? '#222' : 'var(--card)'}" stroke-width="${bad ? 2 : 1}"><title>${esc(a.a)}: ${esc(EN ? a.en : a.zh)} · ${T('最高雪面有效温度', 'peak surface temp')} ${a.tEffMaxF ?? '—'}°F · ${T('下雪后吸收日照', 'sun absorbed since snow')} ${a.sunKWh ?? '—'} kWh/m² · ${T('融化', 'melt')} ${a.meltFh} °F·h</title></path>
-      ${v != null ? `<text x="${vx}" y="${vy + 3}" text-anchor="middle" class="rv">${metric === 'teff' ? Math.round(v) : v < 10 ? v.toFixed(1) : Math.round(v)}</text>` : ''}
+    return `<path d="M${x4},${y4} L${x1},${y1} A${r},${r} 0 0 1 ${x2},${y2} L${x3},${y3} A${r0},${r0} 0 0 0 ${x4},${y4}Z" fill="${col(a)}" stroke="${bad ? '#222' : 'var(--card)'}" stroke-width="${bad ? 2 : 1}"><title>${esc(a.a)}: ${esc(EN ? a.en : a.zh)} · ${T('最高雪面有效温度', 'peak surface temp')} ${a.tEffMaxF ?? '—'}°F · ${T('下雪后吸收日照', 'sun absorbed since snow')} ${a.sunKWh ?? '—'} kWh/m² · ${T('融化', 'melt')} ${a.meltFh} °F·h${depth ? ` · ${T('干的新雪', 'dry new snow')} ~${Math.round(dep)}″` : ''}</title></path>
+      ${v != null ? `<text x="${vx}" y="${vy + 3}" text-anchor="middle" class="rv">${depth ? `${Math.round(v)}″` : metric === 'teff' ? Math.round(v) : v < 10 ? v.toFixed(1) : Math.round(v)}</text>` : ''}
       <text x="${lx}" y="${ly + 3}" text-anchor="middle" class="tk">${a.a}</text>`;
   }).join('');
-  return `<svg class="rose" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${T('各坡向雪面', 'Surface by aspect')}">${wedges}</svg>`;
+  const ring = depth ? `<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="var(--line)" stroke-dasharray="3 3"/>` : '';
+  return `<svg class="rose" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" role="img" aria-label="${T('各坡向雪面', 'Surface by aspect')}">${ring}${wedges}</svg>`;
 }
 function colorbar(stops, unit, fmt = v => v) {
   const a = stops[0][0], b = stops[stops.length - 1][0];
   const g = stops.map(([v, c]) => `${c} ${((v - a) / (b - a) * 100).toFixed(0)}%`).join(',');
   return `<div class="cbar"><i style="background:linear-gradient(90deg,${g})"></i><span>${fmt(a)}</span><span>${fmt(b)}${unit}</span></div>`;
 }
+// Dry new snow on one aspect: the last 3 days' snow (model, the same figure as the headline), none where the sun has crusted or wetted it since,
+// a little settled where it was only warmed. Wind loading is not in it (see the lee aspects in the wind notes).
+const dryNew = (s, a) => { const n = s.snow72In ?? s.newIn ?? 0; return a.state === 'dry' ? n : a.state === 'warmed' ? n * 0.85 : 0; };
 function roses(s) {
   if (!s?.aspects) return '';
   const old = s.aspects.every(a => a.tEffMaxF === undefined); // data from before the colour maps
   if (old) return '';
   const states = s.aspects.filter(a => a.state && a.state !== 'dry');
   return `<div class="aspects">
-    <figure>${rose(s.aspects, 'teff')}<figcaption>${T('24 小时内最高雪面有效温度', 'Peak surface temperature, 24 h')}${colorbar(TEFF, '°F')}</figcaption></figure>
+    <figure>${rose(s.aspects, 'teff', 132, a => dryNew(s, a))}<figcaption>${T(`长度和数字：干的新雪（虚线圈 = ${DEPTH_FULL}″）· 颜色：24 小时最高雪面有效温度`, `Length and number: dry new snow (dashed ring = ${DEPTH_FULL}″) · colour: peak surface temperature, 24 h`)}${colorbar(TEFF, '°F')}</figcaption></figure>
     <figure>${rose(s.aspects, 'sun')}<figcaption>${T('下雪后吸收的日照', 'Sun absorbed since the snow')}${colorbar(SUNK, ' kWh/m²')}</figcaption></figure>
     <div class="asptxt">
-      ${note(`${T('35° 坡。有效温度 = 湿球温度 + 日照 + 夜空辐射换算的温度：超过 32°F 一段时间雪就会湿、之后冻成壳；粗黑边 = 已经不是干雪。', '35° slopes. Effective temperature = wet bulb + sun + sky radiation as degrees: above 32°F for a while the snow gets wet, then freezes into a crust; thick black edge = no longer dry.')}`, '坡向图怎么看', 'Aspect chart')}
+      ${note(`${T('35° 坡。干的新雪 = 模型算的近 3 天新雪（和上面标题同一个数）；下雪后被晒到湿或结壳的坡向算 0，只晒过一点的打 85 折。没算风的搬运：背风坡会更厚、迎风坡更薄，看风那一段列出的背风坡。有效温度 = 湿球温度 + 日照 + 夜空辐射换算的温度：超过 32°F 一段时间雪就会湿、之后冻成壳；粗黑边 = 已经不是干雪。', '35° slopes. Dry new snow = the model’s new snow of the last 3 days (the headline figure); 0 on aspects the sun has wetted or crusted since the snow, 85% where only warmed a little. Wind transport is not included: lee aspects (listed in the wind notes) will be deeper, windward ones thinner. Effective temperature = wet bulb + sun + sky radiation as degrees: above 32°F for a while the snow gets wet, then freezes into a crust; thick black edge = no longer dry.')}`, '坡向图怎么看', 'Aspect chart')}
       ${states.length ? `<p class="fine" style="margin:0 0 4px">${states.map(a => `<b>${esc(a.a)}</b> ${esc(ASTATE[a.state] || a.state)}`).join(' · ')}</p>` : ''}
       ${s.solar ? `<p class="surf">${esc(tx(s.solar, 'label'))}</p>` : ''}</div></div>`;
 }
@@ -518,6 +526,39 @@ const ROAD_RE = /封路|雪链|雪地胎|Mazama|NPS|公路|路段|闸门|假日|
 const isRoad = r => r.kind === 'road' || (!r.kind && ROAD_RE.test(r.t));
 const isWind = r => r.kind === 'wind' || (!r.kind && /^滑雪海拔风约/.test(r.t));
 
+// Today: what the stations measured overnight and this morning, the newest observation, and today's forecast, first.
+const VIS_TXT = { good: ['能见度好', 'good visibility'], flat: ['阴天平光', 'flat light'], mixed: ['能见度时好时坏', 'visibility on and off'], poor: ['能见度差', 'poor visibility'], whiteout: ['whiteout', 'whiteout'] };
+function nowBlock(z, d) {
+  if (day !== 0) return '';
+  const all = z.nwacStations || [], up = all.filter(s => s.band !== '底部');
+  const hi = k => (a, b) => (b[k] || 0) - (a[k] || 0);
+  const sn = [...(up.length ? up : all)].filter(s => s.snow24In != null).sort(hi('snowElev'))[0];
+  const tp = [...all].filter(s => s.tempF != null).sort(hi('tempElev'))[0];
+  const wd = [...all].filter(s => s.windMph != null || s.gustMax24Mph != null).sort(hi('windElev'))[0];
+  const L = [];
+  if (sn) {
+    const st = sn.storm;
+    const slr = sn.densityPct ? Math.round(100 / sn.densityPct) : null;
+    L.push(T(`<b>新雪</b> ${esc(sn.name)}（${ftx(sn.snowElev)} ft）24 小时 <b>${sn.snow24In}″</b>${slr ? `，${slrTag(slr, true)}` : ''}${st?.stormSnowIn ? `；这一轮 ${st.stormSnowIn}″${st.ongoing ? '，还在下' : ''}` : ''}${sn.rainIn ? `；<span class="bad">下过雨 ${sn.rainIn}″</span>` : ''}`,
+      `<b>New snow</b> ${esc(sn.name)} (${ftx(sn.snowElev)} ft) 24 h <b>${sn.snow24In}″</b>${slr ? `, ${slrTag(slr, true)}` : ''}${st?.stormSnowIn ? `; this storm ${st.stormSnowIn}″${st.ongoing ? ', still going' : ''}` : ''}${sn.rainIn ? `; <span class="bad">rain ${sn.rainIn}″</span>` : ''}`));
+  }
+  if (tp) L.push(T(`<b>气温</b> 现在 ${tp.tempF}°F（${ftx(tp.tempElev)} ft），24 小时 ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°F`, `<b>Temp</b> now ${tp.tempF}°F (${ftx(tp.tempElev)} ft), 24 h ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°F`));
+  if (wd) L.push(T(`<b>风</b> ${esc(wd.name)}（${ftx(wd.windElev)} ft）现在 ${num(wd.windMph)} mph，阵风 ${num(wd.gustMph)}，24 小时最大 ${num(wd.gustMax24Mph)}`, `<b>Wind</b> ${esc(wd.name)} (${ftx(wd.windElev)} ft) now ${num(wd.windMph)} mph, gusts ${num(wd.gustMph)}, 24 h max ${num(wd.gustMax24Mph)}`));
+  const newest = (z.observations || []).filter(o => (o.km ?? 99) <= 25)[0];
+  const obs = newest && Date.now() - Date.parse(newest.date) < 3 * 864e5 ? `<p><b>${T('最新观测', 'Latest observation')}</b> ${esc(newest.date.slice(5).replace('-', '/'))} · ${esc((newest.place || '').slice(0, 40))}：${esc(!EN && newest.gist ? newest.gist : newest.text.slice(0, 140) + (newest.text.length > 140 ? '…' : ''))}</p>` : '';
+  const w = d.wx || {}, v = w.vis;
+  const fc = [w.snowRange ? `${T('新雪', 'new snow')} ${w.snowRange[0]}–${w.snowRange[1]}″` : w.snowIn != null ? `${T('新雪', 'new snow')} ~${w.snowIn}″` : '',
+    w.fzlFt ? `${T('冻结高度', 'freezing level')} ${ftx(w.fzlFt.mid)} ft` : '',
+    w.windMph != null ? `${T('山脊风', 'ridge wind')} ${w.windMph} mph` : '',
+    v ? `${T(...VIS_TXT[v.level])}（${T(`${v.poor}% 时间在云里或大雪`, `${v.poor}% of hours in cloud or heavy snow`)}）` : ''].filter(Boolean).join(' · ');
+  const time = sn?.time || tp?.time;
+  if (!L.length && !fc) return '';
+  return `<div class="nowbox">
+    ${L.length ? `<p class="fine">${T('气象站实测', 'Stations')}${time ? ` · ${T('截至', 'as of')} ${esc(fmtTime(time))}（${esc(ago(time))}）` : ''}</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
+    ${obs}
+    ${fc ? `<p><b>${T('今天预报', 'Today’s forecast')}</b> ${fc}</p>` : ''}
+  </div>`;
+}
 function snowSection(z, d) {
   const p = d.parts;
   // The 7 days up to the selected day: model analysis for days gone by, forecast (faded, hatched) after today.
@@ -539,6 +580,7 @@ function snowSection(z, d) {
   const rs = roses(s);
   return `<section>
     <h3>${T('滑雪指数', 'Ski index')} · ${d.snow ?? '—'}</h3>
+    ${nowBlock(z, d)}
     <div class="meters">${meter(T('雪况', 'Snow'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, (d.depthIn ?? z.depthIn) != null ? `~${d.depthIn ?? z.depthIn}″${day > 0 && d.depthIn != null ? T('（预报）', ' (fcst)') : ''}` : '')}${meter(T('能见度', 'Visibility'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? T('从前三项算出的分数里直接减去', 'taken straight off the score from the three above') : T('风不大，不扣', 'light wind, nothing off')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
     ${s && day > 0 ? `<p class="fine">${T('这一天的雪况是按预报推算的。', 'Snow conditions for this day is projected from the forecast.')}</p>` : ''}
     ${s ? `<p class="surf">${day > 0 ? T('预报 · ', 'Forecast · ') : ''}${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
@@ -580,13 +622,11 @@ function obsSection(z) {
       ${o.flags.length || o.tags?.length ? `<p class="tags">${o.flags.map(f => `<span class="flag">${esc(FLAG[f] || f)}</span>`).join('')}${(o.tags || []).filter(t => !(t.kind === 'inst' && o.flags.length && /crack|collaps|whumpf/i.test(t.en))).map(t => `<span class="tag t-${esc(t.kind)}">${esc(EN ? t.en : t.zh)}</span>`).join('')}</p>` : ''}
       ${o.gist && !EN ? `<p class="gist">${esc(o.gist)}</p>` : ''}
       ${o.avs?.length ? `<ul class="avs">${o.avs.map(a => `<li>${T('雪崩', 'Avalanche')} ${a.size ? `D${esc(a.size)}` : ''} ${esc(a.problem || '')} · ${esc(a.aspect || '—')}${a.elevFt ? ` · ${elevNote(z, a.elevFt, false)}` : ''}${a.trigger ? ` · ${esc(TRIG[a.trigger] || a.trigger)}` : ''}${a.comments ? `<br><span class="en">${esc(a.comments)}</span>` : ''}</li>`).join('')}</ul>` : ''}
-      ${o.text.length > 320 ? `<p class="en">${esc(o.text.slice(0, 300))}…</p><details class="more"><summary>${T('全文', 'More')}</summary><p class="en">${esc(o.text)}</p></details>` : `<p class="en">${esc(o.text)}</p>`}
+      ${o.gist && !EN ? `<details class="more"><summary>${T('原文', 'Original')}</summary><p class="en">${esc(o.text)}</p></details>`
+        : o.text.length > 320 ? `<p class="en">${esc(o.text.slice(0, 300))}…</p><details class="more"><summary>${T('全文', 'More')}</summary><p class="en">${esc(o.text)}</p></details>` : `<p class="en">${esc(o.text)}</p>`}
       ${gallery(photos(o).slice(0, 4), p => esc(p.caption || ''))}
     </div>`).join('') : `<p class="mute">${T('最近两周附近没有观测。', 'No observations nearby in the last two weeks.')}</p>`;
-  const top = z.photos?.length ? `<p class="fine" style="margin:4px 0">${T('重点照片：近一周、离这里近、和滑雪海拔接近、有雪崩/裂纹/塌陷的优先', 'Key photos: recent, close, near the skiing elevation, and showing avalanches, cracking or collapsing first')}</p>
-    ${gallery(z.photos, p => `${esc(p.date.slice(5).replace('-', '/'))} · ${esc((p.place || '').slice(0, 28))}${p.elevFt ? ` · ${ftx(p.elevFt)} ft` : ''}${p.flags?.length ? ` · <b>${esc(p.flags.map(f => FLAG[f] || f).join(', '))}</b>` : ''}${p.caption ? `<br>${esc(p.caption.slice(0, 90))}` : ''}`)}` : '';
   return `<section class="wide"><h3>${T('现场观测 · NWAC 用户上报', 'Field observations · NWAC')}</h3>
-    ${top}
     ${!near.length && obs.length ? `<p class="fine">${T('25 km 内没有观测，下面是同一个 NWAC 区域的。', 'Nothing within 25 km; these are from the same NWAC zone.')}</p>` : ''}
     <div class="obs">${body}</div>
     ${note(`${T('观测未经核实，只代表当时当地。观测本身没有海拔，按坐标从地形图估算；雪崩记录里的海拔和坡向是观测者填的。', 'Observations are unverified and describe one place and time. Their elevation is estimated from the coordinates; avalanche elevation and aspect are as reported.')} ${meta ? T(`抓取于 ${esc(fmtTime(meta.fetched))}${meta.reused ? '（这次没抓到，沿用上一次）' : ''}。`, `Fetched ${esc(fmtTime(meta.fetched))}${meta.reused ? ' (reused from the last run)' : ''}.`) : T('这次没有抓到观测。', 'No observations this run.')} <a href="https://nwac.us/observations/" target="_blank" rel="noopener">${T('NWAC 观测原页面', 'NWAC observations')}</a> · <a href="https://nwac.us/observations/submit" target="_blank" rel="noopener">${T('提交观测', 'Submit one')}</a>`, '观测的局限', 'About observations')}

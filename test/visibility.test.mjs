@@ -5,9 +5,10 @@ import { visBlend } from '../scripts/lib.mjs';
 import { slrEstimate } from '../scripts/lib.mjs';
 
 const H = 3600e3;
-const mk = ({ rh, snow = 0, gust = 10, cc = 100, vis }) => {
+const mk = ({ rh, snow = 0, gust = 10, cc = 100, vis, pr = 0, low }) => {
   const t = Array.from({ length: 30 }, (_, i) => i * H);
-  const h = { relative_humidity_850hPa_x: t.map(() => rh), relative_humidity_700hPa_x: t.map(() => rh), cloud_cover_x: t.map(() => cc), visibility_x: t.map(() => vis ?? null) };
+  const h = { relative_humidity_850hPa_x: t.map(() => rh), relative_humidity_700hPa_x: t.map(() => rh), cloud_cover_x: t.map(() => cc), visibility_x: t.map(() => vis ?? null),
+    precipitation_x: t.map(() => pr), cloud_cover_low_x: t.map(() => low ?? null) };
   return visibilitySeries({ t, elevFt: 5500, snow: t.map(e => ({ start: e - H, end: e, value: snow })), h, id: 'x', gust: t.map(() => gust), temp: t.map(() => 25) }).map(p => p.value);
 };
 
@@ -18,6 +19,11 @@ test('visibility: in cloud with snow is a whiteout, in cloud alone is poor, over
   assert.equal(mk({ rh: 60, cc: 30 }).at(-1), 0);
   assert.equal(mk({ rh: 80, snow: 0.1, gust: 40 }).at(-1), 2); // blowing snow after 3″ in 24 h
   assert.equal(mk({ rh: null, cc: 30, vis: 300 }).at(-1), 3); // visibility only: under 400 m
+  // Crystal, 2026-12-18: snowing all day in cloud at 86–94 % RH; models rarely reach 95 % in a grid cell.
+  assert.equal(mk({ rh: 91 }).at(-1), 2);
+  assert.equal(mk({ rh: 86, pr: 1, low: 100 }).at(-1), 2);      // precipitating under low cloud
+  assert.equal(mk({ rh: 86, pr: 1, low: 100, snow: 0.35 }).at(-1), 3);
+  assert.equal(mk({ rh: 86, pr: 1, low: 20, cc: 90 }).at(-1), 1); // rain/snow from higher cloud, below it: flat
 });
 
 test('visibility blend: median across models, index and level', () => {

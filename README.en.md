@@ -185,7 +185,7 @@ The parts of the ski index:
   - Once an aspect gathers 15 °F-hours above freezing after the last snowfall, it is no longer powder.
   - Surface score = 0.6 × the best aspect + 0.4 × the average of all aspects.
 - **Visibility** is judged hour by hour in each model at the skiing elevation.
-  - Inside cloud: 850/700 hPa relative humidity interpolated to the skiing elevation ≥ 95%, or model visibility under 1 km.
+  - Inside cloud: 850/700 hPa relative humidity interpolated to the skiing elevation ≥ 90%, or model visibility under 1 km, or precipitating (≥ 0.3 mm/h) under 80%+ low cloud (model grid cells rarely reach 95%: on 2026-12-18 Crystal snowed in cloud all day at 86–94% RH).
   - Whiteout: inside cloud with snowfall ≥ 0.3″/h or blowing snow (gusts ≥ 30 mph, ≥ 2″ new snow in 24 h, ≤ 30 °F), or visibility under 400 m.
   - Poor: inside cloud with snowfall ≥ 0.5″/h or blowing snow.
   - Flat light: cloud cover ≥ 85%.
