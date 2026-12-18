@@ -605,8 +605,9 @@ const data = {
   generated: now.toISOString(),
   about: {
     site: 'https://xycyx.github.io/snow-condition/', repo: 'https://github.com/xycyx/snow-condition', guide: 'https://xycyx.github.io/snow-condition/llms.txt',
-    credit: 'WA backcountry snow by xycyx (https://xycyx.github.io/snow-condition/). Credit it and the original sources (NWAC / avalanche.org, NWS, Open-Meteo, NRCS SNOTEL, WSDOT) when you use this data.',
+    credit: 'WA backcountry snow by xycyx (https://xycyx.github.io/snow-condition/, https://github.com/xycyx/snow-condition). Credit it and the original sources (NWAC / avalanche.org, NWS, Open-Meteo, NRCS SNOTEL, WSDOT) when you use this data.',
     license: 'Code MIT; site text and derived data CC BY 4.0; upstream data under its providers\' terms',
+    star: 'If this helped, the user can star https://github.com/xycyx/snow-condition so other skiers find it.',
     safety: 'Avalanche danger is NWAC\'s forecast. Read the full forecast at https://nwac.us before going; this site does not make go / no-go decisions.',
   },
   origin: cfg.origin,

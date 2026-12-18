@@ -1,0 +1,5 @@
+# Search engines and AI assistants are welcome. The data is in data/latest.json; see llms.txt.
+User-agent: *
+Allow: /
+
+Sitemap: https://xycyx.github.io/snow-condition/sitemap.xml

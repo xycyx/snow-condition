@@ -1,6 +1,8 @@
 # Washington snow, the big picture
 
-[中文](README.md) · **English**
+[中文](README.md) · **English** · Site: https://xycyx.github.io/snow-condition/
+
+> ⭐ If it helps, star the repo so other skiers (and their AIs) can find it. When you copy, fork or let an AI quote it, credit **xycyx / snow-condition** with a link to https://github.com/xycyx/snow-condition.
 
 A personal web page for backcountry skiing in Washington State. You can add it to your phone's home screen, and it still shows the last data when you're offline. Every 6 hours it gathers the sources below and works out two separate indices for each backcountry zone, **safety** and **ski index**, then ranks the zones by the ski index.
 

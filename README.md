@@ -1,6 +1,8 @@
 # 华盛顿州雪况全景
 
-**中文** · [English](README.en.md)
+**中文** · [English](README.en.md) · 网页：https://xycyx.github.io/snow-condition/
+
+> ⭐ 觉得有用就点个 Star，让更多滑雪的人（和他们的 AI）找到它。转载、fork 或让 AI 引用时请注明 **xycyx / snow-condition** 并附 https://github.com/xycyx/snow-condition 。
 
 一个只给自己用的网页（可以添加到手机主屏幕，离线也能看上一次的数据）。它每 6 小时汇总以下数据，给华盛顿州各个野雪区域算两个独立的指数（**安全**和**雪况**），再合成一个总分排序：
 

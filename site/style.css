@@ -527,3 +527,7 @@ table.tl tbody th{white-space:nowrap}
   .zone>summary>.score{align-self:start}
   .score b{font-size:30px}
 }
+.star{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0}
+.starbtn{font-weight:600;text-decoration:none}
+.faq dt{font-weight:600;margin-top:8px;color:var(--fg,inherit)}
+.faq dd{margin:2px 0 0}
