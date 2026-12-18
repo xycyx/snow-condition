@@ -1188,6 +1188,7 @@ function naTable() {
 
 // full: rebuild the page and the map; otherwise only the day buttons, sort buttons, table and map labels.
 function renderNA(full = true) {
+  updateAsk();
   const box = $('#na');
   if (!na) { box.innerHTML = `<p class="fine">${T('正在加载北美数据…', 'Loading North America…')}</p>`; return; }
   const dates = (na.zones.find(z => z.days.length)?.days || []).map(d => d.date).slice(0, 7);
@@ -1231,8 +1232,31 @@ async function loadNA() {
   if (region === 'na') renderNA();
 }
 
+// Keep the chat panel out of the initial render. The page works without this optional module.
+const ask = $('#snow-princess');
+let askVersion = 0;
+async function updateAsk() {
+  const version = ++askVersion;
+  if (!ask?.open) return;
+  const isNA = region === 'na', feed = isNA ? na : data;
+  const box = $('#snow-ask');
+  if (!feed) {
+    box.textContent = T('等待预报数据，若加载失败请联网刷新。', 'Waiting for data. Refresh online if loading fails.');
+    return;
+  }
+  try {
+    const { mount } = await import('./snow-princess.js');
+    if (version === askVersion) mount(box, { feed, index: isNA ? naDay : day, na: isNA, en: EN, fmtDay });
+  } catch {
+    box.textContent = T('请联网刷新后重试。', 'Refresh online to retry.');
+  }
+}
+ask?.addEventListener('toggle', updateAsk);
+if (ask && location.hash === '#snow-princess') ask.open = true;
+
 function setRegion(r) {
   region = r; store.set('region', r);
+  updateAsk();
   document.body.classList.toggle('na', r === 'na');
   for (const b of document.querySelectorAll('#region button')) b.setAttribute('aria-pressed', String(b.dataset.r === r));
   const h1 = document.querySelector('.brand h1');
@@ -1251,6 +1275,7 @@ $('#na').addEventListener('click', e => {
 
 const aiLabel = a => a?.source === 'local' ? `${a.model || 'AI'}（本地运行）` : 'Claude';
 function render() {
+  if (region !== 'na') updateAsk();
   renderHeader();
   renderPick();
   try { window.mapRender?.(data, day); } catch (e) { console.warn('map', e); }
@@ -1298,6 +1323,7 @@ $('#list').addEventListener('toggle', e => {
 }, true);
 window.addEventListener('hashchange', () => {
   const el = document.getElementById(location.hash.slice(1));
+  if (ask && el === ask) ask.open = true;
   if (el && el.matches('.zone')) { el.open = true; el.scrollIntoView(); }
 });
 window.addEventListener('online', load);

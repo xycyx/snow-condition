@@ -52,7 +52,12 @@ def main(argv):
         return
     q = args[0].lower()
     n = int(args[1]) if len(args) > 1 else 4
-    z = next((z for z in b["zones"] if q in z["id"].lower() or q in z["zone"].lower()), None)
+    z = next((z for z in b["zones"] if q in (z["id"].lower(), z["zone"].lower())), None)
+    if not z:
+        matches = [z for z in b["zones"] if q in z["id"].lower() or q in z["zone"].lower()]
+        if len(matches) > 1:
+            sys.exit("More than one match. Specify a zone ID: " + ", ".join(z["id"] for z in matches))
+        z = matches[0] if matches else None
     if not z:
         sys.exit(f"No zone matches '{args[0]}'. Zones: " + ", ".join(z["id"] for z in b["zones"]))
     print(f"## {z['zone']}  (NWAC {v(z.get('nwacZone'))}, skiing elevation {v(z.get('skiingElevationFt'))} ft, base ~{v(z.get('baseDepthIn'))}\")")
@@ -68,7 +73,7 @@ def main(argv):
             print(f"  station {s['name']}: 24h snow {v(s.get('snow24In'))}\", {v(s.get('tempF'))}°F, max gust {v(s.get('gustMax24Mph'))} mph ({v(s.get('time'))})")
     if z.get("todayAtSkiingElevation"):
         print("Today by period: " + ", ".join(
-            f"{p['period']} {p.get('snowIn', 0)}\" ({p['source']}{', %d:1' % round(p['slr']) if p.get('slr') else ''})" for p in z["todayAtSkiingElevation"]))
+            f"{p['period']} {v(p.get('snowIn'))}\" ({p['source']}{', %d:1' % round(p['slr']) if p.get('slr') else ''})" for p in z["todayAtSkiingElevation"]))
     for d in z["days"][:n]:
         dg = d.get("danger")
         dgt = f"danger {dg['aboveTreeline']} / {dg['nearTreeline']} / {dg['belowTreeline']}" if dg else "no NWAC rating"

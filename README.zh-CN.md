@@ -231,7 +231,18 @@ crontab -e
 - 给 AI 的说明：`https://xycyx.github.io/snow-condition/llms.txt`，网页底部也有一段可以复制给 AI 的 prompt。每个 JSON 顶上的 `about` 字段写了署名要求和安全提醒。
 
 
-## Claude skill: Snow Princess
+## Snow Princess · ChatGPT、Codex 和 Claude
+
+[免安装问雪况](https://xycyx.github.io/snow-condition/#snow-princess)　选好日期和一两个区域，点「打开 ChatGPT」。如果手机没有带上问题，点「复制问题」后粘贴到对话里。链接只包含所选项目和少量公开预报数据。聊天使用你自己的 ChatGPT 额度，按钮不会调用付费 API。网站原有的定时总结仍可按站长的配置使用 Claude。
+
+- **ChatGPT**　如果账户支持上传技能，在网页版下载并检查[技能包](https://xycyx.github.io/snow-condition/snow-princess-skill.zip)，通过 Plugins → Skills → Add → Upload 添加。
+- **Codex**　在对话中粘贴下面一行安装[同一份技能](skills/snow-princess)。详细查询脚本使用 Python 3.9+ 和公开数据，无需 API 密钥。
+
+```text
+$skill-installer install https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess
+```
+
+### Claude
 
 `skills/snow-princess/` 是一个 [Claude skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview)：装上以后问 Claude「Stevens 昨晚下了多少雪」「这周末 Crystal 怎么样」，它会自己去拉精简版数据，按 NWAC 的雪崩等级、气象站数字和预报来回答，并注明出处。
 

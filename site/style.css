@@ -582,3 +582,14 @@ svg.wk .ag{font-size:10px;fill:#2e7d32}svg.wk .ag.fair{fill:#d17a00}svg.wk .ag.p
 @media (prefers-color-scheme:dark){svg.wk .vb.ok{fill:#20352a}svg.wk .vb.mix{fill:#3a3220}svg.wk .vb.poor{fill:#402626}svg.wk .vt{fill:#ccc}}
 .legend i.wkday,.legend i.wknight{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px;background:#7fb2e5}
 .legend i.wknight{background:#2f5fa8}
+
+#snow-princess{scroll-margin-top:105px;margin:10px 0}
+#snow-princess>summary{font-size:14px;padding:7px 13px;border-radius:18px}
+#snow-ask{padding:12px;background:var(--card);border:1px solid var(--line);border-radius:var(--r);max-width:810px}
+#snow-ask .ask-fields{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+#snow-ask label,#snow-ask details{color:var(--mute);font-size:13px}
+#snow-ask select,#snow-ask textarea{display:block;width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:7px;min-height:42px}
+#snow-ask .ask-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:12px 0 6px}
+#snow-ask a.btn{background:var(--accent);color:var(--card);text-decoration:none}
+#snow-ask summary{cursor:pointer;margin-top:5px}
+@media(max-width:680px){#snow-ask .ask-fields{grid-template-columns:repeat(2,1fr)}}

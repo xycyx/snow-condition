@@ -1,0 +1,4 @@
+interface:
+  display_name: Snow Princess
+  short_description: 查华州与北美雪况，比较出发日、雪质和能见度，按需展开实测与雪崩预报
+  default_prompt: 用 $snow-princess 比较这个周末 Crystal 和 Stevens 的雪况，我更在乎能见度。

@@ -306,7 +306,18 @@ All the data the site shows is one public JSON file, refreshed on every build (a
 The same file is served with the site at `https://xycyx.github.io/snow-condition/data/latest.json`; the North America tab is `https://xycyx.github.io/snow-condition/data/na.json`. `https://xycyx.github.io/snow-condition/llms.txt` and a copyable prompt at the bottom of the page tell other AIs where the data is, and each JSON's `about` field carries the credit line and the safety note.
 
 
-## Claude skill: Snow Princess
+## Snow Princess · ChatGPT, Codex and Claude
+
+[Ask Snow Princess](https://xycyx.github.io/snow-condition/#snow-princess) without installing anything. Select a date and one or two areas, then open ChatGPT. If your app drops the question, copy it and paste into a chat. The link includes your selection and a few public forecast values. ChatGPT usage follows your own account. The button makes no paid API calls. Separately, the scheduled site summary can use the owner's existing Claude configuration.
+
+- **ChatGPT** · If your account supports skill uploads, download the [skill](https://xycyx.github.io/snow-condition/snow-princess-skill.zip), review its files, then use Plugins → Skills → Add → Upload on the web.
+- **Codex** · Paste this into a conversation to install the [same skill](skills/snow-princess). The detailed helper uses Python 3.9+ and public data. No API key is required.
+
+```text
+$skill-installer install https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess
+```
+
+### Claude
 
 `skills/snow-princess/` is a [Claude skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview): with it, Claude fetches the digest itself when you ask things like "how much did it snow at Stevens last night?" or "how does Crystal look this weekend?", and answers with NWAC's danger, the station numbers and the forecast, credited.
 
