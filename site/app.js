@@ -240,11 +240,7 @@ function renderPick() {
       <div>
         <p class="lbl">${T('全州天气 · 大局', 'Statewide weather · the big picture')}</p>
         <h2>${esc(head)}</h2>
-        ${(() => { // the first two sentences in view, the rest behind 继续读
-          const sen = String(story || '').match(EN ? /[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g : /[^。！？]+[。！？]?/g) || [];
-          const head = sen.slice(0, 2).join(''), rest = sen.slice(2).join('');
-          return `<p class="story">${esc(head)}</p>${rest.trim() ? `<details class="more story-more"><summary>${T('继续读', 'Read on')}</summary><p class="story">${esc(rest)}</p></details>` : ''}`;
-        })()}
+        <div class="storybox"><p class="story">${esc(story)}</p><button type="button" class="storymore" onclick="this.parentElement.classList.toggle('open')"><span class="op">${T('展开全文', 'Read all')} ▾</span><span class="cl">${T('收起', 'Collapse')} ▴</span></button></div>
         <div class="stripw"><div class="strip" role="group" aria-label="${T('未来 7 天', 'Next 7 days')}">${cols}</div>${curve}</div>
         ${halves ? `<div class="legend mini"><span><i class="lg-day"></i>${T('白天', 'day')}</span><span><i class="lg-night"></i>${T('夜间', 'night')}</span><span><b class="fzk">━</b> ${T('冻结高度', 'freezing level')}</span><span>🌧 ${T('有区域下雨', 'rain somewhere')}</span></div>` : ''}
         <p class="slrnote fine"><b>SLR</b>${T('（雪水比）：1 英寸水能下出几英寸雪，比如 10:1 就是 1″ 水 = 10″ 雪。数字越大雪越轻：15:1 以上是轻粉，Cascades 平均约 10:1，8:1 以下又湿又重。', ' (snow-to-liquid ratio): inches of snow from one inch of water; 10:1 means 1″ of water makes 10″ of snow. Higher is lighter: 15:1 and up is light powder, the Cascades average about 10:1, under 8:1 is wet and heavy.')}</p>
