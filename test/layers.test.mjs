@@ -111,3 +111,15 @@ test('blendStations: a warm wet day the model missed becomes rain and a crust', 
   assert.equal(blendStations(H, [], 5200), H);
   assert.equal(blendStations(H, [{ elevFt: 2000, rows }], 5200), H);
 });
+
+test('periods: past hours marked observed, sums, SLR, snow times and sunshine', async () => {
+  const { periods } = await import('../scripts/snowpack.mjs');
+  const H = [];
+  for (let i = 0; i < 12; i++) H.push(hr(i, { pIn: i < 4 ? 0.05 : 0, snowIn: i < 4 ? 0.6 : 0, obsP: true, dni: i >= 8 ? 300 : 0, gust: 10 + i }));
+  const now = H[5].t;
+  const [a, b] = periods(H, [{ key: 'a', t0: T0 - HOUR, t1: H[5].t }, { key: 'b', t0: H[5].t, t1: H[11].t }], now);
+  assert.equal(a.src, 'obs'); assert.equal(a.gauge, true);
+  assert.equal(a.snowIn, 2.4); assert.equal(a.sweIn, 0.2); assert.equal(a.slr, 12);
+  assert.equal(a.snowFrom, new Date(T0 - HOUR).toISOString()); assert.equal(a.snowTo, new Date(H[3].t).toISOString());
+  assert.equal(b.src, 'fc'); assert.equal(b.snowIn, 0); assert.equal(b.slr, null); assert.equal(b.sunHrs, 4); assert.equal(b.gustMax, 21);
+});

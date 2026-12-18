@@ -101,6 +101,7 @@ function sorted() {
 }
 
 function renderHeader() {
+  setTimeout(stickHeader, 0);
   const age = ago(data.generated);
   $('#meta').textContent = T(`数据更新于 ${fmtTime(data.generated)}（${age}）· 从 ${data.origin.name} 出发`, `Updated ${fmtTime(data.generated)} (${age}) · from ${data.origin.name}`);
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
@@ -536,6 +537,27 @@ const isWind = r => r.kind === 'wind' || (!r.kind && /^滑雪海拔风约/.test(
 
 // Today: what the stations measured overnight and this morning, the newest observation, and today's forecast, first.
 const VIS_TXT = { good: ['能见度好', 'good visibility'], flat: ['阴天平光', 'flat light'], mixed: ['能见度时好时坏', 'visibility on and off'], poor: ['能见度差', 'poor visibility'], whiteout: ['whiteout', 'whiteout'] };
+// Last night, this morning, this afternoon, tonight at the skiing elevation: the past corrected by the
+// station gauges and thermometers, the rest forecast (scripts/snowpack.mjs periods).
+const PHH = new Intl.DateTimeFormat('en-US', { hour: 'numeric', hour12: false, timeZone: 'America/Los_Angeles' });
+const hh = iso => Number(PHH.format(new Date(iso))) % 24;
+const PER = { night: ['昨晚', 'Last night'], am: ['上午', 'Morning'], pm: ['下午', 'Afternoon'], eve: ['今晚', 'Tonight'] };
+function timeline(z) {
+  const P = z.today || [];
+  if (!P.length) return '';
+  const srcTxt = p => p.src === 'fc' ? T('预报', 'fcst') : p.src === 'mix' ? T('实测+预报', 'meas.+fcst') : p.gauge ? T('实测', 'measured') : T('模型', 'model');
+  const row = p => {
+    const snow = p.snowIn >= 0.5
+      ? `<b>${p.snowIn}″</b><span class="fine"> SWE ${p.sweIn}″${p.slr ? ` · ${slrTag(p.slr, true)}` : ''}${p.snowFrom ? `<br>${T(`${hh(p.snowFrom)}–${hh(p.snowTo)} 点`, `${hh(p.snowFrom)}:00–${hh(p.snowTo)}:00`)}` : ''}</span>`
+      : `<span class="fine">${p.snowIn > 0 ? T('零星', 'trace') : '—'}</span>`;
+    const rain = p.rainIn >= 0.05 ? `<br><span class="bad">${T('雨', 'rain')} ${p.rainIn}″</span>` : '';
+    const sky = p.sunHrs >= 1 ? `☀ ${p.sunHrs} h` : p.cloud != null ? `${T('云', 'cloud')} ${p.cloud}%` : '—';
+    return `<tr class="${p.src === 'fc' ? 'fc' : ''}"><th>${T(...PER[p.key])}<br><span class="fine">${hh(p.from)}–${hh(p.to)} · ${srcTxt(p)}</span></th>
+      <td>${snow}${rain}</td><td>${p.tMinF ?? '—'}–${p.tMaxF ?? '—'}°</td><td>${p.gustMax ?? '—'}</td><td>${sky}</td></tr>`;
+  };
+  return `<p class="fine" style="margin:8px 0 2px">${T(`滑雪海拔 ${ftx(z.bands?.ski)} ft，逐时段（过去的小时按 NWAC 站雨量计和气温修正，雪按 1.3 倍补雨量计少接的部分）`, `Skiing elevation ${ftx(z.bands?.ski)} ft by time of day (past hours corrected by NWAC gauges and thermometers; snow ×1.3 for gauge undercatch)`)}</p>
+    <div class="scroll"><table class="tl"><thead><tr><th></th><th>${T('雪', 'Snow')}</th><th>${T('气温', 'Temp')}</th><th>${T('阵风', 'Gust')}</th><th>${T('日照', 'Sun')}</th></tr></thead><tbody>${P.map(row).join('')}</tbody></table></div>`;
+}
 // The station whose thermometer is nearest the skiing elevation.
 const nearSki = (all, z) => [...(all || [])].filter(s => s.tempF != null && s.tempElev).sort((a, b) => Math.abs(a.tempElev - (z.bands?.ski ?? 0)) - Math.abs(b.tempElev - (z.bands?.ski ?? 0)))[0];
 function nowBlock(z, d) {
@@ -549,15 +571,15 @@ function nowBlock(z, d) {
   if (sn) {
     const st = sn.storm;
     const slr = sn.densityPct ? Math.round(100 / sn.densityPct) : null;
-    L.push(T(`<b>新雪</b> ${esc(sn.name)}（${ftx(sn.snowElev)} ft）24 小时 <b>${sn.snow24In}″</b>${slr ? `，${slrTag(slr, true)}` : ''}${st?.stormSnowIn ? `；这一轮 ${st.stormSnowIn}″${st.ongoing ? '，还在下' : ''}` : ''}${sn.rainIn ? `；<span class="bad">下过雨 ${sn.rainIn}″</span>` : ''}`,
-      `<b>New snow</b> ${esc(sn.name)} (${ftx(sn.snowElev)} ft) 24 h <b>${sn.snow24In}″</b>${slr ? `, ${slrTag(slr, true)}` : ''}${st?.stormSnowIn ? `; this storm ${st.stormSnowIn}″${st.ongoing ? ', still going' : ''}` : ''}${sn.rainIn ? `; <span class="bad">rain ${sn.rainIn}″</span>` : ''}`));
+    L.push(T(`<b>新雪板</b> ${esc(sn.name)}（${ftx(sn.snowElev)} ft）24 小时 <b>${sn.snow24In}″</b>${slr ? `，${slrTag(slr, true)}` : ''}${st?.stormSnowIn ? `；这一轮累计 ${st.stormSnowIn}″` : ''}${sn.rainIn ? `；<span class="bad">下过雨 ${sn.rainIn}″</span>` : ''}`,
+      `<b>Snow board</b> ${esc(sn.name)} (${ftx(sn.snowElev)} ft) 24 h <b>${sn.snow24In}″</b>${slr ? `, ${slrTag(slr, true)}` : ''}${st?.stormSnowIn ? `; this storm ${st.stormSnowIn}″` : ''}${sn.rainIn ? `; <span class="bad">rain ${sn.rainIn}″</span>` : ''}`));
   }
   if (tp) L.push(T(`<b>气温</b> 现在 ${tp.tempF}°F（${ftx(tp.tempElev)} ft），24 小时 ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°F`, `<b>Temp</b> now ${tp.tempF}°F (${ftx(tp.tempElev)} ft), 24 h ${num(tp.tempMin24F)}–${num(tp.tempMax24F)}°F`));
   if (wd) L.push(T(`<b>风</b> ${esc(wd.name)}（${ftx(wd.windElev)} ft）现在 ${num(wd.windMph)} mph，阵风 ${num(wd.gustMph)}，24 小时最大 ${num(wd.gustMax24Mph)}`, `<b>Wind</b> ${esc(wd.name)} (${ftx(wd.windElev)} ft) now ${num(wd.windMph)} mph, gusts ${num(wd.gustMph)}, 24 h max ${num(wd.gustMax24Mph)}`));
   const newest = (z.observations || []).filter(o => (o.km ?? 99) <= 25)[0];
   const obs = newest && Date.now() - Date.parse(newest.date) < 3 * 864e5 ? `<p><b>${T('最新观测', 'Latest observation')}</b> ${esc(newest.date.slice(5).replace('-', '/'))} · ${esc((newest.place || '').slice(0, 40))}：${esc(!EN && newest.gist ? newest.gist : newest.text.slice(0, 140) + (newest.text.length > 140 ? '…' : ''))}</p>` : '';
   const w = d.wx || {}, v = w.vis;
-  const fc = [w.snowRange ? `${T('新雪', 'new snow')} ${w.snowRange[0]}–${w.snowRange[1]}″` : w.snowIn != null ? `${T('新雪', 'new snow')} ~${w.snowIn}″` : '',
+  const fc = [w.snowRange ? `${T('NWAC 新雪', 'NWAC new snow')} ${w.snowRange[0]}–${w.snowRange[1]}″` : w.snowIn != null ? `${T('新雪', 'new snow')} ~${w.snowIn}″` : '',
     w.fzlFt ? `${T('冻结高度', 'freezing level')} ${ftx(w.fzlFt.mid)} ft` : '',
     w.windMph != null ? `${T('山脊风', 'ridge wind')} ${w.windMph} mph` : '',
     v ? `${T(...VIS_TXT[v.level])}（${T(`${v.poor}% 时间在云里或大雪`, `${v.poor}% of hours in cloud or heavy snow`)}）` : ''].filter(Boolean).join(' · ');
@@ -565,12 +587,16 @@ function nowBlock(z, d) {
   if (!L.length && !fc) return '';
   return `<div class="nowbox">
     ${L.length ? `<p class="fine">${T('气象站实测', 'Stations')}${time ? ` · ${T('截至', 'as of')} ${esc(fmtTime(time))}（${esc(ago(time))}）` : ''}</p><ul>${L.map(x => `<li>${x}</li>`).join('')}</ul>` : ''}
-    ${obs}
+    ${timeline(z)}
     ${fc ? `<p><b>${T('今天预报', 'Today’s forecast')}</b> ${fc}</p>` : ''}
+    ${obs}
   </div>`;
 }
 // The surface part runs to 110 inside the score (so big storm days stay apart); shown on 0–100 with the
 // same top scaling the ski index uses (70–110 → 70–100).
+// Reasons the box above already says today (forecast snow, visibility) or the meters and the table below
+// show (base depth, rain at the base): left out of today's list.
+const DUP_NOW = /^(NWAC 预报新雪|预报新雪约|能见度|阴天平光|滑雪海拔积雪约|底部（)/;
 function snowSection(z, d) {
   const p = d.parts;
   // The 7 days up to the selected day: model analysis for days gone by, forecast (faded, hatched) after today.
@@ -593,7 +619,7 @@ function snowSection(z, d) {
   return `<section>
     <h3>${T('滑雪指数', 'Ski index')} · ${d.snow ?? '—'}</h3>
     ${nowBlock(z, d)}
-    ${reasonsHtml(d.snowReasons.filter(r => !/^雪面：/.test(r.t) && !isRoad(r) && !isWind(r)))}
+    ${reasonsHtml(d.snowReasons.filter(r => !/^雪面：/.test(r.t) && !isRoad(r) && !isWind(r) && !(day === 0 && DUP_NOW.test(r.t))))}
     ${elevTable(z, d)}
     ${windNotes(d)}
     <div class="meters">${meter(T('雪况', 'Snow'), p.surface == null ? null : Math.round(p.surface <= 70 ? p.surface : Math.min(100, 70 + (p.surface - 70) * 0.75)))}${meter(T('base 深度', 'Base depth'), p.cover, (d.depthIn ?? z.depthIn) != null ? `~${d.depthIn ?? z.depthIn}″${day > 0 && d.depthIn != null ? T('（预报）', ' (fcst)') : ''}` : '')}${meter(T('能见度', 'Visibility'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? T('从前三项算出的分数里直接减去', 'taken straight off the score from the three above') : T('风不大，不扣', 'light wind, nothing off')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
@@ -1152,3 +1178,19 @@ if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catc
 setRegion(region);
 load();
 }
+
+// Sticky header: on scroll only the date row stays in view (its offset depends on the wrapped layout).
+function stickHeader() {
+  const top = document.querySelector('.top'), days = document.getElementById('days');
+  if (!top) return;
+  const off = days && days.offsetParent ? days.getBoundingClientRect().top - top.getBoundingClientRect().top - 4 : top.offsetHeight;
+  top.style.top = `${-Math.max(0, Math.round(off))}px`;
+}
+// Scroll rows lose the edge fade once scrolled to the end.
+function edgeFade(el) {
+  const f = () => el.classList.toggle('atend', el.scrollLeft + el.clientWidth >= el.scrollWidth - 4);
+  el.addEventListener('scroll', f, { passive: true }); f();
+}
+addEventListener('resize', stickHeader);
+addEventListener('load', () => { stickHeader(); document.querySelectorAll('.scrollx,#days').forEach(edgeFade); });
+document.querySelector('#region')?.addEventListener('click', () => setTimeout(stickHeader, 0));

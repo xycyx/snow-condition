@@ -82,9 +82,9 @@
   window.bcSeries = series;
 
   let map, layers = {}, raster = null, data, day = 0, tab = store.get('wa-maptab2', 'score');
-  let metric = store.get('wa-metric', 'snow');
+  let metric = store.get('wa-metric', 'storm');
   if (!METRICS[metric]) metric = 'slr';
-  let rkey = store.get('wa-raster', 'depth'), showObs = store.get('wa-showobs', true);
+  let rkey = store.get('wa-raster', 'avy'), showObs = store.get('wa-showobs', true);
   if (!RASTERS[rkey]) rkey = 'depth';
 
   function stationPopup(s) {
@@ -275,7 +275,17 @@
     show(tab);
   };
 
-  $('mapTabs').addEventListener('click', e => { const b = e.target.closest('button[data-tab]'); if (b) show(b.dataset.tab); });
+  // Opening the live tab starts on this storm's snow at the stations over the NWAC danger map.
+  $('mapTabs').addEventListener('click', e => {
+    const b = e.target.closest('button[data-tab]');
+    if (!b) return;
+    if (b.dataset.tab === 'live' && tab !== 'live') {
+      metric = 'storm'; rkey = 'avy'; store.set('wa-metric', metric); store.set('wa-raster', rkey);
+      for (const x of document.querySelectorAll('#metric button')) x.setAttribute('aria-pressed', String(x.dataset.m === metric));
+      for (const x of document.querySelectorAll('#raster button')) x.setAttribute('aria-pressed', String(x.dataset.r === rkey));
+    }
+    show(b.dataset.tab);
+  });
   $('metric').addEventListener('click', e => {
     const b = e.target.closest('button[data-m]'); if (!b) return;
     metric = b.dataset.m; store.set('wa-metric', metric);

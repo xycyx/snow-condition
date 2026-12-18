@@ -20,7 +20,7 @@ import { collectTexts } from './translate.mjs';
 import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
-import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations } from './snowpack.mjs';
+import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals, ensExtrasUrl, parseEnsExtras } from './ensemble.mjs';
@@ -556,6 +556,11 @@ const zones = cfg.zones.map(z => {
     nwacStation: z.nwacStation,
     snowpack: spNow,
     // Daily recap from 7 days back through the forecast hours; days after today are forecast (fc: true).
+    // Today in four windows (last night, morning, afternoon, tonight): station-corrected past, then forecast.
+    today: H.length ? (() => {
+      const [y, m, dd] = days[0].date.split('-').map(Number), P = h => pacificTime(y, m, dd, h);
+      return periods(HF, [{ key: 'night', t0: P(-6), t1: P(6) }, { key: 'am', t0: P(6), t1: P(12) }, { key: 'pm', t0: P(12), t1: P(18) }, { key: 'eve', t0: P(18), t1: P(30) }], now.getTime());
+    })() : [],
     recap: H.length ? recapDays(HF, d => pacificDay(d), now.getTime() - 7 * 864e5, H[H.length - 1].t)
       .map(r => r.date > pacificDay(now) ? { ...r, fc: true } : r) : [],
     ens: E.map(d => ({ date: d.date, p10: d.snow.p10, p25: d.snow.p25, p50: d.snow.p50, p75: d.snow.p75, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,

@@ -405,3 +405,36 @@ export function blendStations(hrs, stations, skiFt, { lapse = 3.3, block = 6 } =
   }
   return out;
 }
+
+/**
+ * Weather in a few windows of the day (last night, this morning, this afternoon, tonight) at the skiing
+ * elevation: hours up to `now` are the station-corrected past (blendStations), later hours the forecast.
+ * Sunshine hours follow the WMO definition: direct normal irradiance of 120 W/m² or more.
+ * windows: [{ key, t0, t1 }] (ms; an hour belongs to a window when t0 < its end ≤ t1)
+ * → [{ key, from, to, src: 'obs'|'fc'|'mix', gauge (any hour corrected by a station gauge), snowIn, sweIn,
+ *      rainIn, slr, snowFrom, snowTo (first and last hour with snow, ISO), tMinF, tMaxF, gustMax, sunHrs, cloud }]
+ */
+export function periods(hrs, windows, now) {
+  return windows.map(w => {
+    const hs = hrs.filter(h => h.t > w.t0 && h.t <= w.t1);
+    if (!hs.length) return null;
+    const past = hs.filter(h => h.t <= now).length;
+    const sum = k => hs.reduce((s, h) => s + (h[k] || 0), 0);
+    const snowIn = sum('snowIn'), rainIn = sum('rainIn'), sweIn = Math.max(0, sum('pIn') - rainIn);
+    const snowy = hs.filter(h => h.snowIn >= 0.1);
+    const temps = hs.map(h => h.tF).filter(v => v != null), gusts = hs.map(h => h.gust).filter(v => v != null);
+    const clouds = hs.map(h => h.cloud).filter(v => v != null);
+    return {
+      key: w.key, from: new Date(w.t0).toISOString(), to: new Date(w.t1).toISOString(),
+      src: past === hs.length ? 'obs' : past ? 'mix' : 'fc', gauge: hs.some(h => h.obsP && h.t <= now),
+      snowIn: r1(snowIn), sweIn: Math.round(sweIn * 100) / 100, rainIn: Math.round(rainIn * 100) / 100,
+      slr: snowIn >= 0.5 && sweIn > 0 ? Math.round(snowIn / sweIn) : null,
+      snowFrom: snowy.length ? new Date(snowy[0].t - HOUR).toISOString() : null,
+      snowTo: snowy.length ? new Date(snowy[snowy.length - 1].t).toISOString() : null,
+      tMinF: temps.length ? Math.round(Math.min(...temps)) : null, tMaxF: temps.length ? Math.round(Math.max(...temps)) : null,
+      gustMax: gusts.length ? Math.round(Math.max(...gusts)) : null,
+      sunHrs: hs.filter(h => (h.dni ?? 0) >= 120).length,
+      cloud: clouds.length ? Math.round(clouds.reduce((a, b) => a + b, 0) / clouds.length) : null,
+    };
+  }).filter(Boolean);
+}

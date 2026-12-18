@@ -477,3 +477,18 @@ body:not(.na) #na{display:none}
 .about pre.aiprompt{white-space:pre-wrap;font-size:.8em;background:var(--card);border:1px solid #d7dee4;border-radius:8px;padding:10px;margin:8px 0;overflow-wrap:anywhere}
 .coffee{display:flex;gap:14px;align-items:center;margin:14px 0}
 .coffee img{border-radius:8px;height:auto}
+table.tl{width:100%;border-collapse:collapse;font-size:.92em}
+table.tl th,table.tl td{padding:5px 6px;border-top:1px solid var(--line);text-align:start;vertical-align:top}
+table.tl thead th{border-top:0;font-weight:500;color:var(--muted,#6b7b88);font-size:.9em}
+table.tl tr.fc{background:light-dark(#f4f7fa,#111d26)}
+/* Header stays at the top while scrolling, offset so only the date row shows (app.js stickHeader). */
+.top{position:sticky;top:0;z-index:1100;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+#days{order:9;flex-basis:100%}
+/* Scrolling tab rows fade at the edge so it is clear there is more. */
+.scrollx,#days{-webkit-mask-image:linear-gradient(to right,#000 88%,transparent);mask-image:linear-gradient(to right,#000 88%,transparent)}
+.scrollx.atend,#days.atend{-webkit-mask-image:none;mask-image:none}
+/* Map tabs: separate pills with a border, so each reads as its own button. */
+#mapTabs{gap:6px;padding:4px}
+#mapTabs button{border:1px solid light-dark(#b9c6d1,#2b3c48);background:var(--card)}
+#mapTabs button[aria-pressed=true]{border-color:var(--top)}
+.tabhint{font-size:12px;opacity:.75;margin:4px 0 0}

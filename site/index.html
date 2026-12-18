@@ -44,10 +44,13 @@
 
 <div class="warn"><div class="wrap">
   <p data-en="This page puts measurements and forecasts side by side to help you narrow down where to ski. It does not decide for you: read the NWAC forecast and make the call in the field.">这个页面把实测数据和各家预报放在一起，帮你缩小去哪里的范围。它不替你做决定：出发前读 NWAC 原文预报，到现场再判断。</p>
+  <p data-en="&lt;b&gt;A forecast is a best guess, not a promise.&lt;/b&gt; Mountain snowfall forecasts are often off by half or more, even for tomorrow; the rain/snow line can miss by 1,000 ft, and one convergence band can bury one pass and miss the next. Check the measured numbers again the evening before and in the morning."><b>预报是最可能的猜测，不是保证。</b>山里的降雪预报，就算是明天，差一半甚至更多也常见；雨雪线可能差 1,000 ft；一条汇聚带可以让一个山口大雪、隔壁没什么。出发前一晚和当天早上再看一次实测。</p>
+  <p class="tabhint" data-en="Tip: tap a date in the bar above to see that day, the tabs above the map to switch layers, and a zone name for its details. Rows that scroll fade at the edge.">提示：点上面的日期看那一天，点地图上方的标签切换图层，点区域名看详情。能左右滑的一排在边上会变淡。</p>
   <details class="note"><summary data-en="ⓘ What this is built on, and its limits ▾">ⓘ 数据从哪来、能信几分 ▾</summary>
     <ul>
       <li data-en="&lt;b&gt;Observations&lt;/b&gt;: what has already happened and was measured or seen. New snow, temperature, wind and depth from NWAC and SNOTEL stations, and field reports that skiers and professionals send to NWAC (cracking, collapsing, avalanches, what the surface was like). Most trustworthy, but only for that spot and that time."><b>实测（observation）</b>：已经发生、量到看到的东西。NWAC 和 SNOTEL 气象站的新雪、气温、风、雪深，还有滑雪的人和专业人员提交到 NWAC 的现场观察（裂纹、塌陷、雪崩、雪面怎么样）。它最可靠，但只代表那个点、那个时间。</li>
       <li data-en="&lt;b&gt;Predictions&lt;/b&gt;: judgments about what comes next. The NWAC avalanche forecast, NWAC and NWS weather forecasts, and several numerical models and ensembles. They get less certain further out; where the models disagree a lot, the page says so."><b>预报（prediction）</b>：对之后的判断。NWAC 雪崩预报、NWAC 和 NWS 的天气预报，以及几个数值模型和集合预报。越往后越不准；模型之间分歧大时页面会标出来。</li>
+      <li data-en="&lt;b&gt;Limits of a forecast&lt;/b&gt;: models see the mountains on a grid of 1–25 km, so they smooth out ridges, valleys, local wind and the exact rain/snow line. Skill drops with lead time: days 1–2 are worth reading for amounts, days 3–5 for the pattern, beyond a week only for whether a storm is coming at all. Each number here is the middle of a range; the ensemble's 25–75% band holds only half of its runs, so a quarter of them sit above it and a quarter below. &lt;b&gt;Model disagreement&lt;/b&gt; tags show where the range is wide. The station readings and what you see in the field always win."><b>预报的局限</b>：模型把山看成 1–25 km 的格子，山脊、山谷、局部的风和准确的雨雪线都被抹平了。越往后越不准：1–2 天可以看量，3–5 天看形势，一周以后只看有没有系统来。这里的每个数字都是一个范围的中间值；集合预报 25–75% 的区间只装下一半成员，四分之一在上面、四分之一在下面。标着<b>“有分歧 / 分歧大”</b>的地方范围特别宽。气象站实测和你在现场看到的永远优先。</li>
       <li data-en="&lt;b&gt;The indices are approximations&lt;/b&gt;: the ski index, safety index, snow conditions and layering are computed by this site from public data with fixed rules (explained in each ⓘ). They miss local wind, terrain and weak layers nobody has seen. Use them to narrow down and compare zones, not as a go/no-go answer."><b>指数是近似值</b>：滑雪指数、安全指数、雪况和雪层结构，是本站用公开数据按固定规则算出来的，规则写在各处的 ⓘ 里。它们会漏掉局部的风、地形和你看不到的弱层，只用来缩小范围、比较区域，不是“能不能去”的答案。</li>
       <li data-en="&lt;b&gt;AI-written parts&lt;/b&gt;: the weather big picture, discussion points, weather explainer, observation tags and Chinese translations are written by Claude from the original text and can be wrong or miss things. When in doubt, the NWAC / NWS originals win; they are linked on the page."><b>AI 写的部分</b>：天气大局、讨论要点、天气详解、观测标签和中文翻译由 Claude 根据原文生成，可能写错或漏掉要点。有疑问时以 NWAC / NWS 原文为准，原文链接都在页面上。</li>
       <li data-en="&lt;b&gt;The decision is yours&lt;/b&gt;: read the NWAC forecast before you go, look at the snow and the weather and test it in the field, and be ready to change plans or turn around. This site is not responsible for any decision or its consequences."><b>决定在你</b>：出发前读 NWAC 原文预报，到现场看雪、看天、做测试，随时准备改计划或掉头。本站不对任何决定或后果负责。</li>
@@ -62,10 +65,11 @@
     <div class="maphead">
       <h2 data-en="Map">地图</h2>
       <div class="seg light scrollx" id="mapTabs">
-        <button data-tab="score" aria-pressed="true" data-en="Overall">综合推荐</button>
-        <button data-tab="live" aria-pressed="false" data-en="Now: snow, precip, stations, observations">实况：积雪、降水、气象站、观测</button>
-        <button data-tab="windy" aria-pressed="false" data-en="Windy forecast maps">Windy 预报图</button>
+        <button data-tab="score" aria-pressed="true" data-en="Overall">综合</button>
+        <button data-tab="live" aria-pressed="false" data-en="Now">实况</button>
+        <button data-tab="windy" aria-pressed="false" data-en="Windy">Windy</button>
       </div>
+      <p class="tabhint" data-en="Tap to switch: overall score · now (storm snow, avalanche danger, stations, observations) · Windy forecast maps">点标签切换：综合评分 · 实况（本轮新雪、雪崩预报、气象站、观测）· Windy 预报图</p>
     </div>
     <div id="obsPane">
       <div id="liveCtl" hidden>
