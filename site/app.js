@@ -253,7 +253,7 @@ function zoneSummary(z, d, rank) {
         <span><span class="k">${T('新雪', 'New snow')}</span>${snowTxt} ${agree(wx.agree)}</span>
         ${slr != null && (wx.snowIn ?? 0) >= 1 ? `<span><span class="k">${T('SLR', 'SLR')}</span>${slrTag(slr, true)} ${esc(slrInfo(slr)[2])}</span>` : ''}
         ${wx.fzlFt ? `<span><span class="k">${T('冻结高度', 'Freezing lvl')}</span>${ftx(wx.fzlFt.mid)} ft</span>` : ''}
-        ${z.depthIn != null ? `<span><span class="k">${T('积雪', 'Snowpack')}</span>~${z.depthIn}″</span>` : ''}
+        ${z.depthIn != null ? `<span><span class="k">${T('base 深度', 'Base')}</span>~${z.depthIn}″</span>` : ''}
         <span><span class="k">${wx.windMph != null ? T('山脊风', 'Ridge wind') : T('阵风', 'Gusts')}</span>${num(wx.windMph ?? (Math.max(wx.gustMaxMph ?? -1, wx.modelGustMph ?? -1) < 0 ? null : Math.max(wx.gustMaxMph ?? -1, wx.modelGustMph ?? -1)), ' mph')}</span>
         <span><span class="k">${T('车程', 'Drive')}</span>${esc(fmtDrive(d.driveMin))}</span>
         ${road ? `<span><span class="k">${T('山口', 'Pass')}</span>${esc(road)}</span>` : ''}
@@ -439,12 +439,12 @@ function pit(sp, z) {
     }
     const h = Math.max(14, l.thickIn * k);
     const flags = l.flags;
-    rows += `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="${densCol(l.densityPct)}" stroke="var(--card)"><title>${esc(fmtShort(l.from))} → ${esc(fmtShort(l.to))}: ${T('新雪', 'fresh')} ${l.freshIn}″ → ${T('现在', 'now')} ${l.thickIn}″, ${T('雪水比', 'snow:water')} ${ratioTxt(l.densityPct)}</title></rect>
+    rows += `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="${densCol(l.densityPct)}" stroke="var(--card)"><title>${esc(fmtShort(l.from))} → ${esc(fmtShort(l.to))}: ${T('新雪', 'fresh')} ${l.freshIn}″ → ${T('现在', 'now')} ${l.thickIn}″, ${l.slr0 ? `${T('落下时', 'fell at')} ${l.slr0}:1, ` : ''}${T('现在', 'now')} ${ratioTxt(l.densityPct)}</title></rect>
       ${l.flags.includes('wind') ? `<rect x="${x0}" y="${y}" width="${bw}" height="${h}" fill="url(#hatch)"/>` : ''}
       ${l.flags.includes('buriedHoar') ? `<path d="M${x0} ${y + h} ${Array.from({ length: 11 }, (_, i) => `L${x0 + i * bw / 10} ${y + h - (i % 2 ? 4 : 0)}`).join(' ')}" stroke="#c0392b" fill="none" stroke-width="1.5"/>` : ''}
       ${l.flags.includes('buriedFacets') ? `<line x1="${x0}" y1="${y + h - 1}" x2="${x0 + bw}" y2="${y + h - 1}" stroke="#c0392b" stroke-dasharray="2 3" stroke-width="2"/>` : ''}
       <text x="${x0 + bw / 2}" y="${y + h / 2 + 4}" text-anchor="middle" class="pv${l.densityPct >= 15 ? ' dk' : ''}">${l.thickIn}″</text>
-      <text x="${x0 + bw + 8}" y="${y + Math.min(h / 2 + 4, 13)}" class="pl">${esc(fmtShort(l.from))} · ${l.freshIn}″ → ${l.thickIn}″ · ${ratioTxt(l.densityPct)}</text>
+      <text x="${x0 + bw + 8}" y="${y + Math.min(h / 2 + 4, 13)}" class="pl">${esc(fmtShort(l.from))} · ${l.freshIn}″ → ${l.thickIn}″ · ${l.slr0 && l.slr0 !== Math.round(100 / l.densityPct) ? `${l.slr0}→` : ''}${ratioTxt(l.densityPct)}</text>
       ${flags.length ? `<text x="${x0 + bw + 8}" y="${y + Math.min(h / 2 + 4, 13) + 12}" class="pl warnt">${flags.map(f => FLAGTXT[f] || f).join(' · ')}</text>` : ''}
       ${Math.round(depth) !== lastTick ? `<text x="${x0 - 6}" y="${y + 4}" text-anchor="end" class="tk">${Math.round(depth)}″</text>` : ''}`;
     lastTick = Math.round(depth);
@@ -461,10 +461,11 @@ function pit(sp, z) {
     y += 26;
   }
   const svg = `<svg class="pit" width="${W}" height="${y + 6}" viewBox="0 0 ${W} ${y + 6}" role="img" aria-label="${T('积雪分层', 'Snowpack layers')}">${defs}${rows}</svg>`;
-  const cons = sp.concerns?.length ? `<ul class="reasons">${sp.concerns.map(c => `<li class="bad">${esc(EN ? c.en : c.zh)}</li>`).join('')}</ul>` : '';
-  return `<div class="pitbox">${note(`${T(`积雪分层估算（滑雪海拔 ${ftx(z.bands?.ski)} ft 的避风缓坡，用过去两周的模型天气逐小时推演：每场雪一层，按 CLM5 压实方案（破坏性变质 + 上覆重量黏性压实 + 融化）沉降；雨/融化后冻成壳；晴朗无风夜晚的 surface hoar、晴冷时的 facets 被下一场雪埋住就是弱层）`, `Estimated layering (sheltered slope at the skiing elevation, ${ftx(z.bands?.ski)} ft, replayed hour by hour from two weeks of model weather: one layer per snowfall, settled with the CLM5 compaction scheme (destructive metamorphism, overburden viscosity, melt); rain or melt then refreeze makes a crust; surface hoar from clear calm nights and facets from clear cold spells become weak layers once buried)`)}`, '雪层是怎么估算的', 'How the layers are estimated')}
+  const rsu = sp.stack?.kind === 'rightSideUp' ? `<li class="good">${T(`right side up：最上面 ${sp.stack.depth}″ 落下时 ${sp.stack.upper}:1，比下面的 ${sp.stack.lower}:1 轻`, `Right side up: the top ${sp.stack.depth}″ fell at ${sp.stack.upper}:1, lighter than the ${sp.stack.lower}:1 below`)}</li>` : '';
+  const cons = sp.concerns?.length || rsu ? `<ul class="reasons">${sp.concerns.map(c => `<li class="bad">${esc(EN ? c.en : c.zh)}</li>`).join('')}${rsu}</ul>` : '';
+  return `<div class="pitbox">${note(`${T(`积雪分层估算（滑雪海拔 ${ftx(z.bands?.ski)} ft 的避风缓坡，用过去两周的模型天气逐小时推演，有 NWAC 站的小时用实测气温和降水（雪按 1.3 倍补雨量计少接的部分）：每场雪一层，一场雪里变重或变轻超过 35% 也分层，按 CLM5 压实方案（破坏性变质 + 上覆重量黏性压实 + 融化）沉降；雨/融化后冻成壳；晴朗无风夜晚的 surface hoar、晴冷时的 facets 被下一场雪埋住就是弱层）`, `Estimated layering (sheltered slope at the skiing elevation, ${ftx(z.bands?.ski)} ft, replayed hour by hour from two weeks of model weather, with measured temperature and precipitation where NWAC stations report (snow ×1.3 for gauge undercatch): one layer per snowfall, or per change of 35% in how dense it falls, settled with the CLM5 compaction scheme (destructive metamorphism, overburden viscosity, melt); rain or melt then refreeze makes a crust; surface hoar from clear calm nights and facets from clear cold spells become weak layers once buried)`)}`, '雪层是怎么估算的', 'How the layers are estimated')}
     ${svg}
-    <div class="legend"><span><i style="background:${densCol(6)}"></i>${T('轻', 'light')} 17:1</span><span><i style="background:${densCol(12)}"></i>8:1</span><span><i style="background:${densCol(20)}"></i>${T('重', 'dense')} 5:1−</span><span><i style="background:#7b3f1d"></i>${T('壳', 'crust')}</span><span><i class="hatchi"></i>${T('风影响', 'wind')}</span><span><i style="border-bottom:2px dashed #c0392b;background:none"></i>${T('可能的弱层', 'possible weak layer')}</span></div>
+    <div class="legend"><span><i style="background:${densCol(6)}"></i>${T('轻', 'light')} 17:1</span><span><i style="background:${densCol(12)}"></i>8:1</span><span><i style="background:${densCol(20)}"></i>${T('重', 'dense')} 5:1−</span><span class="fine">${T('15→9:1 = 落下时 → 现在', '15→9:1 = as it fell → now')}</span><span><i style="background:#7b3f1d"></i>${T('壳', 'crust')}</span><span><i class="hatchi"></i>${T('风影响', 'wind')}</span><span><i style="border-bottom:2px dashed #c0392b;background:none"></i>${T('可能的弱层', 'possible weak layer')}</span></div>
     ${cons}
     <p class="fine">${T('只是按模型天气推算的草图，不是雪坑；挖坑和 NWAC 的说法为准。', 'A sketch from model weather, not a snow pit: trust pits and NWAC over it.')}</p></div>`;
 }
@@ -581,7 +582,7 @@ function snowSection(z, d) {
   return `<section>
     <h3>${T('滑雪指数', 'Ski index')} · ${d.snow ?? '—'}</h3>
     ${nowBlock(z, d)}
-    <div class="meters">${meter(T('雪况', 'Snow'), p.surface)}${meter(T('积雪深度', 'Snowpack'), p.cover, (d.depthIn ?? z.depthIn) != null ? `~${d.depthIn ?? z.depthIn}″${day > 0 && d.depthIn != null ? T('（预报）', ' (fcst)') : ''}` : '')}${meter(T('能见度', 'Visibility'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? T('从前三项算出的分数里直接减去', 'taken straight off the score from the three above') : T('风不大，不扣', 'light wind, nothing off')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
+    <div class="meters">${meter(T('雪况', 'Snow'), p.surface)}${meter(T('base 深度', 'Base depth'), p.cover, (d.depthIn ?? z.depthIn) != null ? `~${d.depthIn ?? z.depthIn}″${day > 0 && d.depthIn != null ? T('（预报）', ' (fcst)') : ''}` : '')}${meter(T('能见度', 'Visibility'), p.weather)}${p.wind != null ? `<div class="meter"><span class="ml">${T('风扣分', 'Wind')}</span><span class="mnote">${p.wind ? T('从前三项算出的分数里直接减去', 'taken straight off the score from the three above') : T('风不大，不扣', 'light wind, nothing off')}</span><b class="${p.wind <= -12 ? 'bad' : p.wind ? 'warnc' : ''}">${p.wind ? p.wind : 0}</b></div>` : ''}</div>
     ${s && day > 0 ? `<p class="fine">${T('这一天的雪况是按预报推算的。', 'Snow conditions for this day is projected from the forecast.')}</p>` : ''}
     ${s ? `<p class="surf">${day > 0 ? T('预报 · ', 'Forecast · ') : ''}${T('背阴坡', 'Shaded slopes')}: <b>${esc(tx(s.shaded, 'label'))}</b></p>` : ''}
     ${rs}
@@ -592,7 +593,7 @@ function snowSection(z, d) {
     ${day === 0 && z.snowpack?.layers?.length ? `<h4 class="sub">${T('积雪结构（模型推算）', 'Snowpack structure (from the models)')}</h4>${pit(z.snowpack, z)}`
       : d.snowpack?.layers?.length ? `<h4 class="sub">${T(`积雪结构（模型推算，按预报推到 ${esc(fmtDay(d.date))}）`, `Snowpack structure (modelled, carried forward on the forecast to ${esc(fmtDay(d.date))})`)}</h4>${pit(d.snowpack, z)}`
       : day > 0 ? `<p class="fine">${T('这一天超出逐小时预报的范围（8 天），没有雪层推算。', 'Beyond the 8-day hourly forecast: no layering for this day.')}</p>` : ''}
-    ${z.depthStation ? `${note(`${T(`积雪深度：${esc(z.depthStation.name)}（${ftx(z.depthStation.ft)} ft）实测 ${z.depthStation.depthIn}″，换算到滑雪海拔约 ${z.depthIn}″（每 1000 ft 最多加 10″）。`, `Snowpack: ${esc(z.depthStation.name)} (${ftx(z.depthStation.ft)} ft) reads ${z.depthStation.depthIn}″; about ${z.depthIn}″ at skiing elevation (up to +10″ per 1000 ft).`)}`, '雪深怎么换算', 'Snow depth')}` : ''}
+    ${z.depthStation ? `${note(`${T(`base 深度：${esc(z.depthStation.name)}（${ftx(z.depthStation.ft)} ft）实测 ${z.depthStation.depthIn}″，换算到滑雪海拔约 ${z.depthIn}″（每 1000 ft 最多加 10″）。`, `Base depth: ${esc(z.depthStation.name)} (${ftx(z.depthStation.ft)} ft) reads ${z.depthStation.depthIn}″; about ${z.depthIn}″ at skiing elevation (up to +10″ per 1000 ft).`)}`, 'base 深度怎么换算', 'Base depth')}` : ''}
   </section>`;
 }
 

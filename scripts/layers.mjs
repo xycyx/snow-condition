@@ -5,6 +5,11 @@
 // (gusts of 40 mph or more for 3 hours) marks the layer as wind-affected on exposed slopes. This is a
 // sheltered, flat-ish slope at the skiing elevation: a sketch of the layering, not a snow pit.
 //
+// Past hours come corrected by the NWAC stations (snowpack.mjs blendStations). Each layer remembers the
+// density it fell at (rho0); a storm that turns 35 % denser or lighter for 3 hours starts a new layer, and
+// `stacking` reads upside-down / right-side-up layering from those densities. Checked against 151 NWAC
+// forecast discussions from 12/05–12/18/2026 (README, "积雪分层").
+//
 // Settlement follows the compaction scheme of the Community Land Model 5 (CLM5; Lawrence et al. 2019,
 // van Kampenhout et al. 2017), which combines two published terms. The fractional compaction rate
 // CR = (1/Δz)(dΔz/dt) of each layer is the sum of:
@@ -45,6 +50,8 @@ export function replay(hrs, T, { cutAt = null, from = null, init = null, scheme 
   let lastSnow = -Infinity, rainRun = 0, dryRun = 0, warmRun = 0, coldRun = 0;
   let wetSince = null, wetType = null;  // the top of the pack is wet from rain or melt
   let hoarHrs = 0, facetNights = 0, nightCold = 0, lastNightKey = null;
+  const cloud3 = [];
+  let shiftRun = 0, shiftDir = 0; // consecutive snowy hours whose fresh density is well off the layer's
   const top = () => L[L.length - 1];
   const freeze = t => {
     L.push({ kind: 'crust', type: wetType, t0: t, rho: 500, swe: 0.15, flags: new Set() });
@@ -61,17 +68,26 @@ export function replay(hrs, T, { cutAt = null, from = null, init = null, scheme 
       if (wetSince != null && h.tF <= 32) freeze(h.t);
       let t = top();
       const cut = cutAt != null && t && t.t0 <= cutAt && h.t > cutAt;
-      if (!t || t.kind !== 'snow' || h.t - lastSnow > 12 * HOUR || t.closed || cut) {
+      const fresh = rho0(h.snowIn / sweIn);
+      // The storm changes character (warming: heavier snow on lighter; cooling: lighter on heavier): after
+      // 3 hours of snow at least 35 % denser or lighter than the layer so far, start a new layer.
+      let shift = false;
+      if (t?.kind === 'snow' && !t.closed && t.rho0 && t.snowIn >= 2) {
+        const dir = fresh >= 1.35 * t.rho0 ? 1 : fresh <= t.rho0 / 1.35 ? -1 : 0;
+        shiftRun = dir && dir === shiftDir ? shiftRun + 1 : dir ? 1 : 0; shiftDir = dir;
+        shift = shiftRun >= 3;
+      }
+      if (!t || t.kind !== 'snow' || h.t - lastSnow > 12 * HOUR || t.closed || cut || shift) {
         const flags = new Set();
         // What the new snow buries: surface hoar or facets grown on the old surface.
         if (hoarHrs >= 3) flags.add('buriedHoar');
         if (facetNights >= 2) flags.add('buriedFacets');
-        t = { kind: 'snow', t0: h.t, t1: h.t, swe: 0, rho: 0, snowIn: 0, flags, tMinF: h.tF, gustMax: 0 };
+        t = { kind: 'snow', t0: h.t, t1: h.t, swe: 0, rho: 0, rho0: 0, swe0: 0, snowIn: 0, flags, tMinF: h.tF, gustMax: 0 };
         L.push(t);
-        hoarHrs = 0; facetNights = 0;
+        hoarHrs = 0; facetNights = 0; shiftRun = 0; shiftDir = 0;
       }
-      const fresh = rho0(h.snowIn / sweIn);
       t.rho = (t.rho * t.swe + fresh * sweIn) / (t.swe + sweIn);
+      t.rho0 = (t.rho0 * t.swe0 + fresh * sweIn) / (t.swe0 + sweIn); t.swe0 += sweIn; // as it fell
       t.swe += sweIn; t.snowIn += h.snowIn; t.t1 = h.t; t.tMinF = Math.min(t.tMinF, h.tF);
       lastSnow = h.t;
     }
@@ -104,12 +120,16 @@ export function replay(hrs, T, { cutAt = null, from = null, init = null, scheme 
     coldRun = h.tF <= 29 ? coldRun + 1 : 0;
     if (wetSince != null && coldRun >= 3) freeze(h.t);
     // --- the surface between storms: clear, calm nights grow hoar; cold clear nights make facets
+    // Model cloud cover jumps between 0 and 100 from hour to hour, so "clear" is a 3-hour mean of 40 % or
+    // less. The snow surface radiates 5–10 °F below the air on such nights, so hoar can grow with the air
+    // 12 °F above its dew point (Baker 12/05/2026: clear, calm, 9–11 °F; NWAC found surface hoar 12/06–07).
+    cloud3.push(h.cloud ?? 100); if (cloud3.length > 3) cloud3.shift();
     const night = h.sw != null && h.sw < 5;
     if (night && h.t - lastSnow > 6 * HOUR && wetSince == null) {
-      const clear = h.cloud != null && h.cloud <= 25;
-      if (clear && (h.gust ?? 99) < 12 && h.dewF != null && h.tF - h.dewF <= 6) hoarHrs++;
+      const clear = cloud3.reduce((a, b) => a + b, 0) / cloud3.length <= 40;
+      if (clear && (h.gust ?? 99) < 12 && h.dewF != null && h.tF - h.dewF <= 12) hoarHrs++;
       const key = Math.floor((h.t - 8 * HOUR) / 864e5); // Pacific night
-      if (clear && h.tF <= 20) nightCold++;
+      if (clear && h.tF <= 22) nightCold++;
       if (key !== lastNightKey) { if (nightCold >= 4) facetNights++; nightCold = 0; lastNightKey = key; }
     }
     // --- melt: water leaves the top of the pack on warm hours
@@ -198,7 +218,7 @@ export function snowpackAt(hrs, T, { depthIn = null, from = null } = {}) {
     out.push({
       kind: 'snow', from: new Date(x.t0).toISOString(), to: new Date(x.t1).toISOString(),
       freshIn: r1(x.snowIn), thickIn: r1(th), sweIn: Math.round(x.swe * 100) / 100,
-      densityPct: Math.round(x.rho / 10), ageH: Math.round((T - x.t1) / HOUR), flags,
+      densityPct: Math.round(x.rho / 10), slr0: x.rho0 ? Math.round(1000 / x.rho0) : null, ageH: Math.round((T - x.t1) / HOUR), flags,
     });
   }
   const modelIn = r1(out.reduce((s, o) => s + o.thickIn, 0));
@@ -206,7 +226,7 @@ export function snowpackAt(hrs, T, { depthIn = null, from = null } = {}) {
   return {
     asOf: new Date(T).toISOString(), since: new Date(start).toISOString(), modelIn,
     oldIn: depthIn != null ? Math.max(0, Math.round(depthIn - modelIn)) : null,
-    depthIn, layers, concerns: concerns(layers),
+    depthIn, layers, concerns: concerns(layers), stack: stacking(layers),
   };
 }
 
@@ -218,13 +238,42 @@ function concerns(layers) {
     if (x.kind === 'crust' && depth > 0 && depth < 30) c.push({ k: 'crust', depth, zh: `约 ${depth}″ 深处有${x.type === 'rain' ? 'rain crust' : 'melt-freeze crust'}：上面的雪可能在壳上滑动`, en: `${x.type === 'rain' ? 'Rain' : 'Melt-freeze'} crust about ${depth}″ down: snow above may slide on it` });
     if (x.kind !== 'snow') return;
     const below = depth + x.thickIn;
-    if (x.flags.includes('buriedHoar')) c.push({ k: 'hoar', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能埋着 surface hoar（晴朗无风的夜晚之后下雪）`, en: `Possible buried surface hoar about ${r1(below)}″ down (clear calm nights before the snow)` });
-    if (x.flags.includes('buriedFacets')) c.push({ k: 'facets', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能有 near-surface facets（下雪前连续晴冷）`, en: `Possible near-surface facets about ${r1(below)}″ down (clear cold spell before the snow)` });
-    if (i < layers.length - 1 && layers[i + 1]?.kind === 'snow' && x.densityPct <= 9 && layers[i + 1].densityPct >= x.densityPct + 5 && depth > 0)
-      c.push({ k: 'upsideDown', depth, zh: `约 ${depth}″ 深处上重下轻（重雪压在轻雪上）`, en: `Upside-down layering about ${depth}″ down (dense snow over light)` });
+    if (x.flags.includes('buriedHoar') && below < 48) c.push({ k: 'hoar', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能埋着 surface hoar（晴朗无风的夜晚之后下雪）`, en: `Possible buried surface hoar about ${r1(below)}″ down (clear calm nights before the snow)` });
+    if (x.flags.includes('buriedFacets') && below < 48) c.push({ k: 'facets', depth: r1(below), zh: `约 ${r1(below)}″ 深处可能有 near-surface facets（下雪前连续晴冷）`, en: `Possible near-surface facets about ${r1(below)}″ down (clear cold spell before the snow)` });
     if (i === 0 && x.flags.includes('wind')) c.push({ k: 'wind', depth: 0, zh: '最新一层雪下雪时或之后有大风：迎风面 wind slab、背风面堆积', en: 'Strong wind during or after the newest snow: wind slabs on lee slopes, scoured windward' });
   });
+  const s = stacking(layers);
+  if (s?.kind === 'upsideDown') c.push({ k: 'upsideDown', depth: s.depth, zh: `约 ${s.depth}″ 深处 upside down（上重下轻：${s.upper}:1 压在 ${s.lower}:1 上）`, en: `Upside-down about ${s.depth}″ down (${s.upper}:1 snow on ${s.lower}:1)` });
   return c;
+}
+
+/**
+ * How the recent storm snow is stacked, by the density each layer fell at (settling evens them out
+ * within days, but the difference is what skis and slides). Looks at pairs of snow layers in the top
+ * 24″ whose upper layer fell within the last 3 days:
+ *   upside down: the upper layer fell at least 20 % denser than the one below, the lower one light
+ *     (10:1 or lighter) and the upper at least 1.5″ thick — dense, cohesive snow on weaker snow
+ *     (NWAC 12/08 and 12/13/2026). Skis grabby, and makes a slab.
+ *   right side up: the newest layer (at least 3″) fell at least 20 % lighter than the snow it sits on —
+ *     the storm cooled as it went, which skis best and bonds best.
+ * → { kind, depth (in, to the interface), upper, lower (SLR) } or null
+ */
+export function stacking(layers) {
+  let depth = 0;
+  for (let i = 0; i < layers.length - 1; i++) {
+    const a = layers[i], b = layers[i + 1];
+    depth += a.thickIn;
+    if (depth > 24) break;
+    if (a.kind !== 'snow') continue;
+    if (a.ageH > 72) break;
+    if (b.kind !== 'snow' || !a.slr0 || !b.slr0) continue;
+    const ra = 1000 / a.slr0, rb = 1000 / b.slr0;
+    if (b.slr0 >= 10 && ra >= 1.2 * rb && a.thickIn >= 1.5) return { kind: 'upsideDown', depth: r1(depth), upper: a.slr0, lower: b.slr0 };
+  }
+  const a = layers[0], b = layers[1];
+  if (a?.kind === 'snow' && b?.kind === 'snow' && a.ageH <= 72 && a.thickIn >= 3 && a.slr0 && b.slr0 && 1000 / a.slr0 <= 0.8 * 1000 / b.slr0)
+    return { kind: 'rightSideUp', depth: r1(a.thickIn), upper: a.slr0, lower: b.slr0 };
+  return null;
 }
 
 /**

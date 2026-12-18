@@ -241,11 +241,37 @@ The parts of the ski index:
   - Crocus's original c_η = 250 made little difference and Crocus's new-snow density was slightly worse, so CLM5's parameters and SLR-based new-snow density stay.
   - Most of the remaining error comes from the precipitation itself (pillow measurement, wind), not from settling. On the site, the layering is driven by model weather, so the precipitation error is larger.
 
+  Station correction (`blendStations` in `scripts/snowpack.mjs`). The model can miss a whole warm, wet day: on 12/14/2026 it had Stevens Pass dry at 29–33 °F while the NWAC stations read 32–38 °F with 0.2–0.3″ of water, NWAC's "Monday's rain crust". So for past hours:
+  - Temperature comes from the NWAC station nearest the skiing elevation, moved there at 3.3 °F per 1000 ft.
+  - Precipitation, in 6-hour blocks, is the mean of the zone's gauges, spread over the hours as the model timed it. Snow is then raised by 1.3 for gauge undercatch (heated gauges in wind catch about 60–85 % of falling snow, per the WMO solid-precipitation intercomparison).
+  - Stations more than 2000 ft from the skiing elevation are not used. Rain or snow and the SLR are then worked out again.
+
+  Layers by the density they fell at. Each layer keeps the SLR it fell at, and a storm that turns 35 % denser or lighter for 3 hours starts a new layer.
+  - Upside down: in the top 24″, a layer from the last 3 days that fell at least 20 % denser than the layer below it (which fell at 10:1 or lighter), at least 1.5″ thick.
+  - Right side up: the newest layer (3″ or more) fell at least 20 % lighter than the one below.
+  - Ski index: upside down within 12″ of the surface −8 on the surface score; right side up +5. The reason gives both SLRs.
+
+  Checked against NWAC (151 forecast discussions, 12/05–12/18/2026; Stevens, Crystal, Snoqualmie and Baker replayed to 7 AM each day; station data from 12/10):
+
+  | Date / zone | NWAC (paraphrased) | Before | After |
+  |---|---|---|---|
+  | 12/11–12 West Slopes Central | soft rain crust buried Thursday 12/11 as it cooled, about 1.5 ft above it | crust on 12/10, 9.6″ above | crust on 12/11, 13.7″ above |
+  | 12/12 West Slopes South | about 15″ of cold dry snow on the 12/10 crust at Crystal | 5.2″ | 11.6″ |
+  | 12/13 West Slopes North | 12/10 crust about a foot down at mid elevations; buried surface hoar near Baker | no 12/10 crust, no hoar | crust at 10.9″, buried hoar (clear nights around 12/07) |
+  | 12/13–14 Stevens, Snoqualmie, Baker | heavier snow on lighter (upside down) | never flagged | flagged at all three |
+  | 12/11 West Slopes Central | cooling, right side up | — | right side up at Crystal and Baker; at Stevens the new snow sits on the crust |
+  | 12/15 West Slopes Central | about 2 ft above last week's crust by Sunday | about 18″ | 23″ |
+  | 12/15–17 Stevens, Snoqualmie | the 12/15 rain crust (Stevens); a new crust (Snoqualmie) | both missed | melt-freeze crust 12/15 at Stevens, rain crust 12/14 at Snoqualmie |
+  | 12/16 West Slopes South | crust only below 5500–6000 ft, much heavier snow above | — | Crystal (6100 ft): no new crust, upside down |
+  | 12/17 West Slopes Central | about 4″ of new snow on a breakable crust | 3.8″, no crust below | 3.5″ new, crust at 10.8″ (the 12/15 snow in between) |
+
+  Still off: surface hoar around Stevens (the model had those nights overcast); the extra layer between the 12/17 snow and the crust; the crust type (rain or melt-freeze) is sometimes swapped.
+
   Layer marks and how they are shown:
   - Crusts: rain, or 4 hours at 34 °F or warmer, followed by refreezing.
-  - Possible weak layers, once buried by the next snowfall: surface hoar after clear, calm, humid nights, and near-surface facets after runs of clear cold nights.
+  - Possible weak layers, once buried by the next snowfall: surface hoar after clear (3-hour mean cloud ≤ 40 %), calm nights with the air within 12 °F of its dew point (the surface radiates 5–10 °F below the air), and near-surface facets after runs of clear cold nights.
   - Wind-affected: gusts of 40 mph or more for over 3 hours during or within a day after snowfall.
-  - The detail page draws the layers like a pit profile, with each layer's current snow:water ratio. It is a sketch: a pit and NWAC win.
+  - The detail page draws the layers like a pit profile, with each layer's snow:water ratio as it fell and now (15→9:1). It is a sketch: a pit and NWAC win.
 
 **Aspect charts.** Two colour scales: each aspect's highest "effective surface temperature" in 24 hours (wet bulb + slope sun + night-sky longwave, as a temperature), and the sun each aspect has absorbed since the last snowfall (kWh/m²). On a cold grey day every aspect is still dry snow but the values still differ; aspects already wet or crusted get a heavy black outline.
 

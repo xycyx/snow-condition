@@ -20,7 +20,7 @@ import { collectTexts } from './translate.mjs';
 import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
-import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays } from './snowpack.mjs';
+import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals, ensExtrasUrl, parseEnsExtras } from './ensemble.mjs';
@@ -438,7 +438,8 @@ const zones = cfg.zones.map(z => {
   // Station that best represents new snow: has a snow sensor and a precip gauge, highest first.
   const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
   const obs = obsSt ? { name: obsSt.name, snow24In: obsSt.snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
-  const H = hist[z.id] || [];
+  // Past hours corrected by the zone's NWAC stations (temperature, precipitation): see blendStations.
+  const H = blendStations(hist[z.id] || [], zst.map(s => ({ elevFt: s.tempElev, rows: stationHist[s.slug] })), zoneBands(z).ski);
   const E = ens[z.id] || [];
   // Observations within ~25 km describe this area; the rest of the NWAC zone gives context.
   const zObs = (observations?.items || []).filter(o => o.zone?.toLowerCase() === nk || (o.lat != null && km([o.lat, o.lon], z.point) <= 25))
@@ -491,6 +492,7 @@ const zones = cfg.zones.map(z => {
     const f = Math.min(2, Math.max(0.2, target / sum));
     for (const h of hrs) { h.pIn *= f; h.snowIn *= f; h.rainIn *= f; }
   };
+  const spNow = H.length ? snowpackAt(H, now.getTime(), { depthIn }) : null;
   const scored = days.map((win, i) => {
     const danger = dangerFor(prod, win.date);
     const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
@@ -526,6 +528,7 @@ const zones = cfg.zones.map(z => {
       wx,
       snowpack: spDay,
       ...scoreZone({ zone: z, danger, problems: prod?.problems || [], wx, surface, pass, month, date: win.date, gate,
+        stack: i === 0 ? spNow?.stack ?? null : spDay?.stack ?? null,
         depthIn: depthIn == null ? null : Math.max(0, depthIn + (newSnow[i] || 0)), depthNewIn: newSnow[i] || 0 }),
     };
   });
@@ -543,7 +546,7 @@ const zones = cfg.zones.map(z => {
     models: (models[z.id] || []).map(m => ({ label: m.label, note: m.note, source: m.source, next48In: m.next48In, next72In: m.next72In,
       days: m.days })),
     nwacStation: z.nwacStation,
-    snowpack: H.length ? snowpackAt(H, now.getTime(), { depthIn }) : null,
+    snowpack: spNow,
     // Daily recap from 7 days back through the forecast hours; days after today are forecast (fc: true).
     recap: H.length ? recapDays(HF, d => pacificDay(d), now.getTime() - 7 * 864e5, H[H.length - 1].t)
       .map(r => r.date > pacificDay(now) ? { ...r, fc: true } : r) : [],

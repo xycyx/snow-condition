@@ -29,6 +29,26 @@ export function slr(tF) {
   return 11;
 }
 
+/**
+ * Rain or snow in one hour, and how light the snow is. The wet bulb decides when known (twF), else the air
+ * temperature. → { snowIn, rainIn, ratio }
+ */
+export function hourPhase(tF, twF, p, gust = 0) {
+  let snowIn, rainIn, ratio;
+  if (twF != null) {
+    const twC = (twF - 32) * 5 / 9;
+    const mixed = twC > 0.5 && twC <= 1;
+    ratio = slrFromTw(twC, gust ?? 0);
+    rainIn = twC > 1 ? p : mixed ? p * 0.5 : 0;
+    snowIn = (p - rainIn) * (ratio || 0);
+  } else {
+    ratio = slr(tF);
+    snowIn = p * ratio;
+    rainIn = tF >= 34 ? p : tF >= 32 ? p * 0.5 : 0;
+  }
+  return { snowIn, rainIn, ratio };
+}
+
 /** Open-Meteo hourly → [{t (end of hour, ms), tF, pIn, snowIn, rainIn, gust, sw, cloud}] */
 export function parseHistory(json) {
   const h = json?.hourly;
@@ -38,19 +58,7 @@ export function parseHistory(json) {
     if (tF == null) return null;
     const twF = h.wet_bulb_temperature_2m?.[i];
     const gust = h.wind_gusts_10m?.[i] ?? 0;
-    let snowIn, rainIn, ratio;
-    if (twF != null) {
-      // Wet bulb decides rain vs snow and how light the snow is.
-      const twC = (twF - 32) * 5 / 9;
-      const mixed = twC > 0.5 && twC <= 1;
-      ratio = slrFromTw(twC, gust);
-      rainIn = twC > 1 ? p : mixed ? p * 0.5 : 0;
-      snowIn = (p - rainIn) * (ratio || 0);
-    } else {
-      ratio = slr(tF);
-      snowIn = p * ratio;
-      rainIn = tF >= 34 ? p : tF >= 32 ? p * 0.5 : 0;
-    }
+    const { snowIn, rainIn, ratio } = hourPhase(tF, twF, p, gust);
     return {
       t: Date.parse(s + 'Z'), tF, pIn: p, slr: p >= 0.01 ? ratio : null,
       twF: twF ?? null, dewF: h.dew_point_2m?.[i] ?? null, dni: h.direct_normal_irradiance?.[i] ?? null, dif: h.diffuse_radiation?.[i] ?? null,
@@ -325,4 +333,75 @@ export function recapDays(hrs, dayKey, fromT, toT) {
   }
   return [...by.values()].map(({ snowWater, ...d }) => ({ ...d, slr: snowWater >= 0.05 ? r1(d.snowIn / snowWater) : null, snowIn: r1(d.snowIn), rainIn: Math.round(d.rainIn * 100) / 100,
     tMaxF: Math.round(d.tMaxF), tMinF: Math.round(d.tMinF), gustMax: Math.round(d.gustMax) }));
+}
+
+/** Gauge undercatch factor for snow (see blendStations). */
+export const UNDERCATCH = 1.3;
+
+/**
+ * The model's past hours corrected by what NWAC stations measured. The model can miss a whole warm,
+ * wet day: on 12/14/2026 it had Stevens Pass dry at 29–33 °F while the stations read 32–38 °F with
+ * 0.2–0.3″ of water (NWAC's "Monday's rain crust"), and it ran 3–5 °F cold through the storms before.
+ * - Temperature: the station nearest the skiing elevation that reported that hour, moved to the skiing
+ *   elevation at 3.3 °F per 1000 ft (a moist lapse rate). The wet-bulb and dew-point depressions of the
+ *   model are kept. Readings 20 °F off the model are not used.
+ * - Precipitation, in 6-hour blocks: the mean of the zone's gauges that reported at least 4 of the 6 hours.
+ *   The model's hours are scaled to that total (keeping its timing); when the model had none, the total
+ *   goes to the hours the gauges had it. Snow is then raised 30 % for gauge undercatch: heated gauges in
+ *   wind catch roughly 60–85 % of the snow that falls (WMO solid-precipitation intercomparison), and without
+ *   it the replay had 11″ above the 12/11 crust at Stevens on 12/12 where NWAC found about 1.5 ft and the
+ *   Brooks depth sensor rose 15″.
+ * Stations more than 2000 ft above or below the skiing elevation are left out of both. Then rain or snow,
+ * and how light the snow is, are worked out again for the corrected hour.
+ * stations: [{ elevFt, rows: [[t ms, tempF, depthIn, precipIn, board], …] }]
+ */
+export function blendStations(hrs, stations, skiFt, { lapse = 3.3, block = 6 } = {}) {
+  const st = (stations || []).filter(s => s?.rows?.length && s.elevFt && Math.abs(skiFt - s.elevFt) <= 2000);
+  if (!st.length || !hrs.length || !skiFt) return hrs;
+  const key = t => Math.round(t / HOUR);
+  const maps = st.map(s => ({ dz: skiFt - s.elevFt, m: new Map(s.rows.map(r => [key(r[0]), r])) })).sort((a, b) => Math.abs(a.dz) - Math.abs(b.dz));
+  const out = hrs.map(h => ({ ...h }));
+  let changed = false;
+  for (const h of out) {
+    const k = key(h.t);
+    for (const s of maps) {
+      const v = s.m.get(k)?.[1];
+      if (v == null) continue;
+      const t = v - lapse * s.dz / 1000;
+      if (Math.abs(t - h.tF) > 20) continue;
+      const d = t - h.tF;
+      h.tF = r1(t); if (h.twF != null) h.twF = r1(h.twF + d); if (h.dewF != null) h.dewF = r1(h.dewF + d);
+      h.obsT = true; changed = true;
+      break;
+    }
+  }
+  // Precipitation by block.
+  const gauges = st.map(s => new Map(s.rows.filter(r => r[3] != null).map(r => [key(r[0]), r[3]])));
+  const blocks = new Map();
+  for (const h of out) { const b = Math.floor(key(h.t) / block); (blocks.get(b) || blocks.set(b, []).get(b)).push(h); }
+  for (const hs of blocks.values()) {
+    const tots = [], perHour = hs.map(() => 0);
+    for (const g of gauges) {
+      const v = hs.map(h => g.get(key(h.t)));
+      const n = v.filter(x => x != null).length;
+      if (n < Math.min(4, hs.length)) continue;
+      tots.push(v.reduce((s, x) => s + Math.max(0, x ?? 0), 0) * hs.length / n);
+      v.forEach((x, i) => { perHour[i] += Math.max(0, x ?? 0); });
+    }
+    if (!tots.length) continue;
+    const target = tots.reduce((a, b) => a + b, 0) / tots.length;
+    const S = hs.reduce((s, h) => s + h.pIn, 0);
+    if (S >= 0.02) { const f = Math.min(4, target / S); for (const h of hs) h.pIn *= f; }
+    else if (target >= 0.02) { const ph = perHour.reduce((a, b) => a + b, 0); hs.forEach((h, i) => { h.pIn = ph > 0 ? target * perHour[i] / ph : target / hs.length; }); }
+    else for (const h of hs) h.pIn = 0;
+    // Gauges catch less snow than falls (wind carries it past the orifice): 1.3× in snow, 1.15× near freezing.
+    for (const h of hs) { h.pIn *= h.tF <= 31 ? UNDERCATCH : h.tF < 34 ? 1 + (UNDERCATCH - 1) / 2 : 1; h.obsP = true; }
+    changed = true;
+  }
+  if (!changed) return hrs;
+  for (const h of out) if (h.obsT || h.obsP) {
+    const { snowIn, rainIn, ratio } = hourPhase(h.tF, h.twF, h.pIn, h.gust ?? 0);
+    Object.assign(h, { snowIn, rainIn, slr: h.pIn >= 0.01 ? ratio : null });
+  }
+  return out;
 }

@@ -106,3 +106,18 @@ test('safety: alpine and near treeline weigh most; problems rank within a level'
   assert.ok(mod >= s({ btl: 2, ntl: 2, atl: 2 }) - PROBLEM_MAX && mod > cons);
   assert.ok(s({ btl: 2, ntl: 2, atl: 2 }, [slab]) < s({ btl: 2, ntl: 2, atl: 2 }));
 });
+
+test('scoreZone: upside down costs the surface, right side up adds', async () => {
+  const { scoreZone } = await import('../scripts/lib.mjs');
+  const zone = { id: 'x', baseFt: 4000, topFt: 6000, driveMin: 90 };
+  const wx = { snowIn: 6, slr: 12 };
+  const base = scoreZone({ zone, wx, month: 1 });
+  const ud = scoreZone({ zone, wx, month: 1, stack: { kind: 'upsideDown', depth: 6, upper: 8, lower: 15 } });
+  const deep = scoreZone({ zone, wx, month: 1, stack: { kind: 'upsideDown', depth: 20, upper: 8, lower: 15 } });
+  const rs = scoreZone({ zone, wx, month: 1, stack: { kind: 'rightSideUp', depth: 6, upper: 16, lower: 10 } });
+  assert.equal(ud.parts.surface, base.parts.surface - 8);
+  assert.equal(deep.parts.surface, base.parts.surface);
+  assert.equal(rs.parts.surface, base.parts.surface + 5);
+  assert.ok(ud.snowReasons.some(r => /upside down/.test(r.t) && r.good === false));
+  assert.ok(rs.snowReasons.some(r => /right side up/.test(r.t) && r.good === true));
+});

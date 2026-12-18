@@ -440,7 +440,7 @@ export function npsGate(lines, fetchedIso) {
   return { closed, note: `NPS：Longmire–Paradise 闸门关闭（${ds} 预计不开）`, noteEn: `NPS: Longmire–Paradise gate closed (not expected to open ${ds.replace(/、/g, ', ')})` };
 }
 
-export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null, depthNewIn = 0, gate = null }) {
+export function scoreZone({ zone, danger, problems = [], wx, surface = null, pass, month, date = null, depthIn = null, depthNewIn = 0, gate = null, stack = null }) {
   const safetyReasons = [], snowReasons = [];
   // Every reason in Chinese (t) and English (en).
   const sayS = (t, good, en = t) => safetyReasons.push({ t, en, good });
@@ -513,6 +513,20 @@ export function scoreZone({ zone, danger, problems = [], wx, surface = null, pas
       if (wx.slr >= 15) { surf += 5; sayN(`新雪 SLR 约 ${Math.round(wx.slr)}:1：轻`, true, `New snow about ${Math.round(wx.slr)}:1: light`); }
       else if (wx.slr < 9) { surf -= 8; sayN(`新雪 SLR 约 ${Math.round(wx.slr)}:1：湿重`, false, `New snow about ${Math.round(wx.slr)}:1: dense`); }
       else if (wx.slr < 11) surf -= 3;
+    }
+  }
+  // How the recent snow is stacked (scripts/layers.mjs `stacking`, from the density each layer fell at).
+  // Upside down (denser snow on lighter) skis grabby and breaks unevenly when it is within a ski's reach;
+  // right side up (lighter on denser) is supportable and smooth.
+  if (stack && surf != null) {
+    if (stack.kind === 'upsideDown' && stack.depth <= 12) {
+      surf -= 8;
+      sayN(`upside down：约 ${stack.depth}″ 深处 ${stack.upper}:1 的重雪压在 ${stack.lower}:1 的轻雪上，滑起来发闷、容易卡板`, false,
+        `Upside down: ${stack.upper}:1 snow on ${stack.lower}:1 about ${stack.depth}″ down; grabby, uneven skiing`);
+    } else if (stack.kind === 'rightSideUp') {
+      surf += 5;
+      sayN(`right side up：新雪越下越轻（${stack.upper}:1 落在 ${stack.lower}:1 上），好滑`, true,
+        `Right side up: ${stack.upper}:1 on ${stack.lower}:1, the storm got lighter as it went; smooth skiing`);
     }
   }
   if (surf != null) surf = clamp(surf, 0, 110); // the soft ceiling below keeps big days apart instead of all at 100

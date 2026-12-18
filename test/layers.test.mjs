@@ -59,3 +59,55 @@ test('depthChange: forecast snow adds, settlement of recent snow subtracts', () 
   const d10 = depthChange(H, now, later, 10);
   assert.ok(d10 > d0 && d10 < 10 + d0 + 0.01);
 });
+
+test('stacking: heavier snow on lighter is upside down; lighter on heavier is right side up', async () => {
+  const { stacking } = await import('../scripts/layers.mjs');
+  const storm = (slrA, slrB) => {
+    const H = [];
+    // 8″ at slrB, a 14-hour break, then 6″ at slrA.
+    for (let i = 0; i < 8; i++) H.push(hr(i, { pIn: 1 / slrB, snowIn: 1, slr: slrB, tF: 22 }));
+    for (let i = 8; i < 22; i++) H.push(hr(i, { tF: 22 }));
+    for (let i = 22; i < 28; i++) H.push(hr(i, { pIn: 1 / slrA, snowIn: 1, slr: slrA, tF: 30 }));
+    for (let i = 28; i < 34; i++) H.push(hr(i, { tF: 26 }));
+    return snowpackAt(H, H[H.length - 1].t);
+  };
+  const ud = storm(8, 15);
+  assert.equal(ud.stack?.kind, 'upsideDown');
+  assert.equal(ud.stack.upper, 8); assert.equal(ud.stack.lower, 15);
+  assert.ok(ud.concerns.some(c => c.k === 'upsideDown'));
+  assert.equal(storm(16, 9).stack?.kind, 'rightSideUp');
+  assert.equal(storm(12, 12).stack, null);
+  assert.equal(stacking([]), null);
+});
+
+test('layers: a storm that warms as it goes splits into a lighter and a heavier layer', () => {
+  const H = [];
+  for (let i = 0; i < 8; i++) H.push(hr(i, { pIn: 1 / 16, snowIn: 1, slr: 16, tF: 18 }));
+  for (let i = 8; i < 14; i++) H.push(hr(i, { pIn: 1 / 7, snowIn: 1, slr: 7, tF: 31 }));
+  for (let i = 14; i < 20; i++) H.push(hr(i, { tF: 26 }));
+  const sp = snowpackAt(H, H[H.length - 1].t);
+  const snow = sp.layers.filter(l => l.kind === 'snow');
+  assert.equal(snow.length, 2);
+  assert.ok(snow[0].slr0 < snow[1].slr0, `${snow[0].slr0} over ${snow[1].slr0}`);
+  assert.equal(sp.stack?.kind, 'upsideDown');
+});
+
+test('blendStations: a warm wet day the model missed becomes rain and a crust', async () => {
+  const { blendStations } = await import('../scripts/snowpack.mjs');
+  // Model: 24 h dry at 30 °F, then cold. Station 400 ft lower: 37 °F with 0.04″/h for 12 h, then 25 °F.
+  const H = [];
+  for (let i = 0; i < 24; i++) H.push(hr(i, { tF: 30, twF: 29, dewF: 28 }));
+  for (let i = 24; i < 40; i++) H.push(hr(i, { tF: 24, twF: 23, dewF: 20 }));
+  const rows = H.map((h, i) => [h.t, i >= 6 && i < 18 ? 37 : i < 24 ? 33 : 25, null, i >= 6 && i < 18 ? 0.04 : 0, null]);
+  const B = blendStations(H, [{ elevFt: 4800, rows }], 5200);
+  assert.equal(B.length, H.length);
+  assert.ok(Math.abs(B[10].tF - (37 - 3.3 * 0.4)) < 0.11, `temp ${B[10].tF}`);
+  const rain = B.reduce((s, h) => s + h.rainIn, 0);
+  assert.ok(rain > 0.3, `rain ${rain}`);
+  assert.equal(H[10].rainIn, 0); // the input is not changed
+  const L = replay(B, B[B.length - 1].t, { init: { sweIn: 10, depthIn: 30 } });
+  assert.ok(L.some(x => x.kind === 'crust' && x.type === 'rain'));
+  // No stations, or none within 2000 ft: the model hours come back as they were.
+  assert.equal(blendStations(H, [], 5200), H);
+  assert.equal(blendStations(H, [{ elevFt: 2000, rows }], 5200), H);
+});
