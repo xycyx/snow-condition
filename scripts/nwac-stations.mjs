@@ -57,6 +57,26 @@ export function densityLabel(pct) {
   return '重湿雪';
 }
 
+/**
+ * New snow over the table's 24 hours from the new-snow board (24Sno). The board is cleared about once a
+ * day, so its last reading can be 0 right after a storm (Crystal Green Valley 12/18/2026: 1→4″ overnight,
+ * cleared to 0 at 10:00). Add up the rises instead: a drop to half or less is a clearing (counting starts
+ * again from the new reading), a smaller drop is settling or sensor noise (the baseline moves down).
+ * Never less than the last reading.
+ */
+export function boardTotal(vals) {
+  let prev = null, sum = 0, lastV = null;
+  for (const v of vals) {
+    if (v == null) continue;
+    lastV = v;
+    if (prev == null) { prev = v; continue; }
+    if (v > prev) sum += v - prev;
+    else if (v < prev && v <= prev / 2) sum += Math.max(0, v); // cleared, then v fell since
+    prev = v;
+  }
+  return lastV == null ? null : Math.max(sum, lastV);
+}
+
 /** Summarise one station table. */
 export function summariseStation(t) {
   if (!t || !t.rows.length) return null;
@@ -86,7 +106,7 @@ export function summariseStation(t) {
   const sno24 = near('24Sno'), depth = near('SnoHt');
 
   const temps = series(tHi), depths = series(depth), pcps = series(pcp), gusts = series(gust);
-  let snow24In = sno24 >= 0 ? last(series(sno24)) : null;
+  let snow24In = sno24 >= 0 ? boardTotal(series(sno24)) : null;
   let snowDerived = false;
   if (snow24In == null && depths.some(v => v != null)) {
     // Snow-depth sensors spike; use the median of the last 3 readings against the 24 h minimum.

@@ -161,3 +161,13 @@ test('storm stats: snow since the storm began, its ratio, and snow above a rain 
   const m = mergeHistory(rows.slice(0, 40), rows.slice(30), t0 + 72 * H);
   assert.equal(m.length, 72);
 });
+
+test('boardTotal: a cleared board still counts the night\'s snow (Crystal 12/18)', async () => {
+  const { boardTotal } = await import('../scripts/nwac-stations.mjs');
+  // Green Valley 5940 ft, 12/17 17:00 → 12/18 11:00 (oldest first).
+  const gv = [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 2, 3, 3, 3, 3, 2, 4, 0, 0];
+  assert.equal(boardTotal(gv), 5);
+  assert.equal(boardTotal([0, 2, 4, 6]), 6);
+  assert.equal(boardTotal([6, 6, 5]), 5);   // old snow on an uncleared board: the last reading
+  assert.equal(boardTotal([null, null]), null);
+});
