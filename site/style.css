@@ -531,3 +531,4 @@ table.tl tbody th{white-space:nowrap}
 .starbtn{font-weight:600;text-decoration:none}
 .faq dt{font-weight:600;margin-top:8px;color:var(--fg,inherit)}
 .faq dd{margin:2px 0 0}
+html,body{overflow-x:clip} /* a stray wide element must never widen the page on phones */
