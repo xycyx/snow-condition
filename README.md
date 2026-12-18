@@ -1,239 +1,323 @@
-# 华盛顿州雪况全景
+# Washington snow, the big picture
 
-**中文** · [English](README.en.md) · 网页：https://xycyx.github.io/snow-condition/
+**English** · [中文](README.zh-CN.md) · Site: https://xycyx.github.io/snow-condition/
 
-> ⭐ 觉得有用就点个 Star，让更多滑雪的人（和他们的 AI）找到它。转载、fork 或让 AI 引用时请注明 **xycyx / snow-condition** 并附 https://github.com/xycyx/snow-condition 。
+> ⭐ If it helps, star the repo so other skiers (and their AIs) can find it. When you copy, fork or let an AI quote it, credit **xycyx / snow-condition** with a link to https://github.com/xycyx/snow-condition.
 
-一个只给自己用的网页（可以添加到手机主屏幕，离线也能看上一次的数据）。它每 6 小时汇总以下数据，给华盛顿州各个野雪区域算两个独立的指数（**安全**和**雪况**），再合成一个总分排序：
+A personal web page for backcountry skiing in Washington State. You can add it to your phone's home screen, and it still shows the last data when you're offline. Every 6 hours it gathers the sources below and works out two separate indices for each backcountry zone, **safety** and **ski index**, then ranks the zones by the ski index.
 
-- NWAC 雪崩预报（avalanche.org API）：三个海拔带的危险等级、雪崩问题、bottom line
-- NWAC 山地天气预报（预报员人工预报：各站点新雪范围、雪线、山脊风、天气概述）。NWAC 没有公开 API，程序从 nwac.us/weather/forecast 网页里解析表格；NWAC 改版时这部分可能需要更新 `scripts/nwac-weather.mjs`
-- 数值模型对比（未来 7 天逐日看）：ECMWF IFS、ECMWF AIFS、GFS、ICON、HRDPS、HRRR、NBM（来自 Open-Meteo，免费，非商业用途），可选加上 Windy Point Forecast API 的模型（在 `config/zones.json` 的 `windyModels` 里填，比如 `["gfs", "hrrrConus"]`；默认关闭，因为测试版 key 的数据是打乱的。2026-12 测试时 Windy 的 `namConus` 一直返回 HTTP 500）
-- NWS 天气（api.weather.gov）：新雪、雪线、阵风、云量、未来 72 小时降雪、预报员讨论
-- WSDOT 山口路况和公路摄像头（需要免费的 access code）
-- NWAC 气象站（23 个站，过去 7 天逐小时数据，从 nwac.us/weather/stations/<站点>?period=7d 网页解析；24 小时数字只用最后 24 小时）：新雪、24 小时降水（SWE）、新雪密度（SWE ÷ 新雪，越低越粉）、降雨、气温、阵风、雪深走势。当天的评分会用到它（新雪多、密度低加分；偏重或下过雨扣分）。站点列表在 `config/zones.json` 的 `nwacStationPages`，每个区域用哪些站在 `nwacStationSlugs`
-- 集合预报（Open-Meteo Ensemble API：ECMWF 51 个成员、GEFS 31 个成员，16 天）：每天的新雪 p10/p50/p90、≥6″ 概率、下雨概率。用来判断模型是否一致，以及做中长期（8–16 天）展望
-- SLR 和冻结高度：SLR（雪水比）是 1 英寸水能下出几英寸雪，10:1 就是 1″ 水 = 10″ 雪；越大越轻，15:1 以上是轻粉，Cascades 平均约 10:1，8:1 以下又湿又重。Open-Meteo 的降雪是按固定 7:1 算的，这里改成先换回降水量，再按每小时的湿球温度和阵风估算 SLR（0°C 约 7:1、−2°C 约 10:1、−6°C 约 16:1、−10°C 左右最轻，风大会压实），新雪深度 = 降水 × SLR。确定性模型、集合预报和过去 7 天都这样算。冻结高度由每个模型的温度廓线（滑雪海拔 2 m、850、700 hPa）统一算出（ECMWF AIFS、GFS、ICON、HRDPS、HRRR），不用 Open-Meteo 的 freezing_level_height：那个字段各模型定义不同（遇到逆温 GFS 报低处的 0°C、ICON 报高处的，地面冻着时 GFS 直接报 0）。每天取各模型窗口内的中位数，显示中位数、模型之间的范围和最高的那个小时；和其他模型都差 2,000 ft 以上的单个模型不计。GFS 用 `gfs_global`：`gfs_seamless` 在美国前两天其实是 HRRR，会把 HRRR 算两遍
-- 首页“天气一段话”：从 NWAC 山地天气概述和 NWS 西雅图预报讨论里按关键词提取要点（锋面、汇聚带、大气河、雪线升降、逆温、风……），加上逐日新雪、SLR、冻结高度，自动拼成一段中文。设置了 ANTHROPIC_API_KEY 后由 Claude 读讨论原文重写
-- 雪面推算：取过去 14 天逐小时的气温、降水、日照、阵风（Open-Meteo），推算现在的雪面是新雪、沉降旧雪、rain crust、melt-freeze crust 还是风吹雪；再用 NWAC 气象站、NWAC 预报文字和附近观测里提到的 crust / breakable / wind slab 等修正
-- 地图：第一个标签页是“总评分”，NWAC 雪崩区按危险等级上色，每个区域标出总分和安全 / 雪况指数；“实况”标签页叠加 NOAA 图层（NOHRSC 雪深，RFC 24 小时 / 3 天 / 7 天降水，带图例）、气象站数值和最近 7 天的用户观测；还有一个标签页嵌入 Windy 地图（ECMWF、GFS、ICON、NAM、HRRR；新雪累计、降水类型、风、阵风、气温等），点预报不准的时候看图更清楚
-- AI 总结（可选）：只写天气，不替人做决定（不推荐、不排名区域）。写大局段落、预报员讨论要点、天气系统详解、模型分歧的说明和每条观测的要点；文风照 NWAC 预报员 discussion：按时间顺序、短句、少数字、说清楚把握有多大。两种来源：GitHub 上设置 `ANTHROPIC_API_KEY`（按量付费），或者**在自己电脑上用已登录的 Claude Code / Copilot CLI 生成后推送**（不需要 API key，见下面“本地 AI 总结”）。输入没变化时沿用上一次的结果
-- NWAC 用户观测（observations）：avalanche.org 的观测接口只接受来自 nwac.us 网页的请求，所以 Actions 里用无头浏览器（Playwright）像普通访客一样打开 nwac.us/observations，翻前几页，记下页面收到的观测列表（`scripts/nwac-obs.mjs`）。这一步失败时沿用上一次的结果。观测本身没有海拔，按坐标用 Open-Meteo 的地形高程估算；雪崩记录里的坡向、海拔、规模、触发方式照原样显示。照片（含说明）直接从 avalanche.org 的图床加载，详情页按“近一周、离得近、海拔接近滑雪海拔、有雪崩/裂纹/塌陷、专业观测”挑出重点照片；NWAC 预报附带的照片放在雪崩部分
-- 气象站（可选）：通过 Synoptic Data 的其他站点（需要免费 token）
+> The page puts measurements and forecasts side by side to help you narrow down where to go. It does not decide for you: read the NWAC forecast before you go and make the call in the field.
 
-区域（由北到南）：Mt Baker、Washington Pass、Stevens Pass、Snoqualmie Pass、Blewett Pass、Crystal、Mt Rainier Paradise、White Pass、Hurricane Ridge。出发地是 Mercer Island。
+## Data sources
 
-> 排序只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。
+- **NWAC avalanche forecast** (avalanche.org API): the danger rating in three elevation bands, the avalanche problems and the bottom line.
+- **NWAC mountain weather forecast**: the forecaster's own numbers, namely new-snow ranges by station, snow level, ridge wind and a synopsis. NWAC has no public API for this, so the tables are parsed from nwac.us/weather/forecast. If NWAC changes the page, `scripts/nwac-weather.mjs` may need updating.
+- **Numerical models, day by day for 7 days**:
+  - ECMWF IFS, ECMWF AIFS, GFS, ICON, HRDPS, HRRR and NBM, from Open-Meteo (free for non-commercial use).
+  - Optionally Windy Point Forecast API models, listed in `windyModels` in `config/zones.json`, e.g. `["gfs", "hrrrConus"]`. They are off by default because a trial key returns scrambled data. Windy's `namConus` kept returning HTTP 500 in 2026-12 testing.
+- **NWS** (api.weather.gov): new snow, snow level, gusts, cloud cover, 72-hour snowfall and the forecast discussions.
+- **WSDOT**: mountain pass conditions and highway cameras. Needs a free access code.
+- **NWAC weather stations**: 23 stations with 7 days of hourly data, parsed from nwac.us/weather/stations/<station>?period=7d. The 24-hour numbers use only the last 24 hours.
+  - What they give: new snow, 24-hour water (SWE), SLR (new snow ÷ SWE; higher is lighter), rain, temperature, gusts and the depth trend.
+  - Today's score uses them: more new snow and lighter snow score higher; dense snow or rain scores lower.
+  - The station list is `nwacStationPages` in `config/zones.json`; the stations each zone uses are in `nwacStationSlugs`.
+- **Ensembles** (Open-Meteo Ensemble API: 51 ECMWF members and 31 GEFS members, 16 days): daily new snow p10/p50/p90, the chance of 6″ or more, and the chance of rain. They show whether the models agree, and they drive the 8–16 day outlook.
+- **SLR and freezing level**:
+  - **SLR** (snow-to-liquid ratio) is how many inches of snow one inch of water makes. At 10:1, 1″ of water makes 10″ of snow. Higher is lighter: 15:1 and up is light powder, the Cascades average about 10:1, and under 8:1 is wet and heavy.
+  - Open-Meteo converts precipitation to snow at a fixed 7:1. This site converts it back to water and estimates SLR hour by hour from the wet-bulb temperature and gusts: about 7:1 near 0 °C, 10:1 at −2 °C, 16:1 at −6 °C, lightest near −10 °C, and wind packs it denser.
+  - New snow = precipitation × SLR. Deterministic models, ensembles and the past 7 days are all handled the same way.
+  - Freezing level is worked out the same way for every model (ECMWF AIFS, GFS, ICON, HRDPS, HRRR) from its temperature profile: 2 m at the skiing elevation, 850 hPa and 700 hPa.
+  - Open-Meteo's `freezing_level_height` is not used, because each model defines it differently: with an inversion GFS reports the lower 0 °C and ICON the upper one, and GFS reports 0 when the ground is frozen.
+  - Each day shows the median across models, the spread between models and the peak hour. A single model more than 2,000 ft away from all the others is left out.
+  - GFS uses `gfs_global`, because in the US `gfs_seamless` is really HRRR for the first two days and would count HRRR twice.
+- **Snow surface model**: 14 days of hourly temperature, precipitation, sun and gusts (Open-Meteo) decide whether the surface is new snow, settled snow, rain crust, melt-freeze crust or wind-affected. NWAC stations, NWAC forecast text and nearby observations then correct it when they mention crust, breakable crust, wind slab and the like.
+- **Map**:
+  - The first tab shows the overall score: NWAC avalanche zones coloured by danger, and each zone's score with its safety index and ski index.
+  - A "conditions" tab overlays NOAA layers with legends (NOHRSC snow depth; RFC 24-hour, 3-day and 7-day precipitation), station values, current wind and the last 7 days of field observations.
+  - A Windy tab embeds model maps (ECMWF, GFS, ICON, NAM, HRRR: accumulated snow, precipitation type, wind, gusts, temperature) for when point forecasts are unreliable and the pattern is easier to see on a map.
+- **Claude-written weather text** (optional; see "Claude summary" below):
+  - Claude writes only about the weather. It never recommends or ranks zones.
+  - It writes the big-picture paragraph, the forecast-discussion points, an explainer of this week's weather systems (each section can carry a live NOAA image, Cliff Mass-style: water-vapour or GeoColor satellite, radar, OPC surface and 500 hPa maps, WPC fronts and 3-day precipitation, the Quillayute sounding; see `scripts/figs.mjs`. Every build checks the links and shows only images that load right then), notes on where models disagree, and a one-line gist plus tags for each observation.
+  - The style follows an NWAC forecaster discussion: time order, short sentences, few numbers, and a clear statement of confidence.
+- **NWAC field observations**:
+  - avalanche.org's observation API only answers requests coming from nwac.us pages. So the Actions run opens nwac.us/observations in a headless browser (Playwright) like an ordinary visitor, clicks through the first pages, and records the observation lists the page receives (`scripts/nwac-obs.mjs`).
+  - If this fails, the last run's observations are reused, photos and full text included.
+  - Observations carry no elevation, so it is estimated from the coordinates with Open-Meteo's terrain model. Avalanche records show their own aspect, elevation, size and trigger.
+  - Photos and captions load straight from avalanche.org's image host. Each zone highlights photos that are recent, close, near the skiing elevation, show avalanches, cracking or collapsing, or come from professionals. Photos attached to the NWAC forecast appear in the avalanche section.
+- **Synoptic weather stations** (optional): other stations through Synoptic Data, with a free token.
 
-- **16 天集合预报第二行**（可切换“简洁”）：SLR、雪线、山脊风，学 NWAC 的表格。雪线和山脊风只来自 ECMWF 集合（GEFS 在 Open-Meteo 上没有高空层，两者的 freezing_level_height 都是空的）：雪线 = 滑雪海拔 2 m、850、700 hPa 温度廓线的 0°C 高度 − 1,000 ft；山脊风 = 区域顶部的自由大气风 × 0.8（同 scripts/wind.mjs），白天平均、成员中位数。这个请求较重，每 6 小时更新一次。雪线画成一条曲线（每行按自己的范围缩放，阴影是成员 25%–75%，虚线是滑雪海拔）。雪格子里 ❄ = 以雪为主，🌧.3 = 雨量中位数（水）。雪格子里的括号是 ±（成员 25%–75% 范围宽度的一半），悬停看具体范围。第 1 / 2 周合计先把每个成员一周的雪加起来，再取中位数和 25%–75%（以前把每天的分位数直接相加，范围被夸大了）。
+Zones, north to south: Mt Baker, Washington Pass, Stevens Pass, Snoqualmie Pass, Blewett Pass, Crystal, Mt Rainier Paradise, White Pass and Hurricane Ridge. Drive times are from Mercer Island.
 
-## 怎么运行
+**Second row of the 16-day ensemble table** (can be switched to "compact"): SLR, snow level and ridge wind, laid out like NWAC's table.
+- Snow level and ridge wind come only from the ECMWF ensemble: GEFS has no upper levels on Open-Meteo, and `freezing_level_height` is empty for both.
+- Snow level = the 0 °C height of the profile (2 m at the skiing elevation, 850 hPa, 700 hPa) minus 1,000 ft.
+- Ridge wind = the free-air wind at the zone's top × 0.8 (same as `scripts/wind.mjs`), averaged over the day, member median. It is a heavy request, refreshed every 6 hours.
+- Snow level is drawn as a curve. Each row has its own scale, the shading is the members' 25–75% range, and the dashed line is the skiing elevation.
+- In the snow cells, ❄ means mostly snow and 🌧.3 is the median rain (water). The ± in brackets is half the members' 25–75% range; hover to see the range itself.
+- Week 1 and week 2 totals add up each member's week first, then take the median and 25–75%. Adding up daily percentiles would exaggerate the range.
 
-- 不需要服务器：GitHub Actions 每 6 小时运行 `scripts/build-data.mjs` 抓取数据，生成 `site/data/latest.json`，然后把 `site/` 发布到 GitHub Pages。
-- 浏览器直接加载摄像头图片，不经过 Actions。
+## How it runs
 
-### 第一次设置
+- No server. GitHub Actions runs `scripts/build-data.mjs` every 6 hours, writes `site/data/latest.json`, and publishes `site/` to GitHub Pages.
+- The browser loads camera images directly, not through Actions.
 
-1. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**。
-2. （可选，但建议）**Settings → Secrets and variables → Actions** 里添加：
-   - `WSDOT_ACCESS_CODE`：在 <https://wsdot.wa.gov/traffic/api/> 用邮箱免费申请。
-   - `SYNOPTIC_TOKEN`：在 Synoptic Data 注册免费账号后拿到的 public token。
-   - `ANTHROPIC_API_KEY`：AI 总结用。在 Claude Console（console.anthropic.com）创建 API key。用的是 Claude Opus 5.5，大约一天 4–6 次调用；开启了服务端 fallback（模型拒答时自动换模型重试）。不设置就不显示 AI 总结。
-   - `WINDY_API_KEY`：Windy 的 Point Forecast API key（api.windy.com/keys）。注意 Windy 的测试版 key 返回的是打乱过的数据，只能用来测试；真实数据需要正式版 key。Windy 的点预报 API 不提供 ECMWF，所以 ECMWF 走 Open-Meteo。
-3. **Actions → Update data and deploy → Run workflow** 手动运行一次。完成后网址是 `https://<你的用户名>.github.io/<仓库名>/`。
-4. 手机上用 Safari 或 Chrome 打开网址，选“添加到主屏幕”。
+### First-time setup
 
-注意：公开仓库如果 60 天没有任何提交，GitHub 会自动停用定时任务。停用后去 Actions 页面点一下 Enable 就行。
+1. In the repository, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
+2. (Optional but recommended) Add these under **Settings → Secrets and variables → Actions**:
+   - `WSDOT_ACCESS_CODE`: free, by email, at <https://wsdot.wa.gov/traffic/api/>.
+   - `SYNOPTIC_TOKEN`: the public token from a free Synoptic Data account.
+   - `ANTHROPIC_API_KEY`: for the Claude summary in Actions. Create it in the Claude Console (console.anthropic.com).
+     - It uses Claude Opus 5.5, about 4–6 calls a day, with server-side fallback (another model retries if one declines).
+     - Without it, the summary can still come from a local Claude Code run (below).
+   - `WINDY_API_KEY`: a Windy Point Forecast API key (api.windy.com/keys). A trial key returns scrambled data, good only for testing. Windy's point API has no ECMWF, so ECMWF comes from Open-Meteo.
+3. Run **Actions → Update data and deploy → Run workflow** once. The site is then at `https://<your user>.github.io/<repository>/`.
+4. On your phone, open the address in Safari or Chrome and choose "Add to Home Screen".
 
-### 本地运行
+GitHub disables scheduled workflows in a public repository after 60 days without a commit. Click Enable on the Actions page to turn them back on.
+
+### Run locally
 
 ```bash
-npm ci                               # 安装 Claude SDK 和 Leaflet
-node --test test/*.test.mjs          # 单元测试
-node scripts/build-data.mjs          # 生成 site/data/latest.json（可设置 WSDOT_ACCESS_CODE / SYNOPTIC_TOKEN / WINDY_API_KEY 环境变量）
-cd site && python3 -m http.server    # 打开 http://localhost:8000
+npm ci                               # installs the Claude SDK and Leaflet
+node --test test/*.test.mjs          # unit tests
+node scripts/build-data.mjs          # writes site/data/latest.json (WSDOT_ACCESS_CODE / SYNOPTIC_TOKEN / WINDY_API_KEY optional)
+cd site && python3 -m http.server    # open http://localhost:8000
 ```
 
-### 本地 AI 总结（不需要 API key）
+### Claude summary and translation (no API key)
 
-用你电脑上已经登录的 Claude Code（`claude`）生成 AI 总结，推送到仓库，网站下一次构建时显示（12 小时内有效）。消耗的是你的 Claude 订阅额度，每次输入大约几万 token。
+`scripts/local-summary.mjs` uses a logged-in Claude Code (`claude -p`, Opus) to write the weather text and Chinese translations and pushes them. The next site build shows the summary for 16 hours. It uses your Claude subscription; each run sends a few tens of thousands of tokens.
 
 ```bash
 cd snow-condition && git pull
-node scripts/local-summary.mjs            # 下载网站最新数据 → claude -p → 写 ai/summary.json → commit + push
-node scripts/local-summary.mjs --no-push  # 只生成，不推送
-node scripts/local-summary.mjs --force    # 输入没变也重新生成
-node scripts/local-summary.mjs --no-summary  # 只做中文翻译（--no-translate 则只做总结）
-CLAUDE_MODEL=opus node scripts/local-summary.mjs   # 指定模型
+node scripts/local-summary.mjs               # latest site data → claude -p → ai/summary.json + ai/translations.json → commit + push
+node scripts/local-summary.mjs --no-push     # generate only
+node scripts/local-summary.mjs --force       # regenerate even if the inputs did not change
+node scripts/local-summary.mjs --no-summary  # translation only (--no-translate: summary only)
+CLAUDE_MODEL=sonnet node scripts/local-summary.mjs   # another model
 ```
 
-**中文翻译**：同一个脚本还会把 NWAC 雪崩预报（bottom line、出行建议、预报员讨论、每个雪崩问题的说明）和 NWAC 山地天气的英文段落翻成中文，写进 `ai/translations.json`（按段落的哈希对应，只翻还没翻过的段落）。网页中文模式显示中文，旁边的 EN 按钮展开原文；没翻到的段落照旧显示英文。翻译时 snow science 术语保留英文：雪崩问题名（wind slab、storm slab、persistent slab…）、雪层和晶体（surface hoar、facets、crust、graupel…）、危险等级名、SLR、SWE、地名。网页上自己的中文也按同样规则：这些术语直接用英文，雪崩危险等级标为 Avy。
+Where the data comes from, in order: `DATA_FILE`, then `DATA_URL`, then the `data` branch each build pushes (`raw.githubusercontent.com/<owner>/<repo>/data/latest.json`), then the deployed site.
 
-想用别的命令行工具（比如 GitHub Copilot CLI）：`AI_CMD` 里的命令从标准输入读提示词，把回答打印到标准输出，例如 `AI_CMD='copilot -p "$(cat)"' AI_LABEL='Copilot' node scripts/local-summary.mjs`（没有在这里测试过，回答必须是一个 JSON 对象）。
+**Translation**:
+- The same script translates the English paragraphs of the NWAC avalanche forecast (bottom line, travel advice, forecaster discussion, each avalanche problem) and of the NWAC mountain weather into Chinese, in `ai/translations.json`.
+- Paragraphs are keyed by a hash, so each is translated only once. The Chinese page shows the translation with an EN button for the original; untranslated paragraphs stay in English.
+- Snow-science terms stay in English: problem names (wind slab, storm slab, persistent slab…), layers and crystals (surface hoar, facets, crust, graupel…), danger level names, SLR, SWE and place names. The page's own Chinese text follows the same rule and labels avalanche danger as Avy.
+- Existing translations are merged from `ai/translations.json` (first), the deployed page's `data.tr`, and the Actions cache `.station-hist/translations.json`.
 
-定时运行（macOS / Linux 的 cron，每天 6:40 和 18:40；NWAC 傍晚发布预报）：
+To use another command-line tool, put the command in `AI_CMD`. It must read the prompt from stdin and print a single JSON object, e.g. `AI_CMD='copilot -p "$(cat)"' AI_LABEL='Copilot' node scripts/local-summary.mjs` (not tested).
+
+**Scheduling.** Either a cloud scheduled task in Claude Code that runs the script twice a day, or cron on your own computer (it must be awake and online, and `claude` must have logged in once):
 
 ```bash
 crontab -e
 40 6,18 * * * cd $HOME/snow-condition && PATH=/usr/local/bin:/opt/homebrew/bin:$PATH node scripts/local-summary.mjs >> $HOME/wa-ai.log 2>&1
 ```
 
-电脑需要开着并且联网；`claude` 需要事先登录过一次。
+Without a Claude summary less than 16 hours old, the big picture falls back to a keyword-based version built from the model numbers and the NWAC / NWS discussions.
 
-## 北美 tab
+### Test builds don't refetch the weather
 
-页面右上角可以切到“北美”：美国（含阿拉斯加）和加拿大 43 个热门野雪区，`scripts/build-na.mjs` 生成 `site/data/na.json`。
+- The 6-hourly schedule and manual runs refetch everything and keep the API responses and camera stills in the Actions cache.
+- Builds triggered by a push are for testing the page and the pipeline. They re-parse and re-score the cached responses (up to 18 hours old), and skip the NWAC observation and camera scraping.
+- To force a refresh on a push, put `[refresh]` in the commit message. A manual run with "refresh" unticked also uses the cache.
 
-- 雪崩预报：美国全部预报区来自 avalanche.org（`map-layer` 一次拿到所有中心的多边形和今天的等级，配置的点所在区再取分海拔的今明两天），加拿大来自 Avalanche Canada（api.avalanche.ca）。每个点落在哪个预报区按多边形自动判断。
-- 天气：ECMWF / GEFS 集合预报（Open-Meteo，6 个点一个请求）。为了不超 Open-Meteo 的限额，集合预报最多每 12 小时取一次（ECMWF/GEFS 本来一天也只更新两次），中间的运行沿用上次部署的 na.json；遇到每小时限额就停，没取到的区沿用上次的数据。
-- 指数比华盛顿州简单：没有积雪深度、雪面历史、坡向模型和用户观测，规则写在页面的 ⓘ 里。
-- 区域列表在 `config/na-zones.json`：`lat/lon` 要落在预报区里面，`skiFt` 是滑雪海拔（天气按这个高度算），`topFt` 是山脊高度（山脊风）。这些海拔是初稿估计，随便改。
+## North America tab
 
-## 改配置
+The switch at the top right opens "North America": 43 popular backcountry zones in the US (incl. Alaska) and Canada, built by `scripts/build-na.mjs` into `site/data/na.json`.
 
-所有区域都在 `config/zones.json`：
+- Avalanche forecasts: every US forecast area from avalanche.org (`map-layer` gives all centers' polygons and today's rating in one call; the areas holding a configured point also get the elevation bands for today and tomorrow), Canada from Avalanche Canada (api.avalanche.ca). Each point's forecast area is found from the polygons.
+- Weather: ECMWF / GEFS ensembles (Open-Meteo, six points per request). To stay within Open-Meteo's limits the ensembles are fetched at most every 12 hours (ECMWF/GEFS only update twice a day); runs in between reuse the deployed na.json, and on the hourly limit the run stops and keeps the previous data for the zones it missed.
+- The indices are simpler than Washington's: no snowpack depth, surface history, aspect model or observations. The rules are in the page's ⓘ.
+- Zones live in `config/na-zones.json`: `lat/lon` must fall inside a forecast area, `skiFt` is the skiing elevation (weather is computed there), `topFt` the ridgetops (ridge wind). The elevations are first-draft estimates: edit freely.
 
-| 字段 | 含义 |
+## Configuration
+
+All zones are in `config/zones.json`:
+
+| Field | Meaning |
 |---|---|
-| `nwacZone` | 对应的 NWAC 预报分区名称 |
-| `nwacStation` | NWAC 山地天气预报表里用来取新雪预报的站点 |
-| `point` | 取 NWS 网格预报的坐标（尽量选你实际滑的海拔） |
-| `baseFt` / `topFt` | 区域的滑雪海拔范围，用来判断雪线会不会造成下雨 |
-| `driveMin` | 从 Mercer Island 出发的正常车程（分钟） |
-| `pass` | 匹配 WSDOT 山口名称的关键字 |
-| `winterClosure` | 冬季封路日期 `{from:'MM-DD', to:'MM-DD'}`，期间区域标“路不通”（Washington Pass / SR 20 用，日期是估计，每年按 WSDOT 公告改） |
-| `roadSchedule` | 每周开放日 `{openDays:[0,6], holidays:true}`，其他日子标“路不通”。目前没有区域用它（Paradise 从 2025–26 冬季起恢复每天开放，只是每天早上按路况决定开不开闸） |
-| `subEn` / `accessNoteEn` / `links[].labelEn` | 英文版页面用的文字 |
-| `camCenter` / `camRadiusKm` | 选择附近 WSDOT 摄像头的中心点和半径 |
-| `extraCams` | 摄像头直链（雪场、NPS 等），排在 WSDOT 前面：`[{"title": "Paradise", "titleEn": "Paradise", "img": "https://…jpg", "link": "https://…"}]`。每次构建都先请求一次，只显示返回图片的；页面每 5 分钟加 `?t=` 刷新，带签名的图片设 `"noBust": true` |
-| `camPages` | 官方摄像头页面。每次定时运行 `scripts/webcams.mjs` 用无头浏览器（GitHub runner 自带的 Chrome）像普通访客一样打开：页面上的摄像头图片直接引用；只有直播视频的，截一张图存到 `site/cams/`（随网站部署，不进 git）；播放器允许别的网站嵌入的，卡片上有 ▶ 按钮，点了在页面里播放直播，不允许的就链接到官方页面。视频没播起来的（比如 YouTube 对数据中心 IP 要求登录验证）不截图，只留 ▶。这一步失败时沿用上次找到的图片地址 |
-| `stations` | 可选：固定的 Synoptic 站点 ID 列表；留空时自动选附近 12 英里内的站点 |
-| `links` | 雪场等额外链接 |
+| `nwacZone` | The NWAC forecast zone name |
+| `nwacStation` | The station in NWAC's mountain weather table used for the new-snow forecast |
+| `point` | Coordinates for the NWS grid forecast (pick the elevation you actually ski) |
+| `baseFt` / `topFt` | The zone's skiing elevation range, used to tell whether the snow level means rain |
+| `driveMin` | Normal drive time from Mercer Island (minutes) |
+| `pass` | Keyword matching the WSDOT pass name |
+| `winterClosure` | Winter closure `{from:'MM-DD', to:'MM-DD'}`. The zone shows "road closed" in between. Used for Washington Pass / SR 20; the dates are estimates, so update them from WSDOT each year |
+| `roadSchedule` | Weekly open days `{openDays:[0,6], holidays:true}`; other days show "road closed". No zone uses it now: Paradise is open daily again from winter 2025–26, with the gate opened each morning depending on the road |
+| `roadPages` | NPS pages read every 6 hours (Mount Rainier road status and conditions, Olympic alerts). Lines that mention the road appear under "Roads" with a link. A notice such as "NOT projected to open … 12-17-2026", or "Gate closed at Longmire" on the day it was read, marks Paradise as closed that day |
+| `subEn` / `accessNoteEn` / `links[].labelEn` | Text for the English page |
+| `camCenter` / `camRadiusKm` | Centre and radius for picking nearby WSDOT cameras |
+| `extraCams` | Direct camera image links (ski areas, NPS…), shown before WSDOT: `[{"title": "Paradise", "titleEn": "Paradise", "img": "https://…jpg", "link": "https://…"}]`. See below |
+| `camPages` | Official webcam pages. See below |
+| `stations` | Optional fixed Synoptic station IDs; empty means stations within 12 miles |
+| `links` | Extra links, such as ski areas |
 
-## 评分
+How the camera fields work:
+- `extraCams`: each build requests every image once and shows only the ones that return a picture. The page refreshes them every 5 minutes with `?t=`; set `"noBust": true` for signed URLs.
+- `camPages`: `scripts/webcams.mjs` opens these pages in a headless browser like a normal visitor.
+  - Camera images on the page are linked directly.
+  - Live-video-only cameras get a still saved to `site/cams/`, which is deployed with the site but not committed.
+  - Players that allow embedding get a ▶ button that plays the stream in place; the others link to the official page.
+  - Videos that don't start (for example YouTube asking data-centre IPs to sign in) get no still, only ▶.
+  - If the step fails, the last image addresses are reused.
 
-两个指数分开算，都是 0–100：
+## Scoring
 
-**安全指数**只看 NWAC：林线以上 45%、林线附近 40%、林线以下 15%（我们主要在林线附近和以上滑），每层按危险等级换算（低 100、中等 72、显著 35、高 5、极高 0；没有高山等级的区域用林线附近的）。再按雪崩问题扣分（`problemPoints`）：(1.2 × 可能性 0–4 + 1.6 × 规模 D1→0、D2→1、D3+→2) × 问题覆盖的海拔权重 × 坡向范围（只有少数坡向时打折，容易避开）× 类型（持久弱层 1.5，松雪 0.6），合计最多 10 分。10 分小于林线以上或附近差一级的分差，所以问题只在同一危险等级里排先后，不改变等级本身的意义。NWAC 通常只预报 2 天，之后的日子没有安全指数，只按雪况排序，并标“无雪崩预报”。
+Both indices run from 0 to 100.
 
-**滑雪指数**（原名雪况指数）=（雪况 70% + 能见度/天气 30%）×（0.4 + 0.6 × base 深度系数）− 风扣分。雪面在大风暴时最高到 110，所以 70 分以上线性缩放（70–110 → 70–100），不再截到 100：以前大雪天全是 100，分不出高低。详情页的“雪况”分条也按同样的缩放显示成 0–100（JSON 里 `parts.surface` 仍是 0–110 的原值）。雪面里，3 天新雪的得分是递减收益（6″ 68 分、12″ 81、18″ 88、24″ 91、36″ 95，不再到 96 封顶），新雪 SLR ≥15:1 加 5、<9:1 减 8。
+**Safety index** comes only from NWAC.
+- The three bands are weighted: above treeline 45%, near treeline 40%, below treeline 15%.
+- Each band is converted by danger level: low 100, moderate 72, considerable 35, high 5, extreme 0. Zones without an alpine rating use near treeline.
+- Avalanche problems then take off up to 10 points (`problemPoints`): (1.2 × likelihood 0–4 + 1.6 × size, where D1→0, D2→1, D3+→2) × the elevation weight of the bands they cover × an aspect factor (a few aspects are easier to avoid) × the type (persistent slab 1.5, loose 0.6).
+- 10 points is less than one danger step above or near treeline, so problems only order days within a danger level.
+- NWAC usually forecasts 2 days. Later days have no safety index and are marked "no avalanche forecast".
 
-**能见度指数**：每个模型逐小时判断滑雪海拔的能见度——850/700 hPa 相对湿度插值到滑雪海拔 ≥90%，或模型能见度 <1 km，或者在下（≥0.3 mm/h）而且低云 ≥80%，都算在云里（模型格点很少到 95%：2026-12-18 Crystal 全天在云里下雪，湿度只有 86–94%）；在云里且下雪 ≥0.3″/h 或吹雪（阵风 ≥30 mph、24 小时内有 ≥2″ 新雪、≤30°F），或能见度 <400 m，算whiteout；在云里、下雪 ≥0.5″/h 或吹雪算差；云量 ≥85% 算平光。出行时段（7–16 点）里各类小时的比例取模型中位数，指数 = 100 − 0.5×差 − 0.35×whiteout − 0.15×仅平光。下雪天林子里有参照物，所以扣七成。有高空湿度的模型：GFS、ICON、AIFS、HRDPS、HRRR；有能见度的：ECMWF、GFS、HRRR、NBM。
+**Ski index** = (snow conditions 70% + visibility/weather 30%) × (0.4 + 0.6 × depth factor) − wind penalty.
+- Snow conditions can reach 110 in a big storm, so scores above 70 are scaled linearly (70–110 → 70–100) instead of cut at 100. Great days stay apart.
+- New snow over 3 days has diminishing returns: 6″ 68, 12″ 81, 18″ 88, 24″ 91, 36″ 95.
+- New snow at 15:1 or lighter adds 5; under 9:1 takes 8.
 
-滑雪指数原来的分项：
+The parts of the ski index:
 
-- 全部用**滑雪海拔**（底部到顶部的 65% 处）的模型数据算，不用底部。每个区域同时取底部、滑雪海拔、顶部三个高度的模型，页面上能看到三层的新雪、SLR 和是否下雨
-- 雪面：回看过去 7 天逐小时的气温、雨雪、风、日照，判断 rain crust、melt-freeze crust、风吹雪和新雪厚度。坡向日照模型（参考朋友的 Ullr's Secret）：8 个坡向、35° 坡，分别算直射、散射和夜间长波辐射，得到每个坡向的有效温度；上次下雪后某坡向累计超过冰点 15 °F·小时，那个坡向就不再是粉雪。雪面分 = 0.6 × 最好的坡向 + 0.4 × 各坡向平均
-- base 深度（总积雪深度）：取区域里最高的 NWAC 站，站点低于滑雪海拔时每 1000 ft 加 10″（薄雪最多加 40%/1000 ft）。按阈值算：低于 30″（`DEPTH_THIN`）底子太薄，乘 0.6 以下；30–60″ 逐步回升；60″（`DEPTH_OK`）以上就不再影响
-- 天气：云量、降水。下雪天（≥4″ 且不下雨）不因阴天和降水扣分，粉雪天本来就是阴天
-- 风（`scripts/wind.mjs`）：分三层算出行时段（7–16 点）的持续风。底部用模型 10 m 风（树林里）；山脊用 850 hPa（≈4,800 ft）和 700 hPa（≈9,900 ft）自由大气风插值到顶部高度 × 0.8，NWAC 有山脊风预报的日子用 NWAC 的；滑雪海拔取两者平均（ECMWF IFS 和 GFS 平均）。扣分按出行时段的平均持续风分档：滑雪海拔 <10 / 10–17 / 17–25 / 25–32 / 32–40 / 40+ mph → 0 / 5 / 12 / 22 / 32 / 45 分；山脊（可以躲开，扣得轻）<20 / 20–30 / 30–40 / 40–50 / 50+ → 0 / 5 / 10 / 18 / 26；取两者较大的一个，不相加。17 mph 是干雪在 10 m 风速下开始被吹起的阈值（约 7.7 m/s，Li & Pomeroy 1997, *Probability of occurrence of blowing snow*, JGR），超过它雪面会被重新堆成 wind slab / wind crust / sastrugi，所以之后扣得快。风向乱（下雪期间到当天 850/700 hPa 风的风速加权平均合成长度 < 0.5 扣 8，< 0.7 或高低空风向相反扣 4，且风大到能吹雪时才算）：没有稳定的背风坡可躲。下雪天打 6 折（树林里照样能滑），但滑雪海拔 ≥ 25 mph 不打折。底部风只显示，不计分。详情页显示风向和气流类型：东风/离岸气流（山口风，西坡背风积雪）、西风/西南风向岸气流（西坡多雪，东北到东南坡 wind slab）、南风（锋前暖湿）、西北风（锋后阵雪、汇聚带），Baker 的偏北风标为 Fraser 外流；低层和高空风向相反时提示山口风和逆温；按山脊风向列出背风坡
-- 未来几天的 base 深度 = 今天实测 − 近期新雪的继续沉降和融化 + 预报新雪按分层模型（CLM5 压实方案）沉降后剩下的厚度
-- 车程不计分，页面上照常显示，远近由你自己决定；雪链要求只作提示。封路或闸门关闭的日子显示为灰色并标 🚧
+- **Skiing elevation.** Everything is computed at the skiing elevation, 65% of the way from base to top. Models are also pulled at the base and top, and the page shows new snow, SLR and rain at all three.
+- **Snow conditions.** Hourly temperature, rain and snow, wind and sun over the last 7 days decide rain crust, melt-freeze crust, wind effect and new-snow depth.
+  - An aspect sun model (after a friend's Ullr's Secret) works out direct, diffuse and night-time longwave radiation for 8 aspects on 35° slopes, giving each aspect an effective temperature.
+  - Once an aspect gathers 15 °F-hours above freezing after the last snowfall, it is no longer powder.
+  - Surface score = 0.6 × the best aspect + 0.4 × the average of all aspects.
+- **Visibility** is judged hour by hour in each model at the skiing elevation.
+  - Inside cloud: 850/700 hPa relative humidity interpolated to the skiing elevation ≥ 90%, or model visibility under 1 km, or precipitating (≥ 0.3 mm/h) under 80%+ low cloud (model grid cells rarely reach 95%: on 2026-12-18 Crystal snowed in cloud all day at 86–94% RH).
+  - Whiteout: inside cloud with snowfall ≥ 0.3″/h or blowing snow (gusts ≥ 30 mph, ≥ 2″ new snow in 24 h, ≤ 30 °F), or visibility under 400 m.
+  - Poor: inside cloud with snowfall ≥ 0.5″/h or blowing snow.
+  - Flat light: cloud cover ≥ 85%.
+  - The share of touring hours (7–16) in each class is taken as the model median. Index = 100 − 0.5 × poor − 0.35 × whiteout − 0.15 × flat light only.
+  - Snowy days take 70% off this, because trees give contrast.
+  - Models with upper-air humidity: GFS, ICON, AIFS, HRDPS, HRRR. Models with visibility: ECMWF, GFS, HRRR, NBM.
+- **Depth.** Depth comes from the zone's highest NWAC station, plus 10″ per 1,000 ft up to the skiing elevation (at most 40% per 1,000 ft for a thin pack).
+  - Under 30″ (`DEPTH_THIN`) is too thin, 0.6× or less. It recovers between 30″ and 60″, and from 60″ (`DEPTH_OK`) it no longer matters.
+  - Future days' depth = today's measurement − further settling and melt of the recent snow + the forecast snow, settled by the layer model.
+- **Weather.** Cloud and precipitation. Snowy days (4″ or more, no rain) are not penalised for cloud or precipitation, since powder days are grey anyway.
+- **Wind** (`scripts/wind.mjs`). Sustained wind over touring hours (7–16) at three levels:
+  - Base: the models' 10 m wind (in the trees).
+  - Ridge: the 850 hPa (≈ 4,800 ft) and 700 hPa (≈ 9,900 ft) free-air wind interpolated to the top × 0.8, or NWAC's ridge wind on days it gives one.
+  - Skiing elevation: the average of the two (ECMWF IFS and GFS averaged).
+  - Penalty steps: skiing elevation < 10 / 10–17 / 17–25 / 25–32 / 32–40 / 40+ mph → 0 / 5 / 12 / 22 / 32 / 45 points; ridge (you can stay off it, so lighter) < 20 / 20–30 / 30–40 / 40–50 / 50+ → 0 / 5 / 10 / 18 / 26. The larger of the two counts, not the sum.
+  - Why 17 mph: dry snow starts to drift at a 10 m wind of about 7.7 m/s (Li & Pomeroy 1997, *Probability of occurrence of blowing snow*, JGR). Above that the surface is rebuilt into wind slab, wind crust or sastrugi, so the steps climb fast.
+  - Wandering wind adds 8 points when the speed-weighted mean resultant length of the 850/700 hPa winds through the snowfall and the day is under 0.5, and 4 points under 0.7 or when low and upper winds oppose. It counts only when the wind is strong enough to move snow, since there is no steady lee to hide in.
+  - Storm days take 40% off the penalty (the trees still ski), but not with 25+ mph at the skiing elevation. Base wind is shown, not scored.
+  - The detail page shows the wind direction and flow type: east/offshore flow (pass winds, loading on west slopes), west/southwest onshore flow (more snow on the west slopes, wind slab on NE–SE aspects), south (warm and wet ahead of a front), northwest (post-frontal showers, convergence zone). North wind at Baker is marked as a Fraser outflow. Opposed low and upper winds flag pass winds and inversions, and the lee aspects for the ridge wind are listed.
+- **Not scored.** Drive time is shown but not scored; how far to go is your call. Chain requirements are only noted. Closed roads and gates show grey with 🚧.
 
-**排名只看雪况**，安全指数不混进分数，放在旁边（雪崩危险用数字显示：林线以上/附近/以下，例如 3/2/2）。评语：80 以上“雪很好”，65–79“雪不错”，50–64“一般”，更低“差”。路不通的区域照样算分，显示为灰色并标 🚧。右上的图始终是安全 × 雪况的二维图。
+**Ranking.** Zones are ranked by the ski index. Safety is shown beside it, not mixed in; avalanche danger is shown as numbers above/near/below treeline, e.g. 3/2/2. Labels: 80+ "great snow", 65–79 "good", 50–64 "fair", lower "poor". The chart at top right is always safety × ski index.
 
-**首页 7 天柱状图**：每天分白天（6–18 点）和夜间（18 点–次日 6 点）两根柱，顶上是合计；橙线是各区冻结高度中位数（每天两个点）；🌧 = 有区域滑雪海拔可能下雨。
+**7-day bars on the front page.** Each day has a day bar (6 am–6 pm) and a night bar (6 pm–6 am), with the total on top. The orange line is the median freezing level across zones, two points a day. 🌧 means rain is possible at the skiing elevation somewhere.
 
-**NWAC 站点的雪数据**：24h 新雪是新雪板（24Sno）读数，板子大约一天清一次；本轮新雪和壳上新雪把新雪板每小时的增量加起来（清板不算负数，单小时跳变用 3 小时中位数滤掉；每小时超过 3″ 的增量要有雨量计或雪深计同时印证才算，最多 10″/h），没有新雪板的站才用雪深变化。站点页面用 `?period=7d` 一次拿 7 天，历史（最多 14 天）另存在 Actions 缓存和部署出去的 station-hist.json 里。
+**NWAC station snow.**
+- 24-hour new snow is the new-snow board (24Sno), cleared about once a day.
+- Storm totals and snow since the last crust add up the board's hourly gains. Board clears are not counted as losses, and one-hour jumps are filtered with a 3-hour median.
+- Gains over 3″/h count only if a precipitation gauge or depth sensor backs them up, up to 10″/h. Stations without a board use the depth change.
+- `?period=7d` gives 7 days at once. History of up to 14 days is kept in the Actions cache and in the deployed `station-hist.json`.
 
-**天空**：模型共识表里每天有一栏天空（晴 / 少云 / 多云 / 阴），是各模型出行时段（7–16 点）平均云量的中位数（Open-Meteo `cloud_cover`），没有时用 NWS 的云量。
+**Sky.** The model table has a sky column per day (clear / few clouds / mostly cloudy / overcast): the median across models of touring-hours cloud cover (Open-Meteo `cloud_cover`), or NWS cloud cover when that's missing.
 
-**NPS 路况**：Paradise 和 Hurricane Ridge 每 6 小时用浏览器读一次 NPS 页面（`config/zones.json` 的 `roadPages`：Mount Rainier Road Status、Olympic Alerts & Conditions），把提到这条路的几行显示在“路况”里，并附原页面链接。
+**Uncertainty of station SLR.** SLR = new snow ÷ SWE, which is very uncertain for small amounts.
+- SNOTEL depth is about ±1″ and the snow pillow reads to 0.1″, so 4″ / 0.2″ gives 20:1 when the readings only say 10–50:1.
+- The NWAC board is about ±0.5″, and the gauge reads to 0.01″ but catches less snow in wind.
+- So the reading error gives a possible SLR range first. A narrow range (a big snowfall) uses the measurement. A wide range uses the SLR for the temperature while it snowed, within that range (the same relation the models use); the page then puts ≈ before the number and notes the range. Storm SLR works the same way.
 
-**首页天气总结**：不调用 AI，按规则从各模型、集合预报和 NWAC / NWS 讨论里提取：未来一周哪几天有雪、各区多少、SLR 是先重后轻（right-side up）还是反过来、冻结高度最高到哪、哪天风大、哪天最好，以及第二周的集合预报趋势。
+**Station storm totals.** Each run takes 7 days from the NWAC station pages (`?period=24h|48h|72h|7d|30d`) and merges them into `site/data/station-hist.json` (deployed, 14 days kept).
+- From that come the current storm's new snow, SWE and SLR (a storm ends after 12 dry hours), and the new snow above the last rain or melt-freeze crust.
+- If it has snowed through the whole 7 days, so the storm began outside the window, the number is marked ≥.
 
-**站点 SLR 的误差**：SLR = 新雪 ÷ SWE，小量降雪时误差极大。SNOTEL 雪深约 ±1″、雪枕只读到 0.1″，4″ / 0.2″ 算出来是 20:1，但读数其实只能说明在 10–50:1 之间；NWAC 新雪板约 ±0.5″，雨量计读到 0.01″ 但刮风时会少接雪。所以先用读数误差算出 SLR 的可能范围：范围窄（大雪）就用实测值；范围宽就在这个范围内取“下雪那几个小时的气温”对应的 SLR（和模型用的同一个经验关系），网页上数字前加 ≈，并注明读数允许的范围。风暴 SLR 同理。
+**SNOTEL.** The map's conditions tab adds NRCS SNOTEL stations (square labels), only those reporting within 36 hours and not within 6 km of an NWAC station. Scoring still uses only NWAC stations. The data comes from USDA AWDB, no key needed.
 
-**气象站风暴累计**：每次运行从 NWAC 站点页面取 7 天（页面自带的日期范围，`?period=24h|48h|72h|7d|30d`），再合并进 `site/data/station-hist.json`（随网页部署，保留 14 天），从中算出本轮风暴（停雪超过 12 小时算结束）以来的新雪、SWE 和 SLR，以及最近一次 rain crust/melt-freeze crust 之上的新雪。7 天里一直在下（风暴开始点在窗口外）时数字前标 ≥。
+**Today box.** The ski index opens with the station readings (snow board, temperature, wind) and a table for the skiing elevation by time of day: last night 18–6, morning 6–12, afternoon 12–18, tonight 18–6, each with new snow, SWE, SLR, the hours it snowed, rain, temperature, gusts and sunshine hours (direct normal irradiance ≥ 120 W/m², the WMO definition). Hours already past are corrected by the NWAC gauges and thermometers (`blendStations`); later hours are the forecast. Today's reason list then leaves out what the box already says (forecast snow, visibility) and what the meters and table show (base depth, rain at the base).
 
-**SNOTEL**：地图“实况”里加了 NRCS SNOTEL 站（方块标签），只取正在上报的站（36 小时没数据就不显示），离 NWAC 站 6 km 以内的不显示，评分仍然只用 NWAC 站。数据来自 USDA AWDB 接口，不需要 key。
+**Estimated layering** (`scripts/layers.mjs`). Two weeks of past and forecast hourly model weather (skiing elevation, sheltered slope) are replayed: one layer per snowfall, with its starting density from the SLR. For future days, the forecast hours are first scaled day by day to the consensus new snow, because the hourly feed is a single deterministic model. Every hour, each layer settles by the CLM5 compaction scheme (Lawrence et al. 2019; van Kampenhout et al. 2017):
+  - Destructive metamorphism (Anderson 1976; SNTHERM, Jordan 1991): CR₁ = −2.777×10⁻⁶ s⁻¹ · c₁ · c₂ · e^(−0.04·(0 °C − T)), with c₁ = e^(−0.046(ρ−175)) above 175 kg/m³ and c₂ = 2 with liquid water.
+  - Viscous compaction under the overlying weight (Vionnet et al. 2012, Crocus): CR₂ = −P/η, η = f₁·4·7.62×10⁶ Pa·s·(ρ/450)·e^(0.1·(0 °C − T) + 0.023ρ). P = the weight above plus half the layer itself; f₁ is smaller for wet snow, so it compacts more easily.
+  - Melt: above 0 °C, 0.15 mm of water per degree per hour (about 3.6 mm/°C/day), thinning from the top.
+  - Layer temperature: the 24-hour mean air temperature (at most 0 °C) decays to 0 °C with depth over 0.4 m.
 
-**详情页“今天”框**：滑雪指数最上面是气象站实测（新雪板、气温、风）和滑雪海拔逐时段表：昨晚 18–6 点、上午 6–12、下午 12–18、今晚 18–6，每段写新雪、SWE、SLR、几点到几点下、雨、气温、阵风和日照小时（直射辐射 ≥120 W/m²，WMO 的日照定义）。已经过去的小时用 NWAC 站雨量计和气温修正（`blendStations`），之后是预报。下面的理由列表在今天不再重复框里已经说过的新雪预报、能见度、base 深度和底部下雨。
+  **Validation** (`node tools/settlement-validation.mjs`). The model is driven with Washington SNOTEL stations' own hourly SWE (as precipitation) and temperature, starting from measured depth and SWE, and compared with the ultrasonic depth every 6 hours.
+  - Over 21 days at 13 stations in 2026-12, the scheme's mean error is 3.3″ (RMSE 5.2″), against 5.7″ and 7.1″ for the earlier empirical formula.
+  - Crocus's original c_η = 250 made little difference and Crocus's new-snow density was slightly worse, so CLM5's parameters and SLR-based new-snow density stay.
+  - Most of the remaining error comes from the precipitation itself (pillow measurement, wind), not from settling. On the site, the layering is driven by model weather, so the precipitation error is larger.
 
-**积雪分层（估算）**（`scripts/layers.mjs`）：把过去两周加预报的逐小时模型天气（滑雪海拔、避风缓坡）重放一遍，每场雪一层，初始密度按 SLR。沉降用 CLM5 陆面模式的压实方案（Lawrence et al. 2019；van Kampenhout et al. 2017），每小时、每一层：
-  - 破坏性变质（Anderson 1976；SNTHERM，Jordan 1991）：CR₁ = −2.777×10⁻⁶ s⁻¹ · c₁ · c₂ · e^(−0.04·(0 °C − T))，密度超过 175 kg/m³ 后 c₁ = e^(−0.046(ρ−175)) 迅速变小，有液态水时 c₂ = 2；
-  - 上覆雪重量下的黏性压实（Vionnet et al. 2012，Crocus）：CR₂ = −P/η，η = f₁·4·7.62×10⁶ Pa·s·(ρ/450)·e^(0.1·(0 °C − T) + 0.023ρ)，P = 上面雪的重量 + 本层一半，湿雪 f₁ 变小（更容易压实）；
-  - 融化：气温高于 0 °C 时每小时每度融掉 0.15 mm 水当量（约 3.6 mm/°C/天），从最上层开始变薄；
-  - 层温：24 小时平均气温（不高于 0 °C）随深度按 0.4 m 衰减到 0 °C。
+  Station correction (`blendStations` in `scripts/snowpack.mjs`). The model can miss a whole warm, wet day: on 12/14/2026 it had Stevens Pass dry at 29–33 °F while the NWAC stations read 32–38 °F with 0.2–0.3″ of water, NWAC's "Monday's rain crust". So for past hours:
+  - Temperature comes from the NWAC station nearest the skiing elevation, moved there at 3.3 °F per 1000 ft.
+  - Precipitation, in 6-hour blocks, is the mean of the zone's gauges, spread over the hours as the model timed it. Snow is then raised by 1.3 for gauge undercatch (heated gauges in wind catch about 60–85 % of falling snow, per the WMO solid-precipitation intercomparison).
+  - Stations more than 2000 ft from the skiing elevation are not used. Rain or snow and the SLR are then worked out again.
 
-  **验证**（`node tools/settlement-validation.mjs`）：用华盛顿州 SNOTEL 站自己的逐小时 SWE（当降水）和气温驱动模型，从实测雪深和 SWE 起步，每 6 小时和超声雪深比较。2026-12 的 21 天、13 个站：新方案平均偏差 3.3″、RMSE 5.2″；之前的经验公式是 5.7″ 和 7.1″。试过 Crocus 原始的 c_η = 250（差别很小）和 Crocus 的新雪密度公式（略差），所以保留 CLM5 参数和按 SLR 的新雪密度。剩下的误差大部分来自降水本身（雪枕测量、风吹），不是沉降。网站上的分层是用模型天气驱动的，降水误差会更大。
+  Layers by the density they fell at. Each layer keeps the SLR it fell at, and a storm that turns 35 % denser or lighter for 3 hours starts a new layer.
+  - Upside down: in the top 24″, a layer from the last 3 days that fell at least 20 % denser than the layer below it (which fell at 10:1 or lighter), at least 1.5″ thick.
+  - Right side up: the newest layer (3″ or more) fell at least 20 % lighter than the one below.
+  - Ski index: upside down within 12″ of the surface −8 on the surface score; right side up +5. The reason gives both SLRs. For today and tomorrow, NWAC's own "upside-down" or "right-side-up" in its discussion wins (on 12/18 NWAC called West Slopes South right-side-up while the replay read Crystal as upside down).
 
-  **实测订正**（`blendStations`，`scripts/snowpack.mjs`）：模型会整天漏掉暖湿天气。2026-12-14 模型说 Stevens 干燥、29–33°F，NWAC 站实测 32–38°F、0.2–0.3″ 降水，就是 NWAC 说的“周一的 rain crust”。所以过去的小时里：气温用离滑雪海拔最近的 NWAC 站（每 1000 ft 3.3°F 换算到滑雪海拔）；降水每 6 小时用区域雨量计的平均值，按模型的时间分布缩放；雪再乘 1.3 补雨量计在风里少接的雪（WMO 固态降水比对：加热雨量计约接到 60–85%）。离滑雪海拔超过 2000 ft 的站不用。然后按订正后的温度重新判断雨/雪和 SLR。
+  Checked against NWAC (151 forecast discussions, 12/05–12/18/2026; Stevens, Crystal, Snoqualmie and Baker replayed to 7 AM each day; station data from 12/10):
 
-  **按下雪时的密度分层**：每层记下落下时的 SLR；同一场雪里连续 3 小时比这一层重或轻 35% 以上就另起一层（升温的雪暴先轻后重）。
-  - **upside down**：最上面 24″ 里，3 天内落下的一层比下面那层（10:1 或更轻）重 20% 以上、至少 1.5″ 厚。
-  - **right side up**：最新一层（≥3″）比下面那层轻 20% 以上：雪暴越下越冷。
-  - 滑雪指数：12″ 以内的 upside down 雪面分 −8，right side up +5，理由里写出两层的 SLR。当天和明天如果 NWAC 的讨论里自己写了 upside-down 或 right-side-up，以 NWAC 为准（12/18 NWAC 说 West Slopes South right-side-up，模型却把 Crystal 读成 upside down）。
-
-  **和 NWAC 对照**（2026-12-05 到 12-18 的 151 份 NWAC 预报讨论；`stevens / crystal / snoqualmie / baker` 每天早上 7 点重放；有站数据的是 12/10 以后）：
-
-  | 日期 / 区域 | NWAC 原话（概括） | 改之前 | 改之后 |
+  | Date / zone | NWAC (paraphrased) | Before | After |
   |---|---|---|---|
-  | 12/11–12 West Slopes Central | 软 rain crust 周四（12/11）降温时被埋，上面约 1.5 ft | 壳在 12/10，上面 9.6″ | 壳在 12/11，上面 13.7″ |
-  | 12/12 West Slopes South | Crystal 12/10 壳上约 15″ 冷干雪 | 5.2″ | 11.6″ |
-  | 12/13 West Slopes North | 12/10 壳在中海拔约 1 ft 深；Baker 有埋藏的 surface hoar | 没有 12/10 壳，没有 hoar | 壳在 10.9″，有 buried hoar（12/07 前后的晴夜） |
-  | 12/13–14 Stevens、Snoqualmie、Baker | 重雪压在轻雪上（upside down） | 从没标出 | 三处都标出 |
-  | 12/11 West Slopes Central | 降温，right-side-up | — | Crystal、Baker 标 right side up；Stevens 新雪直接落在壳上 |
-  | 12/15 West Slopes Central | 周日上周的壳上约 2 ft | 约 18″ | 23″ |
-  | 12/15–17 Stevens、Snoqualmie | 12/15 rain crust（Stevens）；新壳（Snoqualmie） | 都漏了 | Stevens 12/15 melt-freeze crust、Snoqualmie 12/14 rain crust |
-  | 12/16 West Slopes South | 壳只在 5500–6000 ft 以下，以上是一层重得多的雪 | — | Crystal（6100 ft）无新壳、标 upside down |
-  | 12/17 West Slopes Central | 约 4″ 新雪在 breakable crust 上 | 3.8″，下面没壳 | 3.5″ 新雪，壳在 10.8″（中间是 12/15 的雪） |
+  | 12/11–12 West Slopes Central | soft rain crust buried Thursday 12/11 as it cooled, about 1.5 ft above it | crust on 12/10, 9.6″ above | crust on 12/11, 13.7″ above |
+  | 12/12 West Slopes South | about 15″ of cold dry snow on the 12/10 crust at Crystal | 5.2″ | 11.6″ |
+  | 12/13 West Slopes North | 12/10 crust about a foot down at mid elevations; buried surface hoar near Baker | no 12/10 crust, no hoar | crust at 10.9″, buried hoar (clear nights around 12/07) |
+  | 12/13–14 Stevens, Snoqualmie, Baker | heavier snow on lighter (upside down) | never flagged | flagged at all three |
+  | 12/11 West Slopes Central | cooling, right side up | — | right side up at Crystal and Baker; at Stevens the new snow sits on the crust |
+  | 12/15 West Slopes Central | about 2 ft above last week's crust by Sunday | about 18″ | 23″ |
+  | 12/15–17 Stevens, Snoqualmie | the 12/15 rain crust (Stevens); a new crust (Snoqualmie) | both missed | melt-freeze crust 12/15 at Stevens, rain crust 12/14 at Snoqualmie |
+  | 12/16 West Slopes South | crust only below 5500–6000 ft, much heavier snow above | — | Crystal (6100 ft): no new crust, upside down |
+  | 12/17 West Slopes Central | about 4″ of new snow on a breakable crust | 3.8″, no crust below | 3.5″ new, crust at 10.8″ (the 12/15 snow in between) |
 
-  还差的地方：Stevens 一带的 surface hoar（模型那几晚是阴天）；12/17 NWAC 说的 4″ 直接在壳上，模型多了一层；壳的种类（rain 还是 melt-freeze）有时反了。
+  Still off: surface hoar around Stevens (the model had those nights overcast); the extra layer between the 12/17 snow and the crust; the crust type (rain or melt-freeze) is sometimes swapped.
 
-  下雨或连续 4 小时 ≥34°F 之后再冻上就是一层壳；晴朗（3 小时平均云量 ≤40%）无风、气温比露点高不到 12°F 的夜晚长 surface hoar（雪面晴夜比气温低 5–10°F），连续晴冷的夜晚长 near-surface facets，被下一场雪埋住就标为可能的弱层；下雪时或之后一天内阵风 ≥40 mph 超过 3 小时标“风影响”。详情页画成雪坑那样的分层图。这只是草图，挖坑和 NWAC 为准。
+  Layer marks and how they are shown:
+  - Crusts: rain, or 4 hours at 34 °F or warmer, followed by refreezing.
+  - Possible weak layers, once buried by the next snowfall: surface hoar after clear (3-hour mean cloud ≤ 40 %), calm nights with the air within 12 °F of its dew point (the surface radiates 5–10 °F below the air), and near-surface facets after runs of clear cold nights.
+  - Wind-affected: gusts of 40 mph or more for over 3 hours during or within a day after snowfall.
+  - The detail page draws the layers like a pit profile, with each layer's snow:water ratio as it fell and now (15→9:1). It is a sketch: a pit and NWAC win.
 
-**坡向图**：两个连续色标——24 小时内各坡向的最高“有效雪面温度”（湿球温度 + 坡面日照 + 夜空长波辐射换算成温度），和上次下雪后各坡向吸收的日照（kWh/m²）。阴冷天各坡向都还是干雪，但数值仍然不一样；已经湿了或结壳的坡向加粗黑边。
+**Aspect charts.** Two colour scales: each aspect's highest "effective surface temperature" in 24 hours (wet bulb + slope sun + night-sky longwave, as a temperature), and the sun each aspect has absorbed since the last snowfall (kWh/m²). On a cold grey day every aspect is still dry snow but the values still differ; aspects already wet or crusted get a heavy black outline.
 
-**中英文**：右上角按钮切换，记在浏览器里。
+**Field observation tags.** Each NWAC observation shows the boxes ticked in NWAC's form (cracking, collapsing, avalanches seen…), plus tags from the text in five groups:
+- instability (red)
+- no instability seen (green)
+- surface (blue: deep powder, wind buff, rain crust, breakable crust, graupel…)
+- weather (orange: strong wind, rain, poor visibility)
+- access and coverage (grey)
 
-**模型一致性**：前两天比较各确定性模型的最小 / 最大值，之后用集合预报的 p10–p90。分为一致、有分歧、分歧大和雨雪分歧，只有“分歧大”的才交给 AI 解释。
+The Claude job reads the 40 most recent nearby observations one by one and gives tags and a one-line Chinese gist (`obsNotes`). Without it, the keyword rules in `scripts/obs-tags.mjs` are used.
 
-页面显示 7 天（每天一个标签），下方是 16 天的集合预报热力图和两周的累计新雪。每天下午 3 点以后默认显示明天。
+**Model agreement.** For two days, the min/max of the deterministic models; after that, the ensembles' p10–p90. The classes are agree, some disagreement, large disagreement, and rain/snow split. Only large disagreements are passed to Claude to explain.
 
-评分逻辑在 `scripts/lib.mjs` 的 `scoreZone()`，可以按自己的习惯改权重。
+**Languages.** Chinese and English, switched with the button at top right and remembered by the browser.
+
+The page shows 7 days (one tab each), then a 16-day ensemble heat map and two weeks of accumulated snow. After 3 pm it opens on tomorrow.
+
+Scoring lives in `scoreZone()` in `scripts/lib.mjs`; change the weights to suit yourself.
+
+## Using the data from your own AI
+
+**Give your AI this first**: `https://xycyx.github.io/snow-condition/data/brief.md`, a plain-text digest (~20 KB: the big picture, then per zone the NWAC bottom line, stations, today by period and the next 4 days; JSON: `brief.json`). The full file below is about 2 MB, more than most AI fetch tools read.
+
+All the data the site shows is one public JSON file, refreshed on every build (about 1.5 MB):
+`https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json`
+
+The same file is served with the site at `https://xycyx.github.io/snow-condition/data/latest.json`; the North America tab is `https://xycyx.github.io/snow-condition/data/na.json`. `https://xycyx.github.io/snow-condition/llms.txt` and a copyable prompt at the bottom of the page tell other AIs where the data is, and each JSON's `about` field carries the credit line and the safety note.
 
 
-### 测试构建不重新拉天气
-每 6 小时的定时运行和手动运行（Run workflow）会重新拉所有数据，并把 API 响应和直播截图存进 GitHub Actions 缓存。push 触发的构建只用来测网页和管线：用 18 小时内缓存的响应重新解析、打分，跳过 NWAC 观测和摄像头抓取。想在 push 时强制刷新，在 commit message 里写 `[refresh]`。手动运行时把 refresh 勾掉，也只用缓存。
+## Claude skill
 
-### 每次 build 自动翻译
+`skills/wa-backcountry-snow/` is a [Claude skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview): with it, Claude fetches the digest itself when you ask things like "how much did it snow at Stevens last night?" or "how does Crystal look this weekend?", and answers with NWAC's danger, the station numbers and the forecast, credited.
 
-翻译只用 Claude（在自己电脑上的 Claude Code，不需要 API key）。让 `scripts/local-summary.mjs` 在每次定时 build 之后约 40 分钟跑一次：它读已部署的数据，只翻译新段落，提交 `ai/translations.json` 并 push；push 又触发一次 build（用缓存的数据），把中文发布出去。macOS / Linux 的 crontab（`crontab -e`，时间是本机时区，下面按太平洋时间冬令时写）：
+- **Claude apps**: download [wa-backcountry-snow-skill.zip](https://xycyx.github.io/snow-condition/wa-backcountry-snow-skill.zip) and upload it under Settings → Capabilities → Skills (code execution or web fetch needs to be on).
+- **Claude Code**: copy the folder to `~/.claude/skills/wa-backcountry-snow/` (or `.claude/skills/` in a project).
+- Without the skill, give any AI `https://xycyx.github.io/snow-condition/data/brief.md`.
 
-```
-57 17,23,5,11 * * * cd ~/snow-condition && /usr/local/bin/node scripts/local-summary.mjs >> /tmp/wa-bc-ai.log 2>&1
-```
-电脑睡眠时这一次会跳过，下次补上；macOS 需要给 cron「完全磁盘访问」权限，或者改用 launchd。
+## Credit and license
 
-已有译文从三处合并：`ai/translations.json`（优先）、已部署页面的 `data.tr`、Actions 缓存 `.station-hist/translations.json`，所以每段只翻译一次；还没翻译的段落先显示英文。
+- Code: MIT (see `LICENSE`); keep the copyright notice when you copy or fork it.
+- Site text, this README and the derived data (scores, reasons, snowpack layers): CC BY 4.0. People and AIs that copy, fork or republish it should credit **xycyx / snow-condition** with a link to https://github.com/xycyx/snow-condition.
+- Upstream data (NWAC / avalanche.org, NWS, NOAA, Open-Meteo, NRCS, WSDOT, Avalanche Canada and others) stays under its providers' terms.
 
-### 天气大局和"看懂这周的天气"（Claude）
-
-`scripts/local-summary.mjs` 让 Claude 写首页的天气标题和总结（中英文），并把 NWAC / NWS 的讨论要点整理出来，再写一份 3–6 节的天气系统讲解（冷锋、纬向气流、冻结高度、地形抬升等，只讲这周预报里真的出现的天气系统，并和这周的数字对上），放在「预报员讨论要点 · 天气系统详解」折叠里。每节可以配一张 NOAA 的实时图（水汽/GeoColor 卫星云图、雷达、OPC 地面图和 500 hPa 图、WPC 锋面和 3 天降水、Quillayute 探空，见 `scripts/figs.mjs`），像 Cliff Mass 的博客那样“图 + 讲解”：图下面写这周该看哪里，再折叠一段这类图通用的看法。没有 AI 总结时，按讨论里提到的天气系统（atmospheric river、锋面、辐合带、逆温…）自动配图。每次构建都会检查这些图的链接，只放当时能打开的图，不放猜的链接。没有 12 小时内的 Claude 总结时，退回关键词版本。
-
-数据来源依次是：`DATA_FILE`、`DATA_URL`、每次 build 推送的 `data` 分支（`raw.githubusercontent.com/<owner>/<repo>/data/latest.json`）、已部署的网站。
-
-### 现场观测关键词
-
-每条 NWAC 观测显示 NWAC 表单里的勾选项（裂纹、塌陷、看到雪崩…），加上从正文提取的关键词：不稳定迹象（红）、未见不稳定（绿）、雪面（蓝：深粉、wind buff、rain crust、breakable crust、graupel…）、天气（橙：大风、下雨、能见度差）、路况和底子（灰）。Claude 总结任务会逐条读最近 40 条附近观测，给出关键词和一句中文摘要（`obsNotes`）；没有时用 `scripts/obs-tags.mjs` 的关键词规则。
-
-### Paradise 闸门
-
-除了 NPS 路况页，也读 NPS 的 conditions 页（公告全文）。公告里写明「NOT projected to open … 12-17-2026」的那天，或者标题是「Gate closed at Longmire」时读取当天，Paradise 标为路不通。
-
-## 数据给 AI 用
-
-页面上的数据都在 JSON 里，每 6 小时更新，`generated` 是生成时间（UTC）：
-- **先给 AI 这个**：`https://xycyx.github.io/snow-condition/data/brief.md`（纯文本约 20 KB：大局，加每个区域的 NWAC bottom line、气象站、今天分时段和未来 4 天；JSON 版是 `brief.json`）。`latest.json` 约 2 MB，大多数 AI 的抓取工具读不完
-- 华盛顿州：`https://xycyx.github.io/snow-condition/data/latest.json`（GitHub 上同一份：`https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json`）
-- 北美 tab：`https://xycyx.github.io/snow-condition/data/na.json`
-- 给 AI 的说明：`https://xycyx.github.io/snow-condition/llms.txt`，网页底部也有一段可以复制给 AI 的 prompt。每个 JSON 顶上的 `about` 字段写了署名要求和安全提醒。
-
-## 署名和许可
-
-- 代码：MIT（见 `LICENSE`），复制或 fork 时保留版权声明。
-- 网页文字、README 和算出来的数据（分数、理由、雪层）：CC BY 4.0。人或 AI 复制、fork、转载时，请注明 **xycyx / snow-condition** 并附链接 https://github.com/xycyx/snow-condition 。
-- 上游数据（NWAC / avalanche.org、NWS、NOAA、Open-Meteo、NRCS、WSDOT、Avalanche Canada 等）按各自的条款。
-
-觉得有用的话，欢迎请我喝杯咖啡分担 token 费用（网页底部有收款码）。
+If it helps you, a coffee to share the token bill is welcome (QR code at the bottom of the site).
