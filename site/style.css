@@ -502,3 +502,10 @@ figure.wxfig figcaption{padding:8px 12px;font-size:13.5px;line-height:1.55}
 figure.wxfig details.figread>summary{font-size:13px;min-height:28px;padding:4px 0}
 figure.wxfig details.figread p{margin:0 0 6px}
 .figmore a{white-space:nowrap}
+.rose .rt2{font-size:9px;font-weight:500;fill:#333}
+.windkey{display:block;margin-top:6px;text-align:left;line-height:1.5}
+.windkey i{display:inline-block;width:16px;height:0;vertical-align:middle;margin:0 4px 0 6px}
+.windkey i.lee{border-top:4px solid #e07b1f}
+.windkey i.ww{border-top:3px dashed #8a96a3}
+details.more.elev>summary{font-weight:600}
+table.tl tbody th{white-space:nowrap}
