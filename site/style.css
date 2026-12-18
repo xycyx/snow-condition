@@ -547,3 +547,38 @@ html,body{overflow-x:clip} /* a stray wide element must never widen the page on 
 .aihint a{color:inherit}
 .about pre.aiprompt{font-size:10.5px;max-height:9em;overflow:auto}
 .prose .tk{font-size:11px;fill:var(--mute)}
+/* 7-day day/night chart in the zone detail */
+.wkw{overflow-x:auto;-webkit-overflow-scrolling:touch;margin:.3em 0}
+svg.wk{display:block;font-size:11px;font-variant-numeric:tabular-nums}
+svg.wk .hit{fill:transparent;cursor:pointer}
+svg.wk .wkd.sel .hit{fill:rgba(31,78,156,.07)}
+svg.wk .nt{fill:rgba(40,50,90,.05)}
+svg.wk .sep{stroke:var(--line,#ddd);stroke-width:1}
+svg.wk .dl{font-weight:600;font-size:12px;fill:var(--ink,#222)}
+svg.wk .wkd.sel .dl{fill:#1f4e9c}
+svg.wk .hl,svg.wk .rl,svg.wk .ax{fill:var(--mute,#888);font-size:10px}
+svg.wk .sky{font-size:13px}
+svg.wk .sb.day{fill:#7fb2e5}
+svg.wk .sb.night{fill:#2f5fa8}
+svg.wk .sv{font-weight:700;fill:var(--ink,#222)}
+svg.wk .rn{font-size:9px;fill:#2e7d32}
+svg.wk .zb{fill:rgba(120,120,120,.13)}
+svg.wk .ski{stroke:#666;stroke-dasharray:3 3;stroke-width:1}
+svg.wk .fzl{fill:none;stroke:#e07b00;stroke-width:2}
+svg.wk .fzp{fill:#e07b00}
+svg.wk .fzv{fill:#b35f00;font-size:9.5px}
+svg.wk .frz{stroke:#c33;stroke-dasharray:2 3;stroke-width:1;opacity:.6}
+svg.wk .tb{stroke:#4a6fa5;stroke-width:5;stroke-linecap:round}
+svg.wk .tb.warm{stroke:#d9534f}
+svg.wk .tv{font-size:10px;fill:var(--ink,#222)}
+svg.wk .tv.lo{fill:var(--mute,#888)}
+svg.wk .gv{fill:var(--ink,#222)}
+svg.wk .gv.warnc{fill:#d17a00;font-weight:600}
+svg.wk .gv.bad{fill:#c62828;font-weight:700}
+svg.wk .vb.ok{fill:#e3f1e3}svg.wk .vb.mix{fill:#f6ecd6}svg.wk .vb.poor{fill:#f3dcdc}svg.wk .vb.wo{fill:#c62828}
+svg.wk .vt{font-size:10px;fill:#555}svg.wk .vt.wo{fill:#fff;font-weight:700}
+svg.wk .ag{font-size:10px;fill:#2e7d32}svg.wk .ag.fair{fill:#d17a00}svg.wk .ag.poor{fill:#c62828}
+.legend .skik{color:#666}
+@media (prefers-color-scheme:dark){svg.wk .vb.ok{fill:#20352a}svg.wk .vb.mix{fill:#3a3220}svg.wk .vb.poor{fill:#402626}svg.wk .vt{fill:#ccc}}
+.legend i.wkday,.legend i.wknight{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:3px;vertical-align:-1px;background:#7fb2e5}
+.legend i.wknight{background:#2f5fa8}

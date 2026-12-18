@@ -31,7 +31,7 @@ def load():
     err = None
     for u in URLS:
         try:
-            req = urllib.request.Request(u, headers={"User-Agent": "wa-backcountry-snow-skill"})
+            req = urllib.request.Request(u, headers={"User-Agent": "snow-princess-skill"})
             with urllib.request.urlopen(req, timeout=20) as r:
                 return json.load(r)
         except Exception as e:  # try the next mirror

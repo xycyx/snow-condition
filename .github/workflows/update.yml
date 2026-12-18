@@ -99,7 +99,7 @@ jobs:
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -qm "data $(date -u +%FT%TZ)"
           git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}.git" data
       - name: Package the Claude skill for download
-        run: cd skills && zip -qr ../site/wa-backcountry-snow-skill.zip wa-backcountry-snow
+        run: cd skills && zip -qr ../site/snow-princess-skill.zip snow-princess && cp ../site/snow-princess-skill.zip ../site/wa-backcountry-snow-skill.zip
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:

@@ -21,10 +21,10 @@ is about 2 MB, more than most fetch tools read:
 - [Same Washington data on GitHub](https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json)
 - [Field guide (README)](https://github.com/xycyx/snow-condition#readme): see "Using the data from your own AI"
 
-## Claude skill
+## Claude skill: Snow Princess
 
-A ready-made Claude skill that fetches this digest: https://xycyx.github.io/snow-condition/wa-backcountry-snow-skill.zip
-(source: https://github.com/xycyx/snow-condition/tree/main/skills/wa-backcountry-snow)
+A ready-made Claude skill that fetches this digest: https://xycyx.github.io/snow-condition/snow-princess-skill.zip
+(source: https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess)
 
 ## Credit
 

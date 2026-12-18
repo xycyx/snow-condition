@@ -306,12 +306,12 @@ All the data the site shows is one public JSON file, refreshed on every build (a
 The same file is served with the site at `https://xycyx.github.io/snow-condition/data/latest.json`; the North America tab is `https://xycyx.github.io/snow-condition/data/na.json`. `https://xycyx.github.io/snow-condition/llms.txt` and a copyable prompt at the bottom of the page tell other AIs where the data is, and each JSON's `about` field carries the credit line and the safety note.
 
 
-## Claude skill
+## Claude skill: Snow Princess
 
-`skills/wa-backcountry-snow/` is a [Claude skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview): with it, Claude fetches the digest itself when you ask things like "how much did it snow at Stevens last night?" or "how does Crystal look this weekend?", and answers with NWAC's danger, the station numbers and the forecast, credited.
+`skills/snow-princess/` is a [Claude skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview): with it, Claude fetches the digest itself when you ask things like "how much did it snow at Stevens last night?" or "how does Crystal look this weekend?", and answers with NWAC's danger, the station numbers and the forecast, credited.
 
-- **Claude apps**: download [wa-backcountry-snow-skill.zip](https://xycyx.github.io/snow-condition/wa-backcountry-snow-skill.zip) and upload it under Settings → Capabilities → Skills (code execution or web fetch needs to be on).
-- **Claude Code**: copy the folder to `~/.claude/skills/wa-backcountry-snow/` (or `.claude/skills/` in a project).
+- **Claude apps**: download [snow-princess-skill.zip](https://xycyx.github.io/snow-condition/snow-princess-skill.zip) and upload it under Settings → Capabilities → Skills (code execution or web fetch needs to be on).
+- **Claude Code**: copy the folder to `~/.claude/skills/snow-princess/` (or `.claude/skills/` in a project).
 - Without the skill, give any AI `https://xycyx.github.io/snow-condition/data/brief.md`.
 
 ## Credit and license

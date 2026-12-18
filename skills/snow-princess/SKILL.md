@@ -1,9 +1,9 @@
 ---
-name: wa-backcountry-snow
-description: Current Washington State backcountry ski conditions by zone (Mt Baker, Washington Pass, Stevens Pass, Snoqualmie Pass, Blewett Pass, Crystal Mountain, Mt Rainier Paradise, White Pass, Hurricane Ridge) from the WA backcountry snow board — NWAC avalanche danger and bottom line, overnight station snow, today by period, next days' new snow, snow-to-liquid ratio, freezing level, wind, visibility and ski index. Use when someone asks how much it snowed, what the avalanche danger or snow quality is, or how the weekend looks for Washington backcountry skiing. 华盛顿州野雪雪况、雪崩预报、昨晚下了多少雪。
+name: snow-princess
+description: Snow Princess: current Washington State backcountry ski conditions by zone (Mt Baker, Washington Pass, Stevens Pass, Snoqualmie Pass, Blewett Pass, Crystal Mountain, Mt Rainier Paradise, White Pass, Hurricane Ridge) from the WA backcountry snow board — NWAC avalanche danger and bottom line, overnight station snow, today by period, next days' new snow, snow-to-liquid ratio, freezing level, wind, visibility and ski index. Use when someone asks how much it snowed, what the avalanche danger or snow quality is, or how the weekend looks for Washington backcountry skiing. 华盛顿州野雪雪况、雪崩预报、昨晚下了多少雪。
 ---
 
-# WA backcountry snow
+# Snow Princess · WA backcountry snow
 
 Data from https://xycyx.github.io/snow-condition/ (source: https://github.com/xycyx/snow-condition), rebuilt about
 every 6 hours from NWAC / avalanche.org, NWS, Open-Meteo models, NWAC weather stations, NRCS SNOTEL and WSDOT.

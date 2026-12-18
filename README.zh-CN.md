@@ -231,12 +231,12 @@ crontab -e
 - 给 AI 的说明：`https://xycyx.github.io/snow-condition/llms.txt`，网页底部也有一段可以复制给 AI 的 prompt。每个 JSON 顶上的 `about` 字段写了署名要求和安全提醒。
 
 
-## Claude skill
+## Claude skill: Snow Princess
 
-`skills/wa-backcountry-snow/` 是一个 [Claude skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview)：装上以后问 Claude「Stevens 昨晚下了多少雪」「这周末 Crystal 怎么样」，它会自己去拉精简版数据，按 NWAC 的雪崩等级、气象站数字和预报来回答，并注明出处。
+`skills/snow-princess/` 是一个 [Claude skill](https://docs.claude.com/en/docs/agents-and-tools/agent-skills/overview)：装上以后问 Claude「Stevens 昨晚下了多少雪」「这周末 Crystal 怎么样」，它会自己去拉精简版数据，按 NWAC 的雪崩等级、气象站数字和预报来回答，并注明出处。
 
-- **Claude 网页 / App**：下载 [wa-backcountry-snow-skill.zip](https://xycyx.github.io/snow-condition/wa-backcountry-snow-skill.zip)，在 Settings → Capabilities → Skills 上传（需要开启代码执行或网页抓取）。
-- **Claude Code**：把这个文件夹复制到 `~/.claude/skills/wa-backcountry-snow/`（或项目里的 `.claude/skills/`）。
+- **Claude 网页 / App**：下载 [snow-princess-skill.zip](https://xycyx.github.io/snow-condition/snow-princess-skill.zip)，在 Settings → Capabilities → Skills 上传（需要开启代码执行或网页抓取）。
+- **Claude Code**：把这个文件夹复制到 `~/.claude/skills/snow-princess/`（或项目里的 `.claude/skills/`）。
 - 不装 skill 也行：直接把 `https://xycyx.github.io/snow-condition/data/brief.md` 给任何 AI。
 
 ## 署名和许可

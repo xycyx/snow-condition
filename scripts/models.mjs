@@ -263,7 +263,17 @@ export function halvesOf(parsed, wins) {
       return r;
     });
     const f = med(fzl);
-    return { snow: r1(med(snow)), fzl: f == null ? null : Math.round(f / 100) * 100, rain: r1(med(rain)), n: cov.length };
+    const over = k => cov.map(m => (m[k]?.length ? valuesOver(m[k], w) : [])).filter(v => v.length);
+    const rnd = v => (v == null ? null : Math.round(v));
+    const tt = over('temp'), gg = over('gust'), cc = over('cloud'), vv = over('vis');
+    return { snow: r1(med(snow)), fzl: f == null ? null : Math.round(f / 100) * 100, rain: r1(med(rain)), n: cov.length,
+      // Median across models of each model's coldest / warmest hour, strongest gust, mean cloud and share of hours
+      // in cloud or heavy / blowing snow (vis ≥ 2) and in whiteout (vis 3).
+      tMin: rnd(med(tt.map(v => Math.min(...v)))), tMax: rnd(med(tt.map(v => Math.max(...v)))),
+      gust: rnd(med(gg.map(v => Math.max(...v)))),
+      cloud: rnd(med(cc.map(v => v.reduce((a, b) => a + b, 0) / v.length))),
+      poor: rnd(med(vv.map(v => 100 * v.filter(x => x >= 2).length / v.length))),
+      whiteout: rnd(med(vv.map(v => 100 * v.filter(x => x >= 3).length / v.length))) };
   };
   return wins.map(w => ({ date: w.date, day: half(w.day), night: half(w.night) }));
 }
