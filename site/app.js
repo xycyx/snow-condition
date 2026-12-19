@@ -440,7 +440,7 @@ function rose(aspects, metric = 'teff', size = 132, depth = null, wind = null) {
   const c = size / 2, R = c - 16, r0 = 10;
   const pt = (deg, rad) => [c + rad * Math.sin(deg * Math.PI / 180), c - rad * Math.cos(deg * Math.PI / 180)];
   const val = a => metric === 'teff' ? a.tEffMaxF : a.sunKWh;
-  const col = a => val(a) == null ? '#999' : metric === 'teff' ? teffCol(val(a)) : sunCol(val(a));
+  const col = a => val(a) == null ? '#999' : metric === 'teff' ? teffCol(val(a)) : val(a) < 0.05 ? '#d6dee5' : sunCol(val(a)); // no sun: grey, not white
   const full = depth ? Math.max(DEPTH_FULL, ...aspects.map(a => depth(a) || 0)) : DEPTH_FULL; // the deepest aspect fills the circle
   const wedges = aspects.map((a, i) => {
     const dep = depth ? depth(a) : null;
@@ -499,7 +499,7 @@ function roses(s, z, d) {
       ? T(`长度和上数：近 3 天新雪${f ? `，≈ 按风粗估（迎风少约 ${Math.round(f * 100)}%）` : '，晒湿/结壳的坡向变短'} · 下数和颜色：雪面最高温度`, `Length and top: last 3 days’ snow${f ? `, ≈ rough wind shift (windward ~${Math.round(f * 100)}% less)` : ', shorter where sun-wetted or crusted'} · bottom and colour: peak surface temp`)
       : T(`数字和颜色：各坡向雪面最高温度 °F（近 3 天新雪各坡向都约 ${Math.round(dry[0])}″，没算风）`, `Number and colour: peak surface temperature °F by aspect (last 3 days’ snow ~${Math.round(dry[0])}″ on every aspect, wind not counted)`)}${colorbar(TEFF, '°F')}
       ${wind ? `<span class="windkey">${T(`<i class="lee"></i>背风：更厚、wind slab<br><i class="ww"></i>迎风：吹薄、吹硬 <span class="fine">（${dirTxt(wind.dir)}风 ~${wind.mph} mph）</span>`, `<i class="lee"></i>lee: deeper, wind slab<br><i class="ww"></i>windward: thinner, packed <span class="fine">(${wind.dir} ~${wind.mph} mph)</span>`)}</span>` : ''}</figcaption></figure>
-    ${Math.max(...s.aspects.map(a => a.sunKWh ?? 0)) >= 0.1 ? `<figure>${rose(s.aspects, 'sun')}<figcaption>${T('下雪后累计吸收的日照（越多越容易晒出 sun crust）', 'Sun absorbed since the snow (more = closer to a sun crust)')}${colorbar(SUNK, ' kWh/m²')}</figcaption></figure>` : `<p class="fine nosun">${T('下雪后各坡向都还没怎么晒到太阳。', 'No aspect has had much sun since the snow.')}</p>`}
+    <figure>${rose(s.aspects, 'sun')}<figcaption>${T('下雪后累计吸收的日照（越多越容易晒出 sun crust）', 'Sun absorbed since the snow (more = closer to a sun crust)')}${Math.max(...s.aspects.map(a => a.sunKWh ?? 0)) < 0.1 ? `<br><b>${T('下雪后各坡向都还没怎么晒到太阳。', 'No aspect has had much sun since the snow.')}</b>` : ''}${colorbar(SUNK, ' kWh/m²')}</figcaption></figure>
     <div class="asptxt">
       ${note(`${T('35° 坡。新雪 = 模型算的近 3 天新雪（和上面标题同一个数）；下雪后被晒到湿或结壳的坡向算 0，只晒过一点的打 85 折。风大（山脊风 17 mph 以上）时按风粗估搬运：迎风坡（灰色虚线弧）按风速少 0–45%，其中八成堆到背风坡（橙色弧），带 ≈ 的数字就是这样估的。实际差多少很看地形：小的背风坡、沟槽和山脊下沿可以堆好几倍，迎风坡可能吹到露石头，现场看。有效温度 = 湿球温度 + 日照 + 夜空辐射换算的温度：超过 32°F 一段时间雪就会湿、之后冻成壳；粗黑边 = 已经不是干雪。', '35° slopes. Dry new snow = the model’s new snow of the last 3 days (the headline figure); 0 on aspects the sun has wetted or crusted since the snow, 85% where only warmed a little. Wind transport is not included: lee aspects (listed in the wind notes) will be deeper, windward ones thinner. Effective temperature = wet bulb + sun + sky radiation as degrees: above 32°F for a while the snow gets wet, then freezes into a crust; thick black edge = no longer dry.')}`, '坡向图怎么看', 'Aspect chart')}
       ${states.length ? `<p class="fine" style="margin:0 0 4px">${states.map(a => `<b>${esc(a.a)}</b> ${esc(ASTATE[a.state] || a.state)}`).join(' · ')}</p>` : ''}
