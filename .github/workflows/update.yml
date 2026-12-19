@@ -2,7 +2,9 @@ name: Update data and deploy
 
 on:
   schedule:
-    - cron: '17 1,7,13,19 * * *'   # every 6 hours (UTC; 5:17/11:17 am and pm Pacific in winter); GitHub may delay scheduled runs
+    # Hourly check; the gate job only lets a run through when the data is over 5 h old. GitHub delays and
+    # sometimes drops scheduled runs, so a single slot every 6 h could leave the page stale for half a day.
+    - cron: '17 * * * *'
   workflow_dispatch:
     inputs:
       refresh:
@@ -22,7 +24,21 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      run: ${{ steps.age.outputs.run }}
+    steps:
+      - id: age
+        run: |
+          if [ "${{ github.event_name }}" != "schedule" ]; then echo run=true >> "$GITHUB_OUTPUT"; exit 0; fi
+          g=$(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/latest.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["generated"])') || g=
+          age=$(python3 -c "import sys,datetime as d; g=sys.argv[1]; print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(g.replace('Z','+00:00'))).total_seconds()//60) if g else 99999)" "$g")
+          echo "data generated $g, $age min ago"
+          if [ "$age" -ge 300 ]; then echo run=true >> "$GITHUB_OUTPUT"; else echo run=false >> "$GITHUB_OUTPUT"; fi
   build:
+    needs: gate
+    if: needs.gate.outputs.run == 'true'
     runs-on: ubuntu-latest
     env:
       # Scheduled (every 6 h) and manual runs fetch fresh data. Push builds test the site and pipeline on cached responses

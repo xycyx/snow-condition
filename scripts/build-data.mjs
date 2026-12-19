@@ -612,8 +612,11 @@ if (cfg.origins?.length) {
   const r = await safe('车程（OSRM）', () => get(driveUrl(cfg.origins, zs), { tries: 2 }));
   drive = r?.durations ? driveTable(cfg.origins, zs, r.durations) : previous?.drive || null;
 }
+// Test builds reuse cached responses: keep the time of the last real fetch, so the page, the digest and the
+// scheduled-run gate don't take a rebuild of old data for fresh data.
 const data = {
-  generated: now.toISOString(),
+  generated: CACHE_MAX_MS && previous?.generated ? previous.generated : now.toISOString(),
+  builtAt: now.toISOString(),
   about: {
     site: 'https://xycyx.github.io/snow-condition/', repo: 'https://github.com/xycyx/snow-condition', guide: 'https://xycyx.github.io/snow-condition/llms.txt',
     credit: 'WA backcountry snow by xycyx (https://xycyx.github.io/snow-condition/, https://github.com/xycyx/snow-condition). Credit it and the original sources (NWAC / avalanche.org, NWS, Open-Meteo, NRCS SNOTEL, WSDOT) when you use this data.',
