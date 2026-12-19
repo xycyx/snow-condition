@@ -116,7 +116,11 @@ export function summariseStation(t) {
   const sno24 = near('24Sno'), depth = near('SnoHt');
 
   const temps = series(tHi), depths = series(depth), pcps = series(pcp), gusts = series(gust);
-  let snow24In = sno24 >= 0 ? boardTotal(series(sno24)) : null;
+  // Some boards report error values (Mt Baker 12/19: 46s and 30s while the depth rose 12″). With a depth
+  // sensor, a board reading far above the 24 h depth rise is not snow.
+  const dv = vals(depths), rise = dv.length ? Math.max(...dv.slice(-3)) - Math.min(...dv) : null;
+  const cap = rise != null && dv.length >= 12 ? rise * 1.5 + 6 : Infinity;
+  let snow24In = sno24 >= 0 ? boardTotal(series(sno24).map(v => v != null && v > cap ? null : v)) : null;
   let snowDerived = false;
   if (snow24In == null && depths.some(v => v != null)) {
     // Snow-depth sensors spike; use the median of the last 3 readings against the 24 h minimum.

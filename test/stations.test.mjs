@@ -176,3 +176,10 @@ test('boardTotal: a one-hour spike does not throw the day away (Crystal Green Va
   const { boardTotal } = await import('../scripts/nwac-stations.mjs');
   assert.equal(boardTotal([1, 2, 3, 3, 4, 5, 6, 7, 8, 11, 12, 46, 14, 16]), 16);
 });
+
+test('boardTotal with the depth cap drops runs of error values (Mt Baker 12/19)', async () => {
+  const { boardTotal } = await import('../scripts/nwac-stations.mjs');
+  const b = [14, 0, 0, 0, 0, 1, 0, 46, 2, 5, 6, 7, 8, 8, 11, 12, 46, 30, 30, 46, 46, 15, 15, 46];
+  const cap = 12 * 1.5 + 6;
+  assert.equal(boardTotal(b.map(v => v > cap ? null : v)), 16);
+});
