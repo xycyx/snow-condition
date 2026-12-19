@@ -46,6 +46,21 @@ function summary(z, date, na, now) {
   return parts.join(', ');
 }
 
+const DANGER = ['no rating', '1 Low', '2 Moderate', '3 Considerable', '4 High', '5 Extreme'];
+function avy(z, date, na) {
+  if (na) return z.name + ' avalanche: read the local center\'s forecast (see na.json links)';
+  const d = find(z.days, date)?.danger, n = z.nwac;
+  const parts = [z.name + ' NWAC ' + (n?.zone || '?') + ' ' + date + ': ' + (d ? 'danger above/near/below treeline ' + [d.atl, d.ntl, d.btl].map(v => DANGER[v] || '?').join(' / ') : 'no rating for this date')];
+  // The problems belong to the current bulletin only; say which day it covers.
+  // Bulletins run 6 pm to 6 pm, so the local date an hour before expiry is the day they are for.
+  const covers = n?.expires && new Date(Date.parse(n.expires) - hour).toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' }) === date;
+  if (n?.problems?.length && !covers) parts.push('avalanche problems for this date: not in this snapshot, read the bulletin');
+  if (n?.problems?.length && covers) parts.push('problems (bulletin until ' + n.expires + '): ' + n.problems.map(p =>
+    p.name + ' (' + [p.likelihood, p.size?.length ? 'size ' + p.size.join('-') : '', p.elev?.join('/'), (p.aspects?.length ?? 0) + ' of 24 aspect-elevation cells'].filter(Boolean).join(', ') + ')').join('; '));
+  if (n?.link) parts.push(n.link);
+  return parts.join(', ');
+}
+
 // Preset questions: [Chinese label, English label, Chinese question, English question]. {d} = the chosen date.
 // Indices 0–2 keep their meaning (old links and tests use them); 'week' questions add the 7-day day/night snow.
 export const QUESTIONS = [
@@ -57,27 +72,32 @@ export const QUESTIONS = [
   ['会不会下雨', 'Rain or snow?', '{d} 雪线 / 冻结高度在哪？停车场和滑雪海拔会不会下雨？', 'Where are the snow line and freezing level on {d}? Will it rain at the trailhead or at skiing elevation?'],
   ['风', 'Wind', '{d} 风有多大？会把雪吹硬、吹走还是堆积，哪些坡向受影响？', 'How windy is it on {d}? Will the wind pack, strip or load the snow, and on which aspects?'],
   ['发雪友群', 'Message for my ski group', '帮我写一段发雪友群的话，讲 {d} 的雪况：结论、关键数字、注意事项和来源链接。', 'Write a short message for my ski group about {d}: the takeaway, key numbers, caveats and source links.'],
+  ['雪崩', 'Avalanche', '{d} 的雪崩预报怎么说？各海拔的危险等级、主要雪崩问题（类型、坡向、海拔、可能性和规模）、NWAC 的要点，以及和前几天比有什么变化？', 'What does the avalanche forecast say for {d}? Danger by elevation, the main avalanche problems (type, aspects, elevations, likelihood and size), NWAC\'s key points, and what changed from the days before?', 'avy'],
 ];
 
-export function handoff({ feed, zones, date, na, en, focus, now = Date.now() }) {
+export function handoff({ feed, zones, date, na, en, focus, all = false, now = Date.now() }) {
   if (!zones.length || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
   const q = QUESTIONS[focus] || QUESTIONS[0];
-  const ask = (en ? q[3] : q[2]).replace('{d}', en ? date : '当地 ' + date);
+  let ask = (en ? q[3] : q[2]).replace('{d}', en ? date : '当地 ' + date);
+  if (all) ask += en ? (na ? ' Across all North American zones in the data.' : ' Across all Washington zones.') : (na ? '（北美所有区域）' : '（华盛顿州所有区域）');
   const link = site + 'data/' + (na ? 'na.json' : 'brief.md');
   const lines = [
     'Snow Princess · ' + ask,
-    en ? 'Answer in English. Conclusion first, then the evidence (numbers with time, elevation and source) and what could change it. Describe the tradeoffs; do not decide where I should ski, and make no terrain or avalanche safety calls: point me to the official avalanche forecast (NWAC) for that.'
-      : '用中文回答。先给结论，再给依据（数字带时间、海拔和来源）和可能让结论变的因素。讲清取舍，但不要替我决定去哪；不判断坡面或雪崩安全，这部分让我看官方雪崩预报（NWAC）。',
+    en ? 'Answer in English. Conclusion first, then the evidence (numbers with time, elevation and source) and what could change it. Describe the tradeoffs; do not decide where I should ski.'
+      : '用中文回答。先给结论，再给依据（数字带时间、海拔和来源）和可能让结论变的因素。讲清取舍，但不要替我决定去哪。',
     en ? 'Before answering, read the Snow Princess workflow (plain text, nothing to install): ' + site + 'snow-princess/SKILL.md. Then read the latest data: ' + link + (na ? '' : ' (full data: ' + site + 'data/latest.json)') + '. Separate measured from forecast, and give the data time, elevation, source and uncertainty. If a read fails, say so and do not guess missing numbers.'
       : '回答前先读 Snow Princess 的工作流说明（纯文本，不用安装）：' + site + 'snow-princess/SKILL.md。再读最新数据：' + link + (na ? '' : '（完整数据：' + site + 'data/latest.json）') + '。区分实测和预报，注明数据时间、海拔、来源和不确定性。读取失败就直说，不要猜缺的数字。',
     'Source: WA backcountry snow by xycyx · ' + link,
   ];
-  if (!fresh(feed.generated, now, 12)) {
-    lines.push(zones.map(z => z.name).join(' / ') + ' — stale snapshot. Fetch current data or state unavailable.');
+  if (all && na) {
+    lines.push('All ' + zones.length + ' zones: read ' + link + ' (too many to list here).');
+  } else if (!fresh(feed.generated, now, 12)) {
+    lines.push((all ? 'All zones' : zones.map(z => z.name).join(' / ')) + ' — stale snapshot. Fetch current data or state unavailable.');
   } else {
     lines.push('Model estimates ' + feed.generated + ' (? = unknown)');
     for (const z of zones) {
-      lines.push(summary(z, date, na, now));
+      if (!(all && q[4] === 'avy')) lines.push(summary(z, date, na, now));
+      if (q[4] === 'avy') lines.push(avy(z, date, na));
       if (q[4] === 'week' && !na && z.halves?.length) lines.push(z.name + ' week, model median day 06-18 / night 18-06: ' + z.halves.slice(0, 7).map(h => h.date.slice(5) + ' ' + num(h.day?.snow) + '/' + num(h.night?.snow) + 'in').join(', '));
     }
   }
@@ -112,13 +132,14 @@ export function mount(box, { feed, index, na, en, fmtDay }) {
     return s;
   }
   const areas = feed.zones.map(z => [z.id, z.name]);
-  const first = select('ask-first', t('区域', 'Area'), areas, last('ask-first') || (na ? 'whistler' : 'crystal'));
+  const ALL = '*';
+  const first = select('ask-first', t('区域', 'Area'), [[ALL, na ? t('全北美', 'All of North America') : t('全州', 'All of Washington')], ...areas], last('ask-first') || (na ? 'whistler' : 'crystal'));
   const other = select('ask-other', t('对比', 'Compare'), [['', t('只看一个', 'None')], ...areas], last('ask-other') ?? '');
   const tomorrow = new Date(Date.parse(today + 'T12:00:00Z') + 24 * hour).toISOString().slice(0, 10);
   const tag = d => d === today ? t(' · 今天', ' · today') + (addToday ? t('（实测）', ' (measured)') : '') : d === tomorrow ? t(' · 明天', ' · tomorrow') : '';
   const day = select('ask-date', t('当地日期', 'Local date'), dates.map(d => [d, fmtDay(d) + tag(d)]), dates[index + (addToday ? 1 : 0)]);
   // North America has ensemble snow only, so only the snow questions make sense there.
-  const topics = QUESTIONS.map((q, i) => [String(i), en ? q[1] : q[0]]).filter(([i]) => !na || i === '0' || i === '7');
+  const topics = QUESTIONS.map((q, i) => [String(i), en ? q[1] : q[0]]).filter(([i]) => !na || i === '0' || i === '7' || i === '8');
   const focus = select('ask-focus', t('问题', 'Question'), topics, last('ask-focus'));
   const actions = document.createElement('div');
   actions.className = 'ask-actions';
@@ -149,10 +170,12 @@ export function mount(box, { feed, index, na, en, fmtDay }) {
   box.dataset.region = na ? 'na' : 'wa';
   delete box.dataset.loading;
   function refresh() {
+    const all = first.value === ALL;
+    other.disabled = all;
     for (const opt of other.options) opt.disabled = opt.value === first.value;
-    if (first.value === other.value) other.value = '';
-    const zones = [first.value, other.value].filter(Boolean).map(id => feed.zones.find(z => z.id === id));
-    text.value = handoff({ feed, zones, date: day.value, na, en, focus: +focus.value });
+    if (first.value === other.value || all) other.value = '';
+    const zones = all ? feed.zones : [first.value, other.value].filter(Boolean).map(id => feed.zones.find(z => z.id === id));
+    text.value = handoff({ feed, zones, date: day.value, na, en, focus: +focus.value, all });
     open.href = 'https://chatgpt.com/?q=' + encodeURIComponent(text.value);
     status.textContent = '';
   }

@@ -47,3 +47,18 @@ test('Snow Princess answers today from measured recap after the board moved to t
   assert.match(q, /snow-princess\/SKILL\.md/);
   assert.doesNotMatch(q, /\.zip|NEVER_INCLUDE/);
 });
+
+test('Snow Princess avalanche question gives danger by elevation and the bulletin problems; all zones; no safety disclaimer line', () => {
+  const z = { ...area, days: [{ ...area.days[0], danger: { atl: 3, ntl: 3, btl: 2 } }],
+    nwac: { zone: 'West Slopes South', expires: '2027-01-02T02:00:00Z', link: 'https://nwac.us/x', problems: [{ name: 'Storm Slab', likelihood: 'likely', size: ['1', '2'], elev: ['upper'], aspects: ['north upper'] }] } };
+  const q = handoff({ ...opts, zones: [z, { ...z, name: 'Stevens' }], focus: 8, all: true });
+  assert.match(q, /avalanche forecast/);
+  assert.match(q, /3 Considerable \/ 3 Considerable \/ 2 Moderate/);
+  assert.match(q, /Storm Slab \(likely, size 1-2, upper, 1 of 24/);
+  assert.match(q, /all Washington zones/);
+  assert.match(q, /Stevens/);
+  assert.doesNotMatch(q, /safety calls|NEVER_INCLUDE/);
+  const n = handoff({ ...opts, zones: [z, z], na: true, all: true, focus: 8 });
+  assert.match(n, /All 2 zones: read .*na\.json/);
+  assert.match(handoff({ ...opts, zones: [z], focus: 8, date: '2027-01-02', feed: { generated }, now: Date.parse(generated) }), /not in this snapshot/);
+});
