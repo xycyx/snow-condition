@@ -13,24 +13,25 @@ export function driveUrl(origins, zones) {
 }
 
 /** OSRM durations (s) → { origins:[{id,name,zh}], min:{originId:{zoneId:minutes}}, raw:[zoneIds], source }.
- *  Base origin = first. Where OSRM's base route is more than 40 min off the hand-checked time it is clearly going a
- *  different way (a seasonal closure, a snapped point on the wrong side), so that zone uses OSRM's own times from
- *  every start, the base included, rather than mixing two routes. */
+ *  Base origin = first, always the hand-checked time. Usually the others get that plus OSRM's difference. Where
+ *  OSRM's base route is more than 40 min off the hand-checked time (a slow mountain road in OSRM, a seasonal closure,
+ *  a point snapped to another road) a difference would mix two routes, so that zone scales OSRM's times by the ratio
+ *  of the two instead (listed in `scaled`). */
 export function driveTable(origins, zones, durations) {
   const base = durations?.[0];
   const min = Object.fromEntries(origins.map(o => [o.id, {}]));
-  const raw = [];
+  const scaled = [];
   zones.forEach((z, j) => {
     const ref = base?.[j];
     if (!ref || z.driveMin == null) return;
     const own = Math.abs(ref / 60 - z.driveMin) > 40;
-    if (own) raw.push(z.id);
+    if (own) scaled.push(z.id);
     origins.forEach((o, i) => {
       const d = durations?.[i]?.[j];
       if (d == null) return;
-      const m = own ? d / 60 : i === 0 ? z.driveMin : z.driveMin + (d - ref) / 60;
+      const m = i === 0 ? z.driveMin : own ? (d / ref) * z.driveMin : z.driveMin + (d - ref) / 60;
       min[o.id][z.id] = Math.max(15, Math.round(m / 5) * 5);
     });
   });
-  return { origins: origins.map(({ id, name, zh }) => ({ id, name, zh })), min, raw, source: 'OSRM (OpenStreetMap): the hand-checked Mercer Island time plus the routed difference; OSRM alone where its route differs' };
+  return { origins: origins.map(({ id, name, zh }) => ({ id, name, zh })), min, scaled, source: 'OSRM (OpenStreetMap), calibrated to the hand-checked Mercer Island times' };
 }

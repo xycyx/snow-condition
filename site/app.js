@@ -126,8 +126,8 @@ function driveFor(z, d) {
   const dm = d?.driveMin;
   const t = data.drive?.min, o = originOf(), base = data.drive?.origins?.[0]?.id;
   if (dm == null || !t || !o) return dm;
-  // The base start keeps the day's own value (it allows for closures), unless the table routes this zone itself.
-  if (o.id === base && !data.drive.raw?.includes(z.id)) return dm;
+  // The base start keeps the day's own value (it allows for closures).
+  if (o.id === base) return dm;
   return t[o.id]?.[z.id] ?? null;
 }
 function renderHeader() {
