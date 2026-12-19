@@ -21,7 +21,7 @@ export function openMeteoUrl(lat, lon, elevM) {
   const el = [].concat(elevM);
   const p = new URLSearchParams({
     latitude: el.map(() => lat).join(','), longitude: el.map(() => lon).join(','), elevation: el.map(Math.round).join(','),
-    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa,cloud_cover,cloud_cover_low,relative_humidity_850hPa,relative_humidity_700hPa,visibility',
+    hourly: 'snowfall,precipitation,temperature_2m,wind_gusts_10m,wind_speed_850hPa,wind_direction_850hPa,wind_speed_700hPa,wind_direction_700hPa,wet_bulb_temperature_2m,temperature_850hPa,temperature_700hPa,cloud_cover,cloud_cover_low,relative_humidity_850hPa,relative_humidity_700hPa,visibility',
     models: OPEN_METEO_MODELS.map(m => m.id).join(','),
     timezone: 'GMT', past_days: '1', forecast_days: '9',
   });
@@ -75,6 +75,8 @@ export function parseOpenMeteo(json) {
       fzl: fz || [],
       precip: series(`precipitation_${m.id}`, conv.mmToIn) || [],
       gust: series(`wind_gusts_10m_${m.id}`, conv.kmhToMph) || [],
+      w85: series(`wind_speed_850hPa_${m.id}`, conv.kmhToMph) || [], d85: series(`wind_direction_850hPa_${m.id}`, v => v) || [],
+      w70: series(`wind_speed_700hPa_${m.id}`, conv.kmhToMph) || [], d70: series(`wind_direction_700hPa_${m.id}`, v => v) || [],
       temp: series(`temperature_2m_${m.id}`, conv.cToF) || [],
       cloud: series(`cloud_cover_${m.id}`, v => v) || [],
       end: snow[snow.length - 1].end,
@@ -244,7 +246,10 @@ export function median(a) {
  * and rain (water falling above ~33.5°F) at one elevation. wins: [{date, day:[t0,t1], night:[t0,t1]}].
  * → [{date, day:{snow, fzl, rain, n}, night:{…}}]
  */
-export function halvesOf(parsed, wins) {
+export function halvesOf(parsed, wins, topFt = 6000) {
+  // Ridge wind the same way as the ensemble's (ensemble.mjs): 0.8 × free-air wind at the zone's top, interpolated
+  // between 850 hPa (≈ 4,800 ft) and 700 hPa (≈ 9,900 ft); direction from the nearer level.
+  const fr = Math.min(1, Math.max(0, (topFt - 4800) / (9900 - 4800)));
   const ms = Object.values(parsed || {});
   const med = a => { const v = a.filter(x => x != null).sort((x, y) => x - y); return v.length ? (v.length % 2 ? v[v.length >> 1] : (v[v.length / 2 - 1] + v[v.length / 2]) / 2) : null; };
   const half = w => {
@@ -266,11 +271,24 @@ export function halvesOf(parsed, wins) {
     const over = k => cov.map(m => (m[k]?.length ? valuesOver(m[k], w) : [])).filter(v => v.length);
     const rnd = v => (v == null ? null : Math.round(v));
     const tt = over('temp'), gg = over('gust'), cc = over('cloud'), vv = over('vis');
-    return { snow: r1(med(snow)), fzl: f == null ? null : Math.round(f / 100) * 100, rain: r1(med(rain)), n: cov.length,
+    const ridge = m => { const a = m.w85?.length ? valuesOver(m.w85, w) : [], b = m.w70?.length ? valuesOver(m.w70, w) : [];
+      return a.length && a.length === b.length ? a.map((x, k) => 0.8 * (x + (b[k] - x) * fr)) : []; };
+    const ww = cov.map(ridge).filter(v => v.length);
+    // Wind direction: average of each model's hourly vectors (speed-weighted), so 350° and 10° average to 0°, not 180°.
+    let u = 0, v = 0;
+    for (const m of cov) {
+      const sp = ridge(m), ds = fr < 0.5 ? m.d85 : m.d70, dd = ds?.length ? valuesOver(ds, w) : [];
+      for (let k = 0; k < Math.min(sp.length, dd.length); k++) { u += sp[k] * Math.sin(dd[k] * Math.PI / 180); v += sp[k] * Math.cos(dd[k] * Math.PI / 180); }
+    }
+    const dir = u || v ? Math.round((Math.atan2(u, v) * 180 / Math.PI + 360) % 360) : null;
+    const sm = snow.filter(x => x != null).map(r1).sort((a, b) => a - b);
+    return { snow: r1(med(snow)), snowM: sm.length >= 3 ? sm : undefined, fzl: f == null ? null : Math.round(f / 100) * 100, rain: r1(med(rain)), n: cov.length,
       // Median across models of each model's coldest / warmest hour, strongest gust, mean cloud and share of hours
       // in cloud or heavy / blowing snow (vis ≥ 2) and in whiteout (vis 3).
       tMin: rnd(med(tt.map(v => Math.min(...v)))), tMax: rnd(med(tt.map(v => Math.max(...v)))),
       gust: rnd(med(gg.map(v => Math.max(...v)))),
+      // Mean sustained ridge wind (see above) and the direction it blows from.
+      wind: rnd(med(ww.map(v => v.reduce((a, b) => a + b, 0) / v.length))), dir,
       cloud: rnd(med(cc.map(v => v.reduce((a, b) => a + b, 0) / v.length))),
       poor: rnd(med(vv.map(v => 100 * v.filter(x => x >= 2).length / v.length))),
       whiteout: rnd(med(vv.map(v => 100 * v.filter(x => x >= 3).length / v.length))) };

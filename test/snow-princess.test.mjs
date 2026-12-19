@@ -34,7 +34,7 @@ test('Snow Princess drops expired, future or absent snapshots and never substitu
 test('Snow Princess limits NA to matched calendar ensembles and checks their separate timestamps', () => {
   const z = { name: 'Whistler', ensAt: generated, skiFt: 6000, ens: [{ date, p10: 1, p50: 3, p90: 6 }] };
   const a = { ...opts, zones: [z], na: true, en: false, focus: 0 };
-  assert.match(handoff(a), /雪质.*\n.*na.json[\s\S]+calendar day P10\/50\/90 1\/3\/6in/);
+  assert.match(handoff(a), /雪质[\s\S]*na.json[\s\S]+calendar day P10\/50\/90 1\/3\/6in/);
   z.ensAt = '2026-12-29T12:00:00Z';
   assert.doesNotMatch(handoff(a), /1\/3\/6in/);
 });

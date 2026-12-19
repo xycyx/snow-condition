@@ -593,3 +593,27 @@ svg.wk .ag{font-size:10px;fill:#2e7d32}svg.wk .ag.fair{fill:#d17a00}svg.wk .ag.p
 #snow-ask a.btn{background:var(--accent);color:var(--card);text-decoration:none}
 #snow-ask summary{cursor:pointer;margin-top:5px}
 @media(max-width:680px){#snow-ask .ask-fields{grid-template-columns:repeat(2,1fr)}}
+
+/* Disclaimer, AI hint and tips live in the header's empty top right; they fold away once you scroll. */
+.top .wrap{position:relative}
+.hnote{order:1;flex:1 1 300px;max-width:440px;align-self:start;margin-left:auto;font-size:12.5px;line-height:1.4;color:#c9d6e0;position:relative}
+.ctl{order:2}
+.hnote p{margin:0}
+.hnote b{color:#ffe08a;font-weight:600}
+.hnote .aihint{margin:3px 0 0;opacity:.6}
+.hnote details.note{margin-top:5px}
+.hnote details.note>summary{color:#ffe08a;background:rgba(255,224,138,.1);border-color:rgba(255,224,138,.35);font-size:12px;padding:2px 9px}
+.hnote details[open]>ul{position:absolute;right:0;top:100%;z-index:1200;width:min(560px,92vw);max-height:65vh;overflow:auto;margin:6px 0 0;padding:12px 14px 12px 30px;
+  background:var(--card);color:var(--ink,#222);border:1px solid var(--line);border-radius:var(--r);box-shadow:0 8px 28px rgba(0,0,0,.3);font-size:13px}
+.hnote details[open]>ul li{margin:5px 0}
+body.scrolled .hnote{display:none}
+@media (max-width:700px){.hnote{order:3;flex-basis:100%;max-width:none;margin-left:0;font-size:12px}.hnote details[open]>ul{left:0;right:auto}}
+/* Snow Princess sits in the right column under the chart (or above the North America table). */
+.rail #snow-princess,.pick>:last-child>#snow-princess{margin:14px 0 0}
+.hnote details[open]>ul b{color:inherit;font-weight:700}
+svg.wk .spr line{stroke:#1d2b3a;stroke-width:1.2}
+svg.wk .spr circle{fill:#fff;stroke:#1d2b3a;stroke-width:1}
+svg.wk .spr .ovr{font-size:9px;fill:#1d2b3a}
+svg.wk .wdir path{fill:#4a5b6b}
+svg.wk .wv{fill:var(--ink,#222)}svg.wk .wv.warnc{fill:#d17a00;font-weight:600}svg.wk .wv.bad{fill:#c62828;font-weight:700}
+@media (prefers-color-scheme:dark){svg.wk .spr line{stroke:#d6e2ee}svg.wk .spr circle{fill:#1b2633;stroke:#d6e2ee}svg.wk .spr .ovr{fill:#d6e2ee}svg.wk .wdir path{fill:#b8c6d3}}

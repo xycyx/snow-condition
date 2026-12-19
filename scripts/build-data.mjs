@@ -137,7 +137,7 @@ if (WSDOT) {
   passes = (p || []).map(parsePass);
   cams = (await safe('WSDOT 摄像头', () => get(`https://wsdot.wa.gov/Traffic/api/HighwayCameras/HighwayCamerasREST.svc/GetCamerasAsJson?AccessCode=${WSDOT}`))) || [];
 } else {
-  status['WSDOT 山口'] = { ok: 0, fail: 0, errors: ['未设置 WSDOT_ACCESS_CODE'] };
+  status['WSDOT 山口'] = { ok: 0, fail: 0, errors: ['未设置 WSDOT_ACCESS_CODE'], errorsEn: ['WSDOT_ACCESS_CODE not set'] };
 }
 
 // ---- NWS: points → grid + forecast, per zone ----
@@ -188,7 +188,7 @@ if (SYNOPTIC) {
     ), now.getTime()));
   }
 } else {
-  status['气象站'] = { ok: 0, fail: 0, errors: ['未设置 SYNOPTIC_TOKEN'] };
+  status['气象站'] = { ok: 0, fail: 0, errors: ['未设置 SYNOPTIC_TOKEN'], errorsEn: ['SYNOPTIC_TOKEN not set'] };
 }
 
 // ---- NWAC Mountain Weather Forecast (human forecast, parsed from the web page) ----
@@ -269,7 +269,7 @@ for (const z of cfg.zones) {
   const sumAll = om => OPEN_METEO_MODELS.filter(m => om?.[m.id]).map(m => summariseModel(om[m.id], days, now));
   const om = res?.[1] || res?.[0];
   for (const m of OPEN_METEO_MODELS) if (om?.[m.id]) list.push(summariseModel(om[m.id], days, now));
-  halves[z.id] = om ? halvesOf(om, halfWins) : null;
+  halves[z.id] = om ? halvesOf(om, halfWins, z.topFt) : null;
   bandModels[z.id] = res?.length === 3 ? { base: sumAll(res[0]), top: sumAll(res[2]) } : null;
   if (WINDY) {
     for (const model of cfg.windyModels || []) {
@@ -290,7 +290,7 @@ for (const z of cfg.zones) {
   }
   models[z.id] = list;
 }
-if (!WINDY) status['Windy 模型'] = { ok: 0, fail: 0, errors: ['未设置 WINDY_API_KEY'] };
+if (!WINDY) status['Windy 模型'] = { ok: 0, fail: 0, errors: ['未设置 WINDY_API_KEY'], errorsEn: ['WINDY_API_KEY not set'] };
 
 // ---- Snow-surface history (past 7 days + forecast, one blended model) and ensembles (16 days) ----
 const hist = {}, ens = {}, winds = {};
@@ -341,6 +341,7 @@ if (!observations && previous?.observations) {
     items: previous.observations.items.map(o => full.has(o.id) ? { ...o, ...full.get(o.id) } : { ...o, photos: o.photos || [] }) };
   status['NWAC 用户观测'] ||= { ok: 0, fail: 0, errors: [] };
   status['NWAC 用户观测'].errors.push(`沿用 ${previous.observations.fetched} 抓取的观测`);
+  (status['NWAC 用户观测'].errorsEn ||= []).push(`Reusing observations fetched ${previous.observations.fetched}`);
 }
 
 // Observations carry coordinates but no elevation: look it up (Open-Meteo, 90 m terrain model).
@@ -647,15 +648,16 @@ if (process.env.ANTHROPIC_API_KEY) {
   if (!data.ai && previous?.ai) data.ai = { ...previous.ai, stale: true };
 } else if (local?.summary && localAgeH < 16) {
   data.ai = local;
-  status['AI 总结'] = { ok: 1, fail: 0, errors: [`本地生成于 ${local.generated}（${local.model || '本地'}）`] };
+  status['AI 总结'] = { ok: 1, fail: 0, errors: [`本地生成于 ${local.generated}（${local.model || '本地'}）`], errorsEn: [`Written on the owner's computer ${local.generated} (${local.model || 'local'})`] };
   console.log(`  AI 总结：用本地生成的（${local.generated}）`);
 } else {
-  status['AI 总结'] = { ok: 0, fail: 0, errors: [local?.summary ? `本地总结已过期（${local.generated}）` : '没有 AI 总结：未设置 ANTHROPIC_API_KEY，也没有 ai/summary.json'] };
+  status['AI 总结'] = { ok: 0, fail: 0, errors: [local?.summary ? `本地总结已过期（${local.generated}）` : '没有 AI 总结：未设置 ANTHROPIC_API_KEY，也没有 ai/summary.json'],
+    errorsEn: [local?.summary ? `Local summary out of date (${local.generated})` : 'No AI summary: no ANTHROPIC_API_KEY and no ai/summary.json'] };
 }
 // Teaching figures for the weather explainer: live NOAA images, only those that answer right now.
 {
   const aiIds = (data.ai?.summary?.discussion?.lesson || []).map(l => l.fig).filter(Boolean);
-  const f = await safe('天气示意图', () => buildFigs(data, aiIds));
+  const f = await safe('天气示意图', () => buildFigs(data, aiIds, dirname(out)));
   data.figs = f?.working?.length ? f : previous?.figs || null;
   console.log(`  天气示意图：能用 ${f?.working?.join(', ') || '无'}；选了 ${(data.figs?.main || []).map(x => x.id).join(', ')}`);
 }
@@ -681,14 +683,15 @@ if (process.env.ANTHROPIC_API_KEY) {
     await writeFile(trCacheFile, JSON.stringify(Object.fromEntries(keep)));
   } catch {}
   const k = Object.keys(data.tr).length;
-  status['中文翻译'] = { ok: k ? 1 : 0, fail: 0, errors: [`${k}/${all.length} 段有中文`, ...errs] };
+  status['中文翻译'] = { ok: k ? 1 : 0, fail: 0, errors: [`${k}/${all.length} 段有中文`, ...errs], errorsEn: [`${k}/${all.length} passages translated`, ...errs] };
   console.log(`  中文翻译：${k}/${all.length} 段`);
 }
 data.status = status;
 
 await mkdir(dirname(out), { recursive: true });
 if (CACHE_MAX_MS) {
-  status['测试构建（缓存数据）'] = { ok: cacheStats.hit, fail: 0, errors: [`沿用 ${CACHE_MAX_MS / 3600e3} 小时内缓存的响应 ${cacheStats.hit} 个，没有缓存、重新请求 ${cacheStats.miss} 个`] };
+  status['测试构建（缓存数据）'] = { ok: cacheStats.hit, fail: 0, errors: [`沿用 ${CACHE_MAX_MS / 3600e3} 小时内缓存的响应 ${cacheStats.hit} 个，没有缓存、重新请求 ${cacheStats.miss} 个`],
+    errorsEn: [`Reused ${cacheStats.hit} responses cached within ${CACHE_MAX_MS / 3600e3} h; fetched ${cacheStats.miss} without a cache`] };
   console.log(`HTTP cache: ${cacheStats.hit} hits, ${cacheStats.miss} live fetches`);
 }
 await writeFile(out, JSON.stringify(data));

@@ -33,19 +33,40 @@ function summary(z, date, na, now) {
   return parts.join(', ');
 }
 
+// Preset questions: [Chinese label, English label, Chinese question, English question]. {d} = the chosen date.
+// Indices 0–2 keep their meaning (old links and tests use them); 'week' questions add the 7-day day/night snow.
+export const QUESTIONS = [
+  ['雪质', 'Snow quality', '{d} 雪质怎么样？新雪多少、轻还是重（SLR）、雪面会是什么样？', 'How is the snow on {d}? How much new snow, light or heavy (SLR), and what will the surface be like?'],
+  ['能见度', 'Visibility', '{d} 能见度怎么样？会不会 whiteout 或平光，什么时候、哪里会好一点？', 'How is visibility on {d}? Whiteout or flat light, and when or where might it be better?'],
+  ['第一趟', 'First chair', '{d} 早上第一趟会是什么样？前一晚下了多少、早上的风和气温？', 'What will first chair be like on {d}? Overnight snow, morning wind and temperature?'],
+  ['昨晚下了多少', 'Overnight snow', '{d} 之前的那一晚下了多少雪？气象站实测和预报各是多少？', 'How much snow fell the night before {d}? Station measurements versus the forecast?'],
+  ['这周哪天雪最好', 'Best day this week', '这周哪几天雪最好？按白天/夜间的降雪、雪质和能见度比较一下。', 'Which days this week have the best snow? Compare day and night snowfall, snow quality and visibility.', 'week'],
+  ['会不会下雨', 'Rain or snow?', '{d} 雪线 / 冻结高度在哪？停车场和滑雪海拔会不会下雨？', 'Where are the snow line and freezing level on {d}? Will it rain at the trailhead or at skiing elevation?'],
+  ['风', 'Wind', '{d} 风有多大？会把雪吹硬、吹走还是堆积，哪些坡向受影响？', 'How windy is it on {d}? Will the wind pack, strip or load the snow, and on which aspects?'],
+  ['发雪友群', 'Message for my ski group', '帮我写一段发雪友群的话，讲 {d} 的雪况：结论、关键数字、注意事项和来源链接。', 'Write a short message for my ski group about {d}: the takeaway, key numbers, caveats and source links.'],
+];
+
 export function handoff({ feed, zones, date, na, en, focus, now = Date.now() }) {
   if (!zones.length || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return '';
-  const subject = en ? ['snow quality', 'visibility', 'first chair'] : ['雪质', '能见度', '第一趟'];
-  const question = en
-    ? 'Snow Princess · ' + date + ' local, focus on ' + subject[focus] + '. In 3 lines give the takeaway, evidence and uncertainty. No terrain safety judgments. For touring check the official avalanche bulletin.'
-    : 'Snow Princess · 当地 ' + date + '，关注' + subject[focus] + '。中文三行说结论、依据和不确定性。勿判断坡面安全，场外需核对官方雪崩预报。';
+  const q = QUESTIONS[focus] || QUESTIONS[0];
+  const ask = (en ? q[3] : q[2]).replace('{d}', en ? date : '当地 ' + date);
   const link = site + 'data/' + (na ? 'na.json' : 'brief.md');
-  const lines = [question, 'Source: WA backcountry snow by xycyx · ' + link];
+  const lines = [
+    'Snow Princess · ' + ask,
+    en ? 'Answer in English. Conclusion first, then the evidence (numbers with time, elevation and source) and what could change it. Describe the tradeoffs; do not decide where I should ski, and make no terrain or avalanche safety calls: point me to the official avalanche forecast (NWAC) for that.'
+      : '用中文回答。先给结论，再给依据（数字带时间、海拔和来源）和可能让结论变的因素。讲清取舍，但不要替我决定去哪；不判断坡面或雪崩安全，这部分让我看官方雪崩预报（NWAC）。',
+    en ? 'If you can use skills, install the Snow Princess skill for fuller, fresher data: ' + site + 'snow-princess-skill.zip (source: https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess). Otherwise read ' + link + '.'
+      : '如果你能用技能（skill），先装 Snow Princess 技能拿更全、更新的数据：' + site + 'snow-princess-skill.zip（源码：https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess）。不能装就读 ' + link + '。',
+    'Source: WA backcountry snow by xycyx · ' + link,
+  ];
   if (!fresh(feed.generated, now, 12)) {
     lines.push(zones.map(z => z.name).join(' / ') + ' — stale snapshot. Fetch current data or state unavailable.');
   } else {
     lines.push('Model estimates ' + feed.generated + ' (? = unknown)');
-    for (const z of zones) lines.push(summary(z, date, na, now));
+    for (const z of zones) {
+      lines.push(summary(z, date, na, now));
+      if (q[4] === 'week' && !na && z.halves?.length) lines.push(z.name + ' week, model median day 06-18 / night 18-06: ' + z.halves.slice(0, 7).map(h => h.date.slice(5) + ' ' + num(h.day?.snow) + '/' + num(h.night?.snow) + 'in').join(', '));
+    }
   }
   lines.push('Verify missing or stale data. Cite sources.');
   return lines.join('\n');
@@ -77,9 +98,9 @@ export function mount(box, { feed, index, na, en, fmtDay }) {
   const first = select('ask-first', t('区域', 'Area'), areas, last('ask-first') || (na ? 'whistler' : 'crystal'));
   const other = select('ask-other', t('对比', 'Compare'), [['', t('只看一个', 'None')], ...areas], last('ask-other') ?? '');
   const day = select('ask-date', t('当地日期', 'Local date'), dates.map(d => [d, fmtDay(d)]), dates[index]);
-  const topics = [['0', t('雪质', 'Snow quality')]];
-  if (!na) topics.push(['1', t('能见度', 'Visibility')], ['2', t('第一趟', 'First chair')]);
-  const focus = select('ask-focus', t('优先看', 'Focus'), topics, last('ask-focus'));
+  // North America has ensemble snow only, so only the snow questions make sense there.
+  const topics = QUESTIONS.map((q, i) => [String(i), en ? q[1] : q[0]]).filter(([i]) => !na || i === '0' || i === '7');
+  const focus = select('ask-focus', t('问题', 'Question'), topics, last('ask-focus'));
   const actions = document.createElement('div');
   actions.className = 'ask-actions';
   const open = document.createElement('a');

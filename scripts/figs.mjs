@@ -6,6 +6,18 @@
 const STAR = 'https://cdn.star.nesdis.noaa.gov/GOES18/ABI/SECTOR/pnw';
 
 export const FIGS = {
+  // The same water-vapour band, but wide enough to show the Pacific where the moisture comes from. Candidates in
+  // order: Northern Pacific sector, US West Coast sector, full disk; the build keeps the first that answers.
+  wvp: {
+    zh: '太平洋水汽卫星图（GOES-West，中层水汽）', en: 'Pacific water vapour (GOES-West, mid-level)',
+    urls: ['np/09/1800x1080.jpg', 'np/09/900x540.jpg', 'np/09/latest.jpg', 'wus/09/1000x1000.jpg', 'wus/09/latest.jpg'].map(u => `https://cdn.star.nesdis.noaa.gov/GOES18/ABI/SECTOR/${u}`)
+      .concat(['https://cdn.star.nesdis.noaa.gov/GOES18/ABI/FD/09/1808x1808.jpg', 'https://cdn.star.nesdis.noaa.gov/GOES18/ABI/FD/09/latest.jpg']),
+    page: 'https://www.star.nesdis.noaa.gov/GOES/index.php', credit: 'NOAA / NESDIS STAR', snapshot: true,
+    look: {
+      zh: '亮白、绿色是潮湿的中高层空气，深蓝、黄色是下沉的干空气。从太平洋中部斜着伸向华州的那条又窄又长的湿带，就是大气河（atmospheric river）；它对准哪里，哪里就下得最多、雪线也最高。它后面卷起来的逗号状云是低压（trough），干的一块压过来通常就是雪停。',
+      en: 'Bright white and green are moist mid- and upper-level air; dark blue and yellow are dry sinking air. A long narrow moist band reaching from the central Pacific to Washington is an atmospheric river: where it points gets the most precipitation and the highest snow line. The comma-shaped swirl behind it is the trough; a dry slot arriving usually means the snow stops.',
+    },
+  },
   wv: {
     zh: '水汽卫星云图（GOES-West，中层水汽）', en: 'Water-vapour satellite (GOES-West, mid-level)',
     urls: [`${STAR}/09/GOES18-PNW-09-600x600.gif`, `${STAR}/09/1200x1200.jpg`, `${STAR}/09/latest.jpg`, `${STAR}/08/latest.jpg`],
@@ -90,7 +102,7 @@ export function pickFigs(data, max = 3) {
   const out = [];
   const add = (id, zh, en) => { if (!out.some(o => o.id === id)) out.push({ id, why: { zh, en } }); };
   if (/atmospheric river|\bar\b|moisture plume|ivt/.test(t) || hiFz >= 6500)
-    add('wv', '这周有一股从太平洋来的湿气（atmospheric river），在水汽图上最清楚。', 'An atmospheric river is in the forecast; it shows best on water vapour.');
+    add('wvp', '这周有一股从太平洋来的湿气（atmospheric river），在大范围的水汽图上最清楚，能看到它从哪来。', 'An atmospheric river is in the forecast; the wide water-vapour view shows where it comes from.');
   if (/convergence zone|pscz/.test(t))
     add('radar', '讨论里提到辐合带（convergence zone），在雷达上是一条停住不动的窄带。', 'The discussion mentions a convergence zone, a stalled narrow band on radar.');
   if (/(cold|warm|occluded) front|frontal/.test(t))
@@ -126,12 +138,24 @@ export async function checkFigs(ids = Object.keys(FIGS), timeoutMs = 12000) {
 
 /** Figures for the page: the picked ones (AI choice first, else the text rules) that are reachable, plus
  *  the reachable rest as a small "more maps" list. → { main:[{id,url,...}], more:[...] , checked } */
-export async function buildFigs(data, aiIds = []) {
+export async function buildFigs(data, aiIds = [], snapshotDir = null) {
   const working = await checkFigs();
-  const pick = [...aiIds.filter(id => FIGS[id]).map(id => ({ id, why: null })), ...pickFigs(data, 8)]
+  // The wide Pacific view stands in for the regional one when it answers, and the other way round.
+  const swap = id => (id === 'wvp' && !working.wvp ? 'wv' : id === 'wv' && working.wvp ? 'wvp' : id);
+  const pick = [...aiIds.filter(id => FIGS[id]).map(id => ({ id: swap(id), why: null })), ...pickFigs(data, 8).map(p => ({ ...p, id: swap(p.id) }))]
     .filter((p, i, a) => working[p.id] && a.findIndex(q => q.id === p.id) === i);
   const shape = p => { const f = FIGS[p.id]; return { id: p.id, url: working[p.id], page: f.page, credit: f.credit, title: { zh: f.zh, en: f.en }, look: f.look, why: p.why }; };
   const main = pick.slice(0, 2).map(shape);
-  const more = Object.keys(FIGS).filter(id => working[id] && !main.some(m => m.id === id)).map(id => shape({ id, why: null }));
-  return { main, more, checked: new Date().toISOString(), working: Object.keys(working) };
+  const more = Object.keys(FIGS).filter(id => working[id] && !main.some(m => m.id === id || (m.id === 'wvp' && id === 'wv'))).map(id => shape({ id, why: null }));
+  // Keep a copy of figures marked snapshot (published on the data branch only, to check label positions).
+  const snapshots = {};
+  if (snapshotDir) for (const id of Object.keys(working).filter(id => FIGS[id].snapshot)) {
+    try {
+      const r = await fetch(working[id], { signal: AbortSignal.timeout(20000) });
+      const ext = (working[id].match(/\.(jpg|gif|png)$/) || [, 'jpg'])[1];
+      await (await import('node:fs/promises')).writeFile(`${snapshotDir}/fig-${id}.${ext}`, Buffer.from(await r.arrayBuffer()));
+      snapshots[id] = `fig-${id}.${ext}`;
+    } catch {}
+  }
+  return { main, more, checked: new Date().toISOString(), working: Object.keys(working), urls: working, snapshots };
 }
