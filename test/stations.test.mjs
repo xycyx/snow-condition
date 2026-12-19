@@ -171,3 +171,8 @@ test('boardTotal: a cleared board still counts the night\'s snow (Crystal 12/18)
   assert.equal(boardTotal([6, 6, 5]), 5);   // old snow on an uncleared board: the last reading
   assert.equal(boardTotal([null, null]), null);
 });
+
+test('boardTotal: a one-hour spike does not throw the day away (Crystal Green Valley 12/19: …12, 46, 14, 16)', async () => {
+  const { boardTotal } = await import('../scripts/nwac-stations.mjs');
+  assert.equal(boardTotal([1, 2, 3, 3, 4, 5, 6, 7, 8, 11, 12, 46, 14, 16]), 16);
+});

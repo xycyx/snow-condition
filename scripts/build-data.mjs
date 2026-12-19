@@ -441,7 +441,7 @@ const zones = cfg.zones.map(z => {
   const pass = matchPass(z.pass);
   const zst = (z.nwacStationSlugs || []).map(k => nwacSt[k]).filter(Boolean);
   // Station that best represents new snow: has a snow sensor and a precip gauge, highest first.
-  const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
+  const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => !!a.snowDerived - !!b.snowDerived || (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
   const obs = obsSt ? { name: obsSt.name, snow24In: obsSt.snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
   // Past hours corrected by the zone's NWAC stations (temperature, precipitation): see blendStations.
   const H = blendStations(hist[z.id] || [], zst.map(s => ({ elevFt: s.tempElev, rows: stationHist[s.slug] })), zoneBands(z).ski);

@@ -64,7 +64,17 @@ export function densityLabel(pct) {
  * again from the new reading), a smaller drop is settling or sensor noise (the baseline moves down).
  * Never less than the last reading.
  */
-export function boardTotal(vals) {
+export function boardTotal(raw) {
+  // Drop one-hour spikes (e.g. 12, 46, 14): far above both neighbours, so not snowfall and not a clearing.
+  const vals = raw.map((v, i) => {
+    if (v == null) return v;
+    let a = null, b = null;
+    for (let k = i - 1; k >= 0; k--) if (raw[k] != null) { a = raw[k]; break; }
+    for (let k = i + 1; k < raw.length; k++) if (raw[k] != null) { b = raw[k]; break; }
+    if (a == null || b == null) return v;
+    const m = Math.max(a, b);
+    return v - m > 6 && v > 1.5 * m + 2 ? null : v;
+  });
   let prev = null, sum = 0, lastV = null;
   for (const v of vals) {
     if (v == null) continue;

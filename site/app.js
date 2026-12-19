@@ -647,7 +647,8 @@ function nowBlock(z, d) {
   if (day !== 0) return '';
   const all = z.nwacStations || [], up = all.filter(s => s.band !== '底部');
   const hi = k => (a, b) => (b[k] || 0) - (a[k] || 0);
-  const sn = [...(up.length ? up : all)].filter(s => s.snow24In != null).sort(hi('snowElev'))[0];
+  // A real snow board beats a depth-change estimate; then the highest.
+  const sn = [...(up.length ? up : all)].filter(s => s.snow24In != null).sort((a, b) => !!a.snowDerived - !!b.snowDerived || hi('snowElev')(a, b))[0];
   const tp = nearSki(all, z);
   const wd = [...all].filter(s => (s.windMph != null || s.gustMax24Mph != null) && !(s.gustMax24Mph === 0 && !s.windMph)).sort(hi('windElev'))[0]; // 0 all day = rimed or broken sensor
   const L = [];
