@@ -1,7 +1,10 @@
-// Language: Chinese (default for Chinese browsers) or English. Stored in localStorage; switching reloads.
+// Language: ?lang=zh|en in the address (shareable; en/ and zh/ redirect here), else the stored choice,
+// else the browser language. Switching reloads with the new ?lang so the address can be copied as is.
 (() => {
   let lang;
-  try { lang = localStorage.getItem('wa-lang'); } catch {}
+  const q = new URLSearchParams(location.search).get('lang');
+  if (q === 'zh' || q === 'en') { lang = q; try { localStorage.setItem('wa-lang', q); } catch {} }
+  else try { lang = localStorage.getItem('wa-lang'); } catch {}
   if (lang !== 'zh' && lang !== 'en') lang = (navigator.language || '').toLowerCase().startsWith('zh') ? 'zh' : 'en';
   const EN = lang === 'en';
   window.LANG = lang;
@@ -14,6 +17,8 @@
   window.VERDICT_EN = { 推荐: 'Great snow', 可以考虑: 'Good snow', 谨慎: 'Fair', 不推荐: 'Poor', 路不通: 'Road closed', 无预报: 'No forecast' };
   window.verdict = v => (EN ? window.VERDICT_EN : window.VERDICT_ZH)[v] || v;
   document.documentElement.lang = EN ? 'en' : 'zh-CN';
+  const withLang = l => { const u = new URL(location.href); u.searchParams.set('lang', l); return u.pathname + u.search + u.hash; };
+  if (q !== lang) try { history.replaceState(history.state, '', withLang(lang)); } catch {}
   // Static text: elements carry the English version in data-en.
   const apply = () => {
     if (EN) for (const el of document.querySelectorAll('[data-en]')) el.innerHTML = el.dataset.en;
@@ -23,7 +28,7 @@
     if (b) {
       b.textContent = EN ? '中文' : 'EN';
       b.title = EN ? '切换到中文' : 'Switch to English';
-      b.onclick = () => { try { localStorage.setItem('wa-lang', EN ? 'zh' : 'en'); } catch {} location.reload(); };
+      b.onclick = () => { const l = EN ? 'zh' : 'en'; try { localStorage.setItem('wa-lang', l); } catch {} location.href = withLang(l); };
     }
   };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', apply); else apply();
