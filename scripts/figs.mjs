@@ -144,7 +144,10 @@ export async function buildFigs(data, aiIds = [], snapshotDir = null) {
   const swap = id => (id === 'wvp' && !working.wvp ? 'wv' : id === 'wv' && working.wvp ? 'wvp' : id);
   const pick = [...aiIds.filter(id => FIGS[id]).map(id => ({ id: swap(id), why: null })), ...pickFigs(data, 8).map(p => ({ ...p, id: swap(p.id) }))]
     .filter((p, i, a) => working[p.id] && a.findIndex(q => q.id === p.id) === i);
-  const shape = p => { const f = FIGS[p.id]; return { id: p.id, url: working[p.id], page: f.page, credit: f.credit, title: { zh: f.zh, en: f.en }, look: f.look, why: p.why }; };
+  const shape = p => { const f = FIGS[p.id], url = working[p.id];
+    // Labels belong to one view: pick the set whose key appears in the URL that answered (e.g. '/np/09/').
+    const lk = Object.keys(f.labels || {}).find(k => url.includes(k));
+    return { id: p.id, url, page: f.page, credit: f.credit, title: { zh: f.zh, en: f.en }, look: f.look, why: p.why, labels: lk ? f.labels[lk] : undefined }; };
   const main = pick.slice(0, 2).map(shape);
   const more = Object.keys(FIGS).filter(id => working[id] && !main.some(m => m.id === id || (m.id === 'wvp' && id === 'wv'))).map(id => shape({ id, why: null }));
   // Keep a copy of figures marked snapshot (published on the data branch only, to check label positions).

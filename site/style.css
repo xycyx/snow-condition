@@ -619,3 +619,12 @@ svg.wk .wv{fill:var(--ink,#222)}svg.wk .wv.warnc{fill:#d17a00;font-weight:600}sv
 @media (prefers-color-scheme:dark){svg.wk .spr line{stroke:#d6e2ee}svg.wk .spr circle{fill:#1b2633;stroke:#d6e2ee}svg.wk .spr .ovr{fill:#d6e2ee}svg.wk .wdir path{fill:#b8c6d3}}
 .brand .orig select{font:inherit;color:#eef4f8;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:1px 4px;margin:0 2px}
 .brand .orig select option{color:#111}
+/* Labels drawn over a live weather image */
+figure.wxfig.lab>a{position:relative;display:block}
+figure.wxfig.lab img{max-height:none}
+.flab{position:absolute;transform:translate(-50%,-50%);font:600 12px/1.2 system-ui,sans-serif;color:#fff;white-space:nowrap;pointer-events:none;
+  text-shadow:0 0 3px #000,0 0 3px #000,0 1px 2px #000}
+.flab.place::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#ff3b30;border:1.5px solid #fff;margin-right:4px;vertical-align:1px}
+.flab.note{background:rgba(0,0,0,.55);padding:2px 6px;border-radius:4px;text-shadow:none;font-weight:500}
+.flab.big{font-size:15px;letter-spacing:.04em;opacity:.9}
+@media (max-width:600px){.flab{font-size:10px}.flab.big{font-size:12px}}

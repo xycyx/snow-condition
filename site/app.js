@@ -20,7 +20,9 @@ function trP(s, lead = '') {
 }
 // Explanations fold behind a small ⓘ so the numbers and legends get the attention.
 // A live NOAA image with what to look for: this week's note (AI, from the discussions) and how to read the chart.
-const figHtml = (f, now = '') => `<figure class="wxfig"><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(EN ? f.title.en : f.title.zh)}" loading="lazy" decoding="async" onerror="this.closest('figure').remove()"></a>
+// Our own labels on top of a live image (positions in % of the image, set per image in scripts/figs.mjs).
+const figLabels = f => (f.labels || []).map(l => `<span class="flab ${esc(l.kind || 'place')}" style="left:${+l.x}%;top:${+l.y}%">${esc(EN ? l.en : l.zh)}</span>`).join('');
+const figHtml = (f, now = '') => `<figure class="wxfig${f.labels?.length ? ' lab' : ''}"><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(EN ? f.title.en : f.title.zh)}" loading="lazy" decoding="async" onerror="this.closest('figure').remove()">${figLabels(f)}</a>
   <figcaption><b>${esc(EN ? f.title.en : f.title.zh)}</b>${f.why ? ` · ${esc(EN ? f.why.en : f.why.zh)}` : ''}${now ? `<br>${T('这周看', 'This week, look for')}：${esc(now)}` : ''}
   <details class="more figread"><summary>${T('这张图怎么看', 'How to read this map')}</summary><p>${esc(EN ? f.look.en : f.look.zh)}</p></details>
   <span class="fine">${T('实时图，打开时的最新一张', 'Live image, latest when you open it')} · <a href="${esc(f.page)}" target="_blank" rel="noopener">${esc(f.credit)}</a></span></figcaption></figure>`;
