@@ -284,7 +284,7 @@ table.heat i.unc,.legend i.unc{position:absolute;bottom:2px;left:2px;width:7px;h
 .hero .story{font-size:16px;line-height:1.65;margin:6px 0 12px;max-width:62em}
 .hero .src{margin:8px 0 0}
 .stripw{position:relative;margin:8px 0 4px}
-.strip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+.strip{display:grid;grid-template-columns:repeat(var(--n,7),minmax(0,1fr));gap:0}
 .sd{position:relative;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:1px solid transparent;border-radius:8px;padding:6px 2px;color:inherit;font:inherit;cursor:pointer}
 .sd.sel{border-color:var(--accent);background:light-dark(#eef6fb,#16293a)}
 .sd .sv{font:700 18px/1 Barlow,system-ui,sans-serif;min-height:18px}
