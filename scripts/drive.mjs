@@ -1,7 +1,8 @@
 // Drive times from a few common start points to each zone, from one OSRM table request (router.project-osrm.org,
 // OpenStreetMap data). The routed point is the zone's map point, not the trailhead, and OSRM knows nothing of
-// winter roads, so each zone is scaled so that the default start (Mercer Island) matches the hand-checked
-// driveMin in config/zones.json; the same factor then applies to every other start point.
+// winter roads, so each start point gets the hand-checked Mercer Island time in config/zones.json plus OSRM's
+// difference between the two routes (an offset, not a ratio: the snapping and access-road error is about the same
+// minutes from everywhere, and a ratio blows up when OSRM picks a long way round).
 
 export const OSRM = 'https://router.project-osrm.org/table/v1/driving/';
 
@@ -20,9 +21,8 @@ export function driveTable(origins, zones, durations) {
     zones.forEach((z, j) => {
       const raw = durations?.[i]?.[j], ref = base?.[j];
       if (raw == null || !ref || z.driveMin == null) return;
-      const k = Math.min(1.6, Math.max(0.8, (z.driveMin * 60) / ref)); // calibration, kept within a sane range
-      min[o.id][z.id] = i === 0 ? z.driveMin : Math.round((raw * k) / 300) * 5; // nearest 5 minutes
+      min[o.id][z.id] = i === 0 ? z.driveMin : Math.max(15, Math.round((z.driveMin + (raw - ref) / 60) / 5) * 5); // nearest 5 min
     });
   });
-  return { origins: origins.map(({ id, name, zh }) => ({ id, name, zh })), min, source: 'OSRM (OpenStreetMap), scaled per zone to the hand-checked Mercer Island times' };
+  return { origins: origins.map(({ id, name, zh }) => ({ id, name, zh })), min, source: 'OSRM (OpenStreetMap): the hand-checked Mercer Island time plus the routed difference' };
 }

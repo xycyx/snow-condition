@@ -160,7 +160,9 @@ export async function buildFigs(data, aiIds = [], snapshotDir = null) {
         const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         const ext = (url.match(/\.(jpg|gif|png)$/) || [, 'jpg'])[1];
-        await (await import('node:fs/promises')).writeFile(`${snapshotDir}/fig-${id}.${ext}`, Buffer.from(await r.arrayBuffer()));
+        const fsp = await import('node:fs/promises');
+        await fsp.mkdir(snapshotDir, { recursive: true });
+        await fsp.writeFile(`${snapshotDir}/fig-${id}.${ext}`, Buffer.from(await r.arrayBuffer()));
         snapshots[id] = { file: `fig-${id}.${ext}`, url };
         break;
       } catch (e) { console.warn(`  snapshot ${id} ${url}: ${e.message}`); }
