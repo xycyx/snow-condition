@@ -12,17 +12,25 @@ export function driveUrl(origins, zones) {
   return `${OSRM}${pts}?sources=${src}&destinations=${dst}&annotations=duration`;
 }
 
-/** OSRM durations (s) → { origins:[{id,name,zh}], min:{originId:{zoneId:minutes}}, source }. Base origin = first. */
+/** OSRM durations (s) → { origins:[{id,name,zh}], min:{originId:{zoneId:minutes}}, raw:[zoneIds], source }.
+ *  Base origin = first. Where OSRM's base route is more than 40 min off the hand-checked time it is clearly going a
+ *  different way (a seasonal closure, a snapped point on the wrong side), so that zone uses OSRM's own times from
+ *  every start, the base included, rather than mixing two routes. */
 export function driveTable(origins, zones, durations) {
   const base = durations?.[0];
-  const min = {};
-  origins.forEach((o, i) => {
-    min[o.id] = {};
-    zones.forEach((z, j) => {
-      const raw = durations?.[i]?.[j], ref = base?.[j];
-      if (raw == null || !ref || z.driveMin == null) return;
-      min[o.id][z.id] = i === 0 ? z.driveMin : Math.max(15, Math.round((z.driveMin + (raw - ref) / 60) / 5) * 5); // nearest 5 min
+  const min = Object.fromEntries(origins.map(o => [o.id, {}]));
+  const raw = [];
+  zones.forEach((z, j) => {
+    const ref = base?.[j];
+    if (!ref || z.driveMin == null) return;
+    const own = Math.abs(ref / 60 - z.driveMin) > 40;
+    if (own) raw.push(z.id);
+    origins.forEach((o, i) => {
+      const d = durations?.[i]?.[j];
+      if (d == null) return;
+      const m = own ? d / 60 : i === 0 ? z.driveMin : z.driveMin + (d - ref) / 60;
+      min[o.id][z.id] = Math.max(15, Math.round(m / 5) * 5);
     });
   });
-  return { origins: origins.map(({ id, name, zh }) => ({ id, name, zh })), min, source: 'OSRM (OpenStreetMap): the hand-checked Mercer Island time plus the routed difference' };
+  return { origins: origins.map(({ id, name, zh }) => ({ id, name, zh })), min, raw, source: 'OSRM (OpenStreetMap): the hand-checked Mercer Island time plus the routed difference; OSRM alone where its route differs' };
 }

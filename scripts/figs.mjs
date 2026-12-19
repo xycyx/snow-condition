@@ -13,6 +13,22 @@ export const FIGS = {
     urls: ['np/09/1800x1080.jpg', 'np/09/900x540.jpg', 'np/09/latest.jpg', 'wus/09/1000x1000.jpg', 'wus/09/latest.jpg'].map(u => `https://cdn.star.nesdis.noaa.gov/GOES18/ABI/SECTOR/${u}`)
       .concat(['https://cdn.star.nesdis.noaa.gov/GOES18/ABI/FD/09/1808x1808.jpg', 'https://cdn.star.nesdis.noaa.gov/GOES18/ABI/FD/09/latest.jpg']),
     page: 'https://www.star.nesdis.noaa.gov/GOES/index.php', credit: 'NOAA / NESDIS STAR', snapshot: true,
+    // Per view: a crop (in % of the image) and our own labels (in % of the full image). Geography only: the
+    // moisture band moves every day, so it is never labelled. Placed by eye on a 1800×1080 np snapshot, where
+    // north points up and to the right (the sector is centred on Alaska).
+    views: {
+      '/np/': {
+        w: 1800, h: 1080, crop: { x0: 38.9, x1: 100, y0: 18.5, y1: 100 },
+        labels: [
+          { x: 83.8, y: 46.8, zh: '西雅图', en: 'Seattle', kind: 'place' },
+          { x: 88.5, y: 43.5, zh: '华盛顿州', en: 'Washington', kind: 'note' },
+          { x: 79.5, y: 37.5, zh: 'BC', en: 'BC', kind: 'note' },
+          { x: 95.5, y: 69.5, zh: '加州', en: 'California', kind: 'note' },
+          { x: 53.5, y: 24.5, zh: '阿拉斯加', en: 'Alaska', kind: 'note' },
+          { x: 62, y: 86, zh: '太 平 洋', en: 'PACIFIC OCEAN', kind: 'big' },
+        ],
+      },
+    },
     look: {
       zh: '亮白、绿色是潮湿的中高层空气，深蓝、黄色是下沉的干空气。从太平洋中部斜着伸向华州的那条又窄又长的湿带，就是大气河（atmospheric river）；它对准哪里，哪里就下得最多、雪线也最高。它后面卷起来的逗号状云是低压（trough），干的一块压过来通常就是雪停。',
       en: 'Bright white and green are moist mid- and upper-level air; dark blue and yellow are dry sinking air. A long narrow moist band reaching from the central Pacific to Washington is an atmospheric river: where it points gets the most precipitation and the highest snow line. The comma-shaped swirl behind it is the trough; a dry slot arriving usually means the snow stops.',
@@ -145,9 +161,10 @@ export async function buildFigs(data, aiIds = [], snapshotDir = null) {
   const pick = [...aiIds.filter(id => FIGS[id]).map(id => ({ id: swap(id), why: null })), ...pickFigs(data, 8).map(p => ({ ...p, id: swap(p.id) }))]
     .filter((p, i, a) => working[p.id] && a.findIndex(q => q.id === p.id) === i);
   const shape = p => { const f = FIGS[p.id], url = working[p.id];
-    // Labels belong to one view: pick the set whose key appears in the URL that answered (e.g. '/np/09/').
-    const lk = Object.keys(f.labels || {}).find(k => url.includes(k));
-    return { id: p.id, url, page: f.page, credit: f.credit, title: { zh: f.zh, en: f.en }, look: f.look, why: p.why, labels: lk ? f.labels[lk] : undefined }; };
+    // Crop and labels belong to one view: the set whose key appears in the URL that answered (e.g. '/np/').
+    const vk = Object.keys(f.views || {}).find(k => url.includes(k)), v = vk ? f.views[vk] : null;
+    return { id: p.id, url, page: f.page, credit: f.credit, title: { zh: f.zh, en: f.en }, look: f.look, why: p.why,
+      ...(v ? { view: { w: v.w, h: v.h, crop: v.crop, labels: v.labels } } : {}) }; };
   const main = pick.slice(0, 2).map(shape);
   const more = Object.keys(FIGS).filter(id => working[id] && !main.some(m => m.id === id || (m.id === 'wvp' && id === 'wv'))).map(id => shape({ id, why: null }));
   // Keep a copy of figures marked snapshot (published on the data branch only, to check label positions).

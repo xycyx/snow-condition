@@ -21,3 +21,10 @@ test('driveTable keeps the base times and adds the routed difference for the oth
   assert.equal(w.min.b.z1, 15);
   assert.equal(w.min.b.z2, undefined);
 });
+
+test('driveTable uses OSRM alone for a zone whose base route is far from the hand-checked time', () => {
+  const t = driveTable(origins, zones, [[3000, 18000], [5400, 9000]]); // z2: OSRM 300 min vs config 120
+  assert.deepEqual(t.raw, ['z2']);
+  assert.equal(t.min.a.z2, 300);
+  assert.equal(t.min.b.z2, 150);
+});

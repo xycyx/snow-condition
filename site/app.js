@@ -20,9 +20,19 @@ function trP(s, lead = '') {
 }
 // Explanations fold behind a small ⓘ so the numbers and legends get the attention.
 // A live NOAA image with what to look for: this week's note (AI, from the discussions) and how to read the chart.
-// Our own labels on top of a live image (positions in % of the image, set per image in scripts/figs.mjs).
-const figLabels = f => (f.labels || []).map(l => `<span class="flab ${esc(l.kind || 'place')}" style="left:${+l.x}%;top:${+l.y}%">${esc(EN ? l.en : l.zh)}</span>`).join('');
-const figHtml = (f, now = '') => `<figure class="wxfig${f.labels?.length ? ' lab' : ''}"><a href="${esc(f.url)}" target="_blank" rel="noopener"><img src="${esc(f.url)}" alt="${esc(EN ? f.title.en : f.title.zh)}" loading="lazy" decoding="async" onerror="this.closest('figure').remove()">${figLabels(f)}</a>
+// A live image, optionally cropped to the part that matters, with our own labels on top (scripts/figs.mjs views).
+function figImg(f) {
+  const alt = esc(EN ? f.title.en : f.title.zh), v = f.view;
+  const img = st => `<img src="${esc(f.url)}" alt="${alt}" loading="lazy" decoding="async"${st ? ` style="${st}"` : ''} onerror="this.closest('figure').remove()">`;
+  if (!v) return img('');
+  const c = v.crop || { x0: 0, x1: 100, y0: 0, y1: 100 }, cw = c.x1 - c.x0, ch = c.y1 - c.y0;
+  const aspect = (cw * v.w) / (ch * v.h);
+  const st = `position:absolute;width:${(10000 / cw).toFixed(3)}%;height:${(10000 / ch).toFixed(3)}%;left:${(-100 * c.x0 / cw).toFixed(3)}%;top:${(-100 * c.y0 / ch).toFixed(3)}%;max-height:none;object-fit:fill`;
+  const labs = (v.labels || []).filter(l => l.x >= c.x0 && l.x <= c.x1 && l.y >= c.y0 && l.y <= c.y1)
+    .map(l => `<span class="flab ${esc(l.kind || 'place')}" style="left:${(100 * (l.x - c.x0) / cw).toFixed(2)}%;top:${(100 * (l.y - c.y0) / ch).toFixed(2)}%">${esc(EN ? l.en : l.zh)}</span>`).join('');
+  return `<span class="figcrop" style="aspect-ratio:${aspect.toFixed(4)}">${img(st)}${labs}</span>`;
+}
+const figHtml = (f, now = '') => `<figure class="wxfig${f.view ? ' lab' : ''}"><a href="${esc(f.url)}" target="_blank" rel="noopener" title="${T('打开完整原图', 'Open the full image')}">${figImg(f)}</a>
   <figcaption><b>${esc(EN ? f.title.en : f.title.zh)}</b>${f.why ? ` · ${esc(EN ? f.why.en : f.why.zh)}` : ''}${now ? `<br>${T('这周看', 'This week, look for')}：${esc(now)}` : ''}
   <details class="more figread"><summary>${T('这张图怎么看', 'How to read this map')}</summary><p>${esc(EN ? f.look.en : f.look.zh)}</p></details>
   <span class="fine">${T('实时图，打开时的最新一张', 'Live image, latest when you open it')} · <a href="${esc(f.page)}" target="_blank" rel="noopener">${esc(f.credit)}</a></span></figcaption></figure>`;
@@ -111,13 +121,14 @@ function sorted() {
 let originId = store.get('wa-origin') || null;
 const originOf = () => data.drive?.origins?.find(o => o.id === originId) || data.drive?.origins?.[0] || null;
 const originName = () => { const o = originOf(); return o ? (EN ? o.name : o.zh || o.name) : data.origin.name; };
-/** Drive minutes for a zone on a day from the chosen start; the day's value already allows for closures. */
+/** Drive minutes for a zone on a day from the chosen start (from the build's table). */
 function driveFor(z, d) {
   const dm = d?.driveMin;
   const t = data.drive?.min, o = originOf(), base = data.drive?.origins?.[0]?.id;
-  if (dm == null || !t || !o || o.id === base) return dm;
-  const m = t[o.id]?.[z.id], b = t[base]?.[z.id];
-  return m == null || !b ? null : Math.round(dm * m / b / 5) * 5;
+  if (dm == null || !t || !o) return dm;
+  // The base start keeps the day's own value (it allows for closures), unless the table routes this zone itself.
+  if (o.id === base && !data.drive.raw?.includes(z.id)) return dm;
+  return t[o.id]?.[z.id] ?? null;
 }
 function renderHeader() {
   setTimeout(stickHeader, 0);
