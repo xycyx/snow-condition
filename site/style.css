@@ -617,3 +617,5 @@ svg.wk .spr .ovr{font-size:9px;fill:#1d2b3a}
 svg.wk .wdir path{fill:#4a5b6b}
 svg.wk .wv{fill:var(--ink,#222)}svg.wk .wv.warnc{fill:#d17a00;font-weight:600}svg.wk .wv.bad{fill:#c62828;font-weight:700}
 @media (prefers-color-scheme:dark){svg.wk .spr line{stroke:#d6e2ee}svg.wk .spr circle{fill:#1b2633;stroke:#d6e2ee}svg.wk .spr .ovr{fill:#d6e2ee}svg.wk .wdir path{fill:#b8c6d3}}
+.brand .orig select{font:inherit;color:#eef4f8;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.28);border-radius:6px;padding:1px 4px;margin:0 2px}
+.brand .orig select option{color:#111}

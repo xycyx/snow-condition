@@ -105,10 +105,25 @@ function sorted() {
   return zs.sort((a, b) => key(b) - key(a));
 }
 
+// Start point for drive times: the build's table (OSRM, scaled to the hand-checked Mercer Island times).
+let originId = store.get('wa-origin') || null;
+const originOf = () => data.drive?.origins?.find(o => o.id === originId) || data.drive?.origins?.[0] || null;
+const originName = () => { const o = originOf(); return o ? (EN ? o.name : o.zh || o.name) : data.origin.name; };
+/** Drive minutes for a zone on a day from the chosen start; the day's value already allows for closures. */
+function driveFor(z, d) {
+  const dm = d?.driveMin;
+  const t = data.drive?.min, o = originOf(), base = data.drive?.origins?.[0]?.id;
+  if (dm == null || !t || !o || o.id === base) return dm;
+  const m = t[o.id]?.[z.id], b = t[base]?.[z.id];
+  return m == null || !b ? null : Math.round(dm * m / b / 5) * 5;
+}
 function renderHeader() {
   setTimeout(stickHeader, 0);
   const age = ago(data.generated);
-  $('#meta').textContent = T(`数据更新于 ${fmtTime(data.generated)}（${age}）· 从 ${data.origin.name} 出发`, `Updated ${fmtTime(data.generated)} (${age}) · from ${data.origin.name}`);
+  const os = data.drive?.origins || [];
+  $('#meta').innerHTML = `${esc(T(`数据更新于 ${fmtTime(data.generated)}（${age}）`, `Updated ${fmtTime(data.generated)} (${age})`))} · ${os.length > 1
+    ? `<label class="orig">${T('从', 'from')} <select id="origin" aria-label="${T('出发地', 'Start point')}">${os.map(o => `<option value="${esc(o.id)}"${o.id === originOf()?.id ? ' selected' : ''}>${esc(EN ? o.name : o.zh || o.name)}</option>`).join('')}</select> ${T('出发', '')}</label>`
+    : esc(T(`从 ${data.origin.name} 出发`, `from ${data.origin.name}`))}`;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   $('#days').innerHTML = data.days.map((d, i) => {
     const rated = data.zones.some(z => z.days[i]?.safety != null);
@@ -282,7 +297,7 @@ function zoneSummary(z, d, rank) {
         ${wx.fzlFt ? `<span><span class="k">${T('冻结', 'Frz')}</span>${kft(wx.fzlFt.mid)}</span>` : ''}
         ${z.depthIn != null ? `<span><span class="k">base</span>~${z.depthIn}″</span>` : ''}
         <span><span class="k">${wx.windMph != null ? T('山脊风', 'Ridge') : T('阵风', 'Gusts')}</span>${num(wx.windMph ?? (gust < 0 ? null : gust), ' mph')}</span>
-        ${d.driveMin != null ? `<span><span class="k">🚗</span>${Math.floor(d.driveMin / 60)}:${String(d.driveMin % 60).padStart(2, '0')}</span>` : ''}
+        ${(dm => dm != null ? `<span title="${esc(T(`从 ${originName()} 出发`, `from ${originName()}`))}"><span class="k">🚗</span>${Math.floor(dm / 60)}:${String(dm % 60).padStart(2, '0')}</span>` : '')(driveFor(z, d))}
         ${road && road !== T('无限制', 'open') ? `<span><span class="k">${T('山口', 'Pass')}</span>${esc(road)}</span>` : ''}
       </div>
     </div>
@@ -1003,7 +1018,7 @@ function roadSection(z, d) {
     ${notes.length ? reasonsHtml(notes) : ''}
     ${nps}
     ${npsLinks ? `<p class="fine">${T('当天开不开以官方为准：', 'Check the official status the same day: ')}${npsLinks}</p>` : ''}
-    <p class="fine">${T(`车程是从 ${esc(data.origin.name)} 出发、正常路况下的估计。`, `Drive time from ${esc(data.origin.name)} in normal conditions.`)} <a href="https://wsdot.com/travel/real-time/mountainpasses" target="_blank" rel="noopener">${T('WSDOT 山口路况', 'WSDOT mountain passes')}</a></p></section>`;
+    <p class="fine">${T(`车程是从 ${esc(originName())} 出发、正常路况下的估计${originOf()?.id !== data.drive?.origins?.[0]?.id ? '（OpenStreetMap 路线，按 Mercer Island 的实测车程校准）' : ''}。`, `Drive time from ${esc(originName())} in normal conditions${originOf()?.id !== data.drive?.origins?.[0]?.id ? ' (OpenStreetMap routing, calibrated to the checked Mercer Island times)' : ''}.`)} <a href="https://wsdot.com/travel/real-time/mountainpasses" target="_blank" rel="noopener">${T('WSDOT 山口路况', 'WSDOT mountain passes')}</a></p></section>`;
 }
 
 // ▶ on a camera: swap the still for the provider's live player (loaded only on click: video is heavy).
@@ -1131,7 +1146,7 @@ function renderAfd() {
     `<details><summary>${esc(names[k] || k)} · ${esc(fmtTime(v.issued))}</summary><pre>${esc(v.text)}</pre></details>`).join('');
 }
 
-const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 中文翻译: 'Chinese translation', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary', '测试构建（缓存数据）': 'Test build (cached data)', '摄像头（雪场/NPS 页面）': 'Webcams (ski area / NPS pages)', '摄像头（直链）': 'Webcams (direct links)', 天气示意图: 'Weather figures', 'WSDOT 摄像头': 'WSDOT cameras' };
+const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 中文翻译: 'Chinese translation', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary', '测试构建（缓存数据）': 'Test build (cached data)', '摄像头（雪场/NPS 页面）': 'Webcams (ski area / NPS pages)', '摄像头（直链）': 'Webcams (direct links)', 天气示意图: 'Weather figures', '车程（OSRM）': 'Drive times (OSRM)', 'WSDOT 摄像头': 'WSDOT cameras' };
 const err = e => (EN ? String(e).replace(/^未设置 (\S+)/, '$1 not set') : e);
 function renderFoot() {
   $('#weights').innerHTML = [[T('雪况', 'Snow'), 70], [T('能见度 / 天气', 'Visibility / weather'), 30]]
@@ -1328,6 +1343,11 @@ async function load() {
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
 
+document.addEventListener('change', e => {
+  if (e.target.id !== 'origin') return;
+  originId = e.target.value; store.set('wa-origin', originId);
+  render();
+});
 const pickDay = e => {
   const b = e.target.closest('button[data-day], .wkd[data-day]');
   if (!b) return;

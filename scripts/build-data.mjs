@@ -21,6 +21,7 @@ import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { buildFigs } from './figs.mjs';
+import { driveUrl, driveTable } from './drive.mjs';
 import { aiBrief, briefMarkdown } from './ai-brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
@@ -603,6 +604,13 @@ function roundGeom(g) {
   return g ? { type: g.type, coordinates: r(g.coordinates) } : null;
 }
 
+// Drive times from the start points (one OSRM request; the last good table if it fails).
+let drive = null;
+if (cfg.origins?.length) {
+  const zs = cfg.zones.filter(z => z.point && z.driveMin != null);
+  const r = await safe('车程（OSRM）', () => get(driveUrl(cfg.origins, zs), { tries: 2 }));
+  drive = r?.durations ? driveTable(cfg.origins, zs, r.durations) : previous?.drive || null;
+}
 const data = {
   generated: now.toISOString(),
   about: {
@@ -613,6 +621,7 @@ const data = {
     safety: 'Avalanche danger is NWAC\'s forecast. Read the full forecast at https://nwac.us before going; this site does not make go / no-go decisions.',
   },
   origin: cfg.origin,
+  drive,
   days: days.map(d => d.date),
   zones,
   afd,
