@@ -235,7 +235,7 @@ crontab -e
 
 [免安装问雪况](https://xycyx.github.io/snow-condition/#snow-princess)　选好日期和一两个区域，点「打开 ChatGPT」。如果手机没有带上问题，点「复制问题」后粘贴到对话里。链接只包含所选项目和少量公开预报数据。聊天使用你自己的 ChatGPT 额度，按钮不会调用付费 API。网站原有的定时总结仍可按站长的配置使用 Claude。
 
-- **ChatGPT**　如果账户支持上传技能，在网页版下载并检查[技能包](https://xycyx.github.io/snow-condition/snow-princess-skill.zip)，通过 Plugins → Skills → Add → Upload 添加。
+- **ChatGPT**　不用安装：网站上的「问 ChatGPT」会让它直接读工作流说明 https://xycyx.github.io/snow-condition/snow-princess/SKILL.md 和 brief.md 里的数据。自定义技能上传只对部分 ChatGPT 方案开放；如果你的账户支持，在网页版下载并检查[技能包](https://xycyx.github.io/snow-condition/snow-princess-skill.zip)，通过 Plugins → Skills → Add → Upload 添加。
 - **Codex**　在对话中粘贴下面一行安装[同一份技能](skills/snow-princess)。详细查询脚本使用 Python 3.9+ 和公开数据，无需 API 密钥。
 
 ```text

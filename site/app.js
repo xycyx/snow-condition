@@ -72,6 +72,7 @@ const fmtTime = iso => {
   if (!iso) return '—';
   return new Date(iso).toLocaleString(EN ? 'en-US' : 'zh-CN', { timeZone: 'America/Los_Angeles', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit', hour12: false });
 };
+const phone = matchMedia('(max-width:700px)');
 const wdOf = ymd => { const [y, m, d] = ymd.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d)).getUTCDay(); };
 const fmtDay = ymd => {
   const [, m, d] = ymd.split('-').map(Number);
@@ -272,13 +273,13 @@ function renderPick() {
         <h2>${esc(head)}</h2>
         ${(() => { // phones: the first sentences, the rest behind 继续读; wide screens: the whole paragraph
           const sen = String(story || '').match(EN ? /[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g : /[^。！？]+[。！？]?/g) || [];
-          const head = sen.slice(0, 3).join(''), rest = sen.slice(3).join('');
+          const k = phone.matches ? 2 : 3, head = sen.slice(0, k).join(''), rest = sen.slice(k).join('');
           return `<div class="storybox"><p class="story">${esc(head)}${rest.trim() ? `<span class="storyrest">${EN ? ' ' : ''}${esc(rest)}</span>` : ''}</p>${rest.trim() ? `<button type="button" class="storymore" onclick="this.parentElement.classList.toggle('open')"><span class="op">${T('继续读', 'Read on')} ▾</span><span class="cl">${T('收起', 'Collapse')} ▴</span></button>` : ''}</div>`;
         })()}
         <div class="stripw"><div class="strip" role="group" aria-label="${T('未来 7 天', 'Next 7 days')}">${cols}</div>${curve}</div>
         ${halves ? `<div class="legend mini"><span><i class="lg-day"></i>${T('白天', 'day')}</span><span><i class="lg-night"></i>${T('夜间', 'night')}</span><span><b class="fzk">━</b> ${T('冻结高度', 'freezing level')}</span><span>🌧 ${T('有区域下雨', 'rain somewhere')}</span></div>` : ''}
         <p class="slrnote fine"><b>SLR</b>${T('（雪水比）：1 英寸水能下出几英寸雪，比如 10:1 就是 1″ 水 = 10″ 雪。数字越大雪越轻：15:1 以上是轻粉，Cascades 平均约 10:1，8:1 以下又湿又重。', ' (snow-to-liquid ratio): inches of snow from one inch of water; 10:1 means 1″ of water makes 10″ of snow. Higher is lighter: 15:1 and up is light powder, the Cascades average about 10:1, under 8:1 is wet and heavy.')}</p>
-        ${note(`${halves ? T('每天两根柱：<b>白天</b>（6–18 点）和<b class="nt">夜间</b>（18 点–次日 6 点）；顶上是两者合计。深色 = 各区新雪中位数，浅色 = 最多的区域，滑雪海拔。<b class="fzk">橙线</b>：冻结高度（各区中位数，0–8,000 ft，标的是白天的值）。🌧：有区域滑雪海拔可能下雨。彩色小字：SLR。点一天切换。', 'Two bars a day: <b>day</b> (6 am–6 pm) and <b class="nt">night</b> (6 pm–6 am); the number on top is both together. Dark = median new snow across zones, light = the snowiest zone, at skiing elevation. <b class="fzk">Orange line</b>: freezing level (median across zones, 0–8,000 ft; labels are the daytime value). 🌧: rain possible at skiing elevation somewhere. Coloured ratio: snow-to-liquid. Tap a day to switch.') : T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：SLR。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio. Tap a day to switch.')}`, '柱子和橙线怎么看', 'Bars and orange line')}
+        ${note(`${halves ? T('每天两根柱：<b>白天</b>（6–18 点）和<b class="nt">夜间</b>（18 点–次日 6 点）；顶上是两者合计。深色 = 各区新雪中位数，浅色 = 最多的区域，滑雪海拔。<b class="fzk">橙线</b>：冻结高度（各区中位数，0–8,000 ft，标的是白天的值）。🌧：有区域滑雪海拔可能下雨。彩色小字：SLR。点一天切换。', 'Two bars a day: <b>day</b> (6 am–6 pm) and <b class="nt">night</b> (6 pm–6 am); the number on top is both together. Dark = median new snow across zones, light = the snowiest zone, at skiing elevation. <b class="fzk">Orange line</b>: freezing level (median across zones, 0–8,000 ft; labels are the daytime value). 🌧: rain possible at skiing elevation somewhere. Coloured ratio: snow-to-liquid. Tap a day to switch.') : T('柱子：各区新雪中位数（深色）和最多的区域（浅色），滑雪海拔；彩色：SLR。点一天切换。', 'Bars: median new snow across zones (dark) and the snowiest zone (light), at skiing elevation; colour: snow-to-liquid ratio. Tap a day to switch.')}<span class="slrin"><br><b>SLR</b>${T('（雪水比）：1 英寸水能下出几英寸雪。数字越大雪越轻：15:1 以上是轻粉，Cascades 平均约 10:1，8:1 以下又湿又重。', ' (snow-to-liquid ratio): inches of snow from one inch of water. Higher is lighter: 15:1 and up is light powder, the Cascades average about 10:1, under 8:1 is wet and heavy.')}</span>`, '柱子和橙线怎么看', 'Bars and orange line')}
         ${pts ? `<details class="more disc"><summary>${disc?.points?.length ? T('预报员讨论要点 · 天气系统详解', 'Forecaster discussion · how the weather works') : T('预报员讨论要点（关键词提取）', 'Forecaster discussion points (keywords)')}</summary><ul>${pts}</ul>
           ${lesson || figTop || moreHtml ? `<div class="lesson"><h3>${T('看懂这周的天气', 'Understanding this week’s weather')}${EN && lesson && !disc?.lesson?.some(l => l.bodyEn) ? ' <span class="fine">(in Chinese)</span>' : ''}</h3>${figTop ? `<div class="figs">${figTop}</div>` : ''}${lesson}${moreHtml}</div>` : ''}
           ${src.nws?.synopsis && !lesson ? `<p class="en">NWS Seattle: ${esc(src.nws.synopsis)}</p>` : ''}</details>` : ''}
@@ -1298,13 +1299,18 @@ async function updateAsk() {
 }
 ask?.addEventListener('toggle', updateAsk);
 // Put the panel in the right column under the chart (Washington) or above the table (North America).
+// Phones: a one-line button right above the statewide weather. Wide screens: open in the right column.
+let askOpened = false;
 function placeAsk() {
   if (!ask) return;
-  const host = region === 'na' ? $('#na') : $('#pick')?.lastElementChild;
+  if (region === 'na') { const host = $('#na'); if (host && ask.nextElementSibling !== host) host.before(ask); return; }
+  if (phone.matches) { const pick = $('#pick'); if (pick && ask.nextElementSibling !== pick) pick.before(ask); return; }
+  const host = $('#pick')?.lastElementChild;
   if (!host) return;
-  if (region === 'na') { if (ask.nextElementSibling !== host) host.before(ask); }
-  else if (ask.parentElement !== host) host.append(ask);
+  if (ask.parentElement !== host) host.append(ask);
+  if (!askOpened) { askOpened = true; ask.open = true; }
 }
+phone.addEventListener?.('change', placeAsk);
 let scrolledY = false;
 addEventListener('scroll', () => { const s = scrolledY ? scrollY > 40 : scrollY > 160; if (s !== scrolledY) { scrolledY = s; document.body.classList.toggle('scrolled', s); } }, { passive: true });
 if (ask && location.hash === '#snow-princess') ask.open = true;

@@ -310,7 +310,7 @@ The same file is served with the site at `https://xycyx.github.io/snow-condition
 
 [Ask Snow Princess](https://xycyx.github.io/snow-condition/#snow-princess) without installing anything. Select a date and one or two areas, then open ChatGPT. If your app drops the question, copy it and paste into a chat. The link includes your selection and a few public forecast values. ChatGPT usage follows your own account. The button makes no paid API calls. Separately, the scheduled site summary can use the owner's existing Claude configuration.
 
-- **ChatGPT** · If your account supports skill uploads, download the [skill](https://xycyx.github.io/snow-condition/snow-princess-skill.zip), review its files, then use Plugins → Skills → Add → Upload on the web.
+- **ChatGPT** · No install needed: the site's "Ask ChatGPT" button tells ChatGPT to read the workflow at https://xycyx.github.io/snow-condition/snow-princess/SKILL.md and the data in brief.md. Custom skill uploads are only on some ChatGPT plans; if yours supports them, download the [skill](https://xycyx.github.io/snow-condition/snow-princess-skill.zip), review its files, then use Plugins → Skills → Add → Upload on the web.
 - **Codex** · Paste this into a conversation to install the [same skill](skills/snow-princess). The detailed helper uses Python 3.9+ and public data. No API key is required.
 
 ```text

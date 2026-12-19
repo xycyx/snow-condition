@@ -24,6 +24,7 @@ is about 2 MB, more than most fetch tools read:
 ## Snow Princess for ChatGPT, Codex and Claude
 
 Ask without installing: https://xycyx.github.io/snow-condition/#snow-princess
+Workflow (plain text, read it directly): https://xycyx.github.io/snow-condition/snow-princess/SKILL.md
 Download the skill: https://xycyx.github.io/snow-condition/snow-princess-skill.zip
 (source: https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess)
 

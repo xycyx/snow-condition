@@ -71,8 +71,11 @@ def main(argv):
     for s in z.get("stationsNow", []):
         if s.get("snow24In") is not None or s.get("tempF") is not None:
             print(f"  station {s['name']}: 24h snow {v(s.get('snow24In'))}\", {v(s.get('tempF'))}°F, max gust {v(s.get('gustMax24Mph'))} mph ({v(s.get('time'))})")
+    if z.get("recentDays"):
+        print("Recent local days (station-corrected): " + "; ".join(
+            f"{r['date']} {v(r.get('snowIn'))}\"" + (f" {round(r['slr'])}:1" if r.get('slr') else '') for r in z["recentDays"]))
     if z.get("todayAtSkiingElevation"):
-        print("Today by period: " + ", ".join(
+        print(f"By period for {z.get('periodsDate') or 'the first day'} (night = 6 pm the evening before to 6 am): " + ", ".join(
             f"{p['period']} {v(p.get('snowIn'))}\" ({p['source']}{', %d:1' % round(p['slr']) if p.get('slr') else ''})" for p in z["todayAtSkiingElevation"]))
     for d in z["days"][:n]:
         dg = d.get("danger")

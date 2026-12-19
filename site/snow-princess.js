@@ -18,7 +18,18 @@ function summary(z, date, na, now) {
     return label + ' calendar day P10/50/90 ' + [e.p10, e.p50, e.p90].map(num).join('/') + 'in, SLR ' + num(e.slr);
   }
   const d = find(z.days, date);
-  if (!d) return label + ' (no forecast)';
+  if (!d) {
+    // Today after 3 pm: the board has moved on to tomorrow, so give what was measured instead.
+    const r = find(z.recap, date);
+    if (!r) return label + ' (no forecast)';
+    const parts = [label + ' ' + date + ' so far (model hours corrected to station snow)', 'snow ' + num(r.snowIn) + 'in',
+      'SLR ' + num(r.slr), num(r.tMinF) + '-' + num(r.tMaxF) + 'F', 'max gust ' + num(r.gustMax) + 'mph'];
+    if (r.rainIn) parts.push('rain ' + r.rainIn + 'in');
+    const st = (z.nwacStations || []).filter(x => Number.isFinite(x.snow24In)).slice(0, 2)
+      .map(x => x.name + ' ' + x.snow24In + 'in/24h at ' + num(x.snowElev) + 'ft, ' + (x.time || '?'));
+    if (st.length) parts.push('stations ' + st.join('; '));
+    return parts.join(', ');
+  }
   const w = d.wx;
   const night = find(z.halves, previous(date))?.night;
   const day = find(z.halves, date)?.day;
@@ -55,8 +66,8 @@ export function handoff({ feed, zones, date, na, en, focus, now = Date.now() }) 
     'Snow Princess · ' + ask,
     en ? 'Answer in English. Conclusion first, then the evidence (numbers with time, elevation and source) and what could change it. Describe the tradeoffs; do not decide where I should ski, and make no terrain or avalanche safety calls: point me to the official avalanche forecast (NWAC) for that.'
       : '用中文回答。先给结论，再给依据（数字带时间、海拔和来源）和可能让结论变的因素。讲清取舍，但不要替我决定去哪；不判断坡面或雪崩安全，这部分让我看官方雪崩预报（NWAC）。',
-    en ? 'If you can use skills, install the Snow Princess skill for fuller, fresher data: ' + site + 'snow-princess-skill.zip (source: https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess). Otherwise read ' + link + '.'
-      : '如果你能用技能（skill），先装 Snow Princess 技能拿更全、更新的数据：' + site + 'snow-princess-skill.zip（源码：https://github.com/xycyx/snow-condition/tree/main/skills/snow-princess）。不能装就读 ' + link + '。',
+    en ? 'Before answering, read the Snow Princess workflow (plain text, nothing to install): ' + site + 'snow-princess/SKILL.md. Then read the latest data: ' + link + (na ? '' : ' (full data: ' + site + 'data/latest.json)') + '. Separate measured from forecast, and give the data time, elevation, source and uncertainty. If a read fails, say so and do not guess missing numbers.'
+      : '回答前先读 Snow Princess 的工作流说明（纯文本，不用安装）：' + site + 'snow-princess/SKILL.md。再读最新数据：' + link + (na ? '' : '（完整数据：' + site + 'data/latest.json）') + '。区分实测和预报，注明数据时间、海拔、来源和不确定性。读取失败就直说，不要猜缺的数字。',
     'Source: WA backcountry snow by xycyx · ' + link,
   ];
   if (!fresh(feed.generated, now, 12)) {
@@ -74,7 +85,11 @@ export function handoff({ feed, zones, date, na, en, focus, now = Date.now() }) 
 
 export function mount(box, { feed, index, na, en, fmtDay }) {
   const t = (zh, eng) => en ? eng : zh;
-  const dates = na ? feed.zones.find(z => z.days?.length)?.days.map(d => d.date).slice(0, 7) : feed.days;
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+  let dates = na ? feed.zones.find(z => z.days?.length)?.days.map(d => d.date).slice(0, 7) : feed.days;
+  // After 3 pm the board starts at tomorrow; today can still be asked about (what was measured).
+  const addToday = !na && dates?.length && today < dates[0] && feed.zones.some(z => find(z.recap, today));
+  if (addToday) dates = [today, ...dates];
   if (!dates?.length || !feed.zones?.length) {
     box.textContent = t('没有预报数据，请联网刷新。', 'Forecast unavailable. Refresh online.');
     return;
@@ -97,7 +112,9 @@ export function mount(box, { feed, index, na, en, fmtDay }) {
   const areas = feed.zones.map(z => [z.id, z.name]);
   const first = select('ask-first', t('区域', 'Area'), areas, last('ask-first') || (na ? 'whistler' : 'crystal'));
   const other = select('ask-other', t('对比', 'Compare'), [['', t('只看一个', 'None')], ...areas], last('ask-other') ?? '');
-  const day = select('ask-date', t('当地日期', 'Local date'), dates.map(d => [d, fmtDay(d)]), dates[index]);
+  const tomorrow = new Date(Date.parse(today + 'T12:00:00Z') + 24 * hour).toISOString().slice(0, 10);
+  const tag = d => d === today ? t(' · 今天', ' · today') + (addToday ? t('（实测）', ' (measured)') : '') : d === tomorrow ? t(' · 明天', ' · tomorrow') : '';
+  const day = select('ask-date', t('当地日期', 'Local date'), dates.map(d => [d, fmtDay(d) + tag(d)]), dates[index + (addToday ? 1 : 0)]);
   // North America has ensemble snow only, so only the snow questions make sense there.
   const topics = QUESTIONS.map((q, i) => [String(i), en ? q[1] : q[0]]).filter(([i]) => !na || i === '0' || i === '7');
   const focus = select('ask-focus', t('问题', 'Question'), topics, last('ask-focus'));

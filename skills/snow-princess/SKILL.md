@@ -7,6 +7,16 @@ description: "Answer skier snow-condition questions in Chinese or English from x
 
 Help someone answer one ski question on a phone. Use their language, their units and local mountain dates. Give the decision-relevant difference first. Describe the tradeoff without deciding where anyone should ski. Keep data interpretation, access and avalanche context distinct.
 
+## Reading this from the web (nothing installed)
+
+If you opened this file from https://xycyx.github.io/snow-condition/snow-princess/SKILL.md, you cannot run the scripts below. Use this file as the workflow and read the data directly:
+
+1. [brief.md](https://xycyx.github.io/snow-condition/data/brief.md): plain-text digest per zone (stations, recent local days, the next days). Start here.
+2. [brief.json](https://xycyx.github.io/snow-condition/data/brief.json): the same digest as JSON.
+3. [latest.json](https://xycyx.github.io/snow-condition/data/latest.json): full data (~2 MB, hourly models and stations). Read only the fields you need, if your tool can.
+
+If a fetch fails, say so and never guess the missing numbers. The question you were given may carry a few data lines; treat them as a snapshot and check the timestamp.
+
 ## Keep the conversation small
 
 - Carry forward the last candidates, local date(s), part of day, resort vs touring, priorities, constraints and units in this thread. Change just what the next message changes. Reconsider all original candidates when a filter changes. Never claim to have saved preferences across chats.

@@ -1,5 +1,5 @@
 // Offline support: app shell cached on install; data and webcam images network-first with cache fallback.
-const V = 'wa-bc-v57-princess';
+const V = 'wa-bc-v58-today';
 const SHELL = ['./', 'index.html', 'style.css', 'i18n.js', 'snow-princess.js', 'app.js', 'map.js', 'vendor/leaflet/leaflet.js', 'vendor/leaflet/leaflet.css', 'manifest.webmanifest', 'icon.svg'];
 
 self.addEventListener('install', e => {

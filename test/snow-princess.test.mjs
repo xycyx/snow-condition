@@ -38,3 +38,12 @@ test('Snow Princess limits NA to matched calendar ensembles and checks their sep
   z.ensAt = '2026-12-29T12:00:00Z';
   assert.doesNotMatch(handoff(a), /1\/3\/6in/);
 });
+
+test('Snow Princess answers today from measured recap after the board moved to tomorrow, and points to the remote workflow', () => {
+  const z = { ...area, recap: [{ date: '2026-12-31', snowIn: 15.6, slr: 11.8, tMinF: 23, tMaxF: 31, gustMax: 40 }],
+    nwacStations: [{ name: 'Green Valley', snow24In: 7, snowElev: 5940, time: '2026-12-31T16:00:00Z', text: 'NEVER_INCLUDE' }] };
+  const q = handoff({ ...opts, zones: [z], date: '2026-12-31' });
+  assert.match(q, /so far .*snow 15.6in.*Green Valley 7in\/24h at 5940ft/);
+  assert.match(q, /snow-princess\/SKILL\.md/);
+  assert.doesNotMatch(q, /\.zip|NEVER_INCLUDE/);
+});
