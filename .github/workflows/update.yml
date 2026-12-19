@@ -33,9 +33,22 @@ jobs:
         run: |
           if [ "${{ github.event_name }}" != "schedule" ]; then echo run=true >> "$GITHUB_OUTPUT"; exit 0; fi
           g=$(curl -fsSL "https://raw.githubusercontent.com/${{ github.repository }}/data/latest.json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["generated"])') || g=
-          age=$(python3 -c "import sys,datetime as d; g=sys.argv[1]; print(int((d.datetime.now(d.timezone.utc)-d.datetime.fromisoformat(g.replace('Z','+00:00'))).total_seconds()//60) if g else 99999)" "$g")
-          echo "data generated $g, $age min ago"
-          if [ "$age" -ge 300 ]; then echo run=true >> "$GITHUB_OUTPUT"; else echo run=false >> "$GITHUB_OUTPUT"; fi
+          # Run when the data is over 5 h old, or when it predates one of the day's publication times (Pacific):
+          # 6:30 am overnight stations, 3:30 pm NWAC mountain weather (afternoon), 7 pm NWAC avalanche forecast (out after 6 pm).
+          run=$(python3 - "$g" <<'PY'
+          import sys, datetime as d
+          from zoneinfo import ZoneInfo
+          now = d.datetime.now(ZoneInfo('America/Los_Angeles'))
+          g = sys.argv[1]
+          if not g: print('true'); sys.exit()
+          t = d.datetime.fromisoformat(g.replace('Z', '+00:00')).astimezone(now.tzinfo)
+          slots = [now.replace(hour=h, minute=m, second=0, microsecond=0) for h, m in ((6, 30), (15, 30), (19, 0))]
+          due = any(t < s <= now for s in slots)
+          print('true' if due or now - t >= d.timedelta(hours=5) else 'false')
+          print(f'data {t:%m-%d %H:%M}, now {now:%m-%d %H:%M} Pacific', file=sys.stderr)
+          PY
+          )
+          echo "run=$run" >> "$GITHUB_OUTPUT"
   build:
     needs: gate
     if: needs.gate.outputs.run == 'true'
