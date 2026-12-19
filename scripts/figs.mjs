@@ -153,12 +153,18 @@ export async function buildFigs(data, aiIds = [], snapshotDir = null) {
   // Keep a copy of figures marked snapshot (published on the data branch only, to check label positions).
   const snapshots = {};
   if (snapshotDir) for (const id of Object.keys(working).filter(id => FIGS[id].snapshot)) {
-    try {
-      const r = await fetch(working[id], { signal: AbortSignal.timeout(20000) });
-      const ext = (working[id].match(/\.(jpg|gif|png)$/) || [, 'jpg'])[1];
-      await (await import('node:fs/promises')).writeFile(`${snapshotDir}/fig-${id}.${ext}`, Buffer.from(await r.arrayBuffer()));
-      snapshots[id] = `fig-${id}.${ext}`;
-    } catch {}
+    // The answering URL first, then smaller sizes of the same view (same directory).
+    const dir = working[id].replace(/[^/]+$/, '');
+    for (const url of [working[id], ...FIGS[id].urls.filter(u => u !== working[id] && u.startsWith(dir))]) {
+      try {
+        const r = await fetch(url, { signal: AbortSignal.timeout(60000) });
+        if (!r.ok) throw new Error(`HTTP ${r.status}`);
+        const ext = (url.match(/\.(jpg|gif|png)$/) || [, 'jpg'])[1];
+        await (await import('node:fs/promises')).writeFile(`${snapshotDir}/fig-${id}.${ext}`, Buffer.from(await r.arrayBuffer()));
+        snapshots[id] = { file: `fig-${id}.${ext}`, url };
+        break;
+      } catch (e) { console.warn(`  snapshot ${id} ${url}: ${e.message}`); }
+    }
   }
   return { main, more, checked: new Date().toISOString(), working: Object.keys(working), urls: working, snapshots };
 }
