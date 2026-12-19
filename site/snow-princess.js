@@ -41,6 +41,8 @@ function summary(z, date, na, now) {
     '07-16 whiteout ' + num(w?.vis?.whiteout) + '% of hours',
     'ridge mean ' + num(w?.wind?.bands?.top?.mph) + 'mph');
   if (w?.agree?.level === 'poor') parts.push('large model spread');
+  const r = find(z.recap, date);
+  if (r && !r.fc && Number.isFinite(r.snowIn)) parts.push('station-corrected local-day total so far ' + r.snowIn + 'in');
   return parts.join(', ');
 }
 

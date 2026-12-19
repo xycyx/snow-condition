@@ -100,10 +100,11 @@ const safe = async (src, fn) => {
 };
 
 const now = new Date();
-// After 3 pm the touring day is over: show tomorrow and the day after.
+// Today always stays first (what fell and what was measured). After 3 pm the page selects tomorrow by
+// default and the list grows by one day, so there are still 7 days ahead.
 const shift = pacificHour(now) >= 15 ? 1 : 0;
-const NDAYS = 7; // NWAC rates two days; days 3–7 are weather and snow surface only
-const days = Array.from({ length: NDAYS }, (_, i) => dayWindows(now, i + shift));
+const NDAYS = 7 + shift; // NWAC rates two days; later days are weather and snow surface only
+const days = Array.from({ length: NDAYS }, (_, i) => dayWindows(now, i));
 const month = pacificDate(now).m;
 
 // Previous deployed data: reused for the AI summary and for observations when they were not scraped this run.

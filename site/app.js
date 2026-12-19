@@ -59,7 +59,7 @@ const agree = a => a ? `<span class="ag" style="--c:${AGCOL[a.level]}">${esc(EN 
 const hasSafety = () => data.zones.some(z => z.days[day]?.safety != null);
 
 let data = null;
-let day = 0;
+let day = 0, dayPicked = false;
 let sort = 'score';
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } },
@@ -781,7 +781,7 @@ function windGust(w) {
 // ---- Zone detail: 7 days split into day (6–18) and night (18–6), one picture instead of a table. Model medians at
 // the skiing elevation, from halvesOf() in the build. Scrolls sideways on a phone; tap a day to switch.
 function weekChart(z) {
-  const hv = (z.halves || []).slice(0, 7);
+  const hv = (z.halves || []).slice(0, data.days.length);
   if (!hv.some(h => h.day || h.night)) return '';
   const HW = 46, L = 62, W = L + hv.length * 2 * HW + 6; // half-column width, left axis
   const Y = { day: 16, half: 34, snow0: 48, snowH: 110, fz0: 188, fzH: 80, t0: 290, tH: 60, wind: 374, gust: 396, vis: 418, agr: 442 };
@@ -1358,6 +1358,13 @@ async function load() {
     if (!data) { $('#meta').textContent = T('数据加载失败，请联网后重试。', 'Could not load data. Try again when online.'); return; }
   }
   if (data.days.length && day >= data.days.length) day = 0;
+  // First load after 3 pm: today's touring day is over, so start on tomorrow (today stays one tap away).
+  if (!dayPicked) {
+    const now = new Date(), today = now.toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
+    const hr = +now.toLocaleString('en-US', { timeZone: 'America/Los_Angeles', hour: 'numeric', hour12: false }) % 24;
+    const i = data.days.indexOf(today);
+    day = i < 0 ? 0 : Math.min(data.days.length - 1, i + (hr >= 15 ? 1 : 0));
+  }
   render();
   if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView();
 }
@@ -1370,7 +1377,7 @@ document.addEventListener('change', e => {
 const pickDay = e => {
   const b = e.target.closest('button[data-day], .wkd[data-day]');
   if (!b) return;
-  day = +b.dataset.day;
+  day = +b.dataset.day; dayPicked = true;
   render();
 };
 $('#days').addEventListener('click', pickDay);
