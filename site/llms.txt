@@ -17,7 +17,7 @@ is about 2 MB, more than most fetch tools read:
 - [Digest, plain text](https://xycyx.github.io/snow-condition/data/brief.md): big picture, then per zone NWAC bottom line, stations, today by period and the next 4 days (danger, new snow, SLR, freezing level, wind, visibility, ski index and reasons)
 - [Digest, JSON](https://xycyx.github.io/snow-condition/data/brief.json)
 - [Washington data](https://xycyx.github.io/snow-condition/data/latest.json): zones, daily scores and reasons, NWAC forecast text, stations, observations, ensembles, snowpack layers
-- [North America data](https://xycyx.github.io/snow-condition/data/na.json): 43 zones, avalanche danger and ensemble snow
+- [North America data](https://xycyx.github.io/snow-condition/data/na.json): 53 zones (43 backcountry, 10 resort destinations with kind "resort"), avalanche danger and ensemble snow
 - [Same Washington data on GitHub](https://raw.githubusercontent.com/xycyx/snow-condition/data/latest.json)
 - [Field guide (README)](https://github.com/xycyx/snow-condition#readme): see "Using the data from your own AI"
 

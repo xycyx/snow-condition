@@ -1178,7 +1178,7 @@ function renderFoot() {
 // ---------- North America tab (data/na.json, scripts/build-na.mjs) ----------
 let region = store.get('region', 'wa');
 let na = null, naDay = 0, naSort = store.get('na-sort', 'ski'), naMap = null, naLayers = null;
-const REGION_ZH = { AK: '阿拉斯加', BC: '卑诗省', AB: '艾伯塔', QC: '魁北克', WA: '华盛顿', OR: '俄勒冈', CA: '加州', ID: '爱达荷', MT: '蒙大拿', WY: '怀俄明', UT: '犹他', CO: '科罗拉多', NM: '新墨西哥', AZ: '亚利桑那', NH: '新罕布什尔', NY: '纽约' };
+const REGION_ZH = { AK: '阿拉斯加', BC: '卑诗省', AB: '艾伯塔', QC: '魁北克', WA: '华盛顿', OR: '俄勒冈', CA: '加州', ID: '爱达荷', MT: '蒙大拿', WY: '怀俄明', UT: '犹他', CO: '科罗拉多', NM: '新墨西哥', AZ: '亚利桑那', VT: '佛蒙特', NH: '新罕布什尔', NY: '纽约' };
 const REGION_ORDER = Object.keys(REGION_ZH);
 const regionName = r => EN ? r : REGION_ZH[r] || r;
 const naDanger = dg => !dg ? `<span class="fine">${T('无评级', 'no rating')}</span>`
@@ -1212,19 +1212,21 @@ function naMapDraw() {
     const d = z.days[naDay];
     const html = `<div class="namk" style="--c:${icol(d?.ski)}"><span style="color:${icol(d?.ski)}">${d?.ski ?? '—'}</span>${d?.newIn >= 1 ? `<small>${Math.round(d.newIn)}″</small>` : ''}</div>`;
     L.marker([z.lat, z.lon], { icon: L.divIcon({ className: '', html, iconSize: null, iconAnchor: [14, 12] }), title: z.name })
-      .bindPopup(`<b>${esc(z.name)}</b> · ${esc(regionName(z.region))}<br>${T('滑雪指数', 'Ski index')} <b>${d?.ski ?? '—'}</b> · ${T('安全', 'Safety')} <b>${d?.safety ?? '—'}</b><br>${(d?.reasons || []).map(r => `${r.good === false ? '−' : r.good ? '+' : '·'} ${esc(R(r))}`).join('<br>')}${z.av ? `<br><a href="${esc(z.av.link)}" target="_blank" rel="noopener">${esc(z.av.centerName)} · ${esc(z.av.zone)}</a>` : ''}`)
+      .bindPopup(`<b>${esc(z.name)}</b>${resortTag(z)} · ${esc(regionName(z.region))}<br>${T('滑雪指数', 'Ski index')} <b>${d?.ski ?? '—'}</b> · ${T('安全', 'Safety')} <b>${d?.safety ?? '—'}</b><br>${(d?.reasons || []).map(r => `${r.good === false ? '−' : r.good ? '+' : '·'} ${esc(R(r))}`).join('<br>')}${z.av ? `<br><a href="${esc(z.av.link)}" target="_blank" rel="noopener">${esc(z.av.centerName)} · ${esc(z.av.zone)}</a>` : ''}`)
       .addTo(naLayers.pts);
   }
 }
 
 const naMeta = () => { if (na) $('#meta').textContent = T(`雪崩预报更新于 ${fmtTime(na.generated)}（${ago(na.generated)}）· 集合预报每 12 小时更新，上次 ${fmtTime(na.ensFetched)}`, `Avalanche forecasts updated ${fmtTime(na.generated)} (${ago(na.generated)}) · ensembles every 12 h, last ${fmtTime(na.ensFetched)}`); };
+// Ski-resort destinations: weather at the resort; the danger rating is the backcountry forecast around it.
+const resortTag = z => z.kind === 'resort' || z.resortToo ? ` <span class="rtag" title="${T(z.kind === 'resort' ? '雪场：天气按雪场算；雪崩等级是周边野雪的预报，雪场内有巡逻控雪' : '这片野雪区里也有热门雪场', z.kind === 'resort' ? 'Ski resort: weather at the resort; the danger rating is the surrounding backcountry forecast (patrol controls in-bounds)' : 'This backcountry zone also holds a popular resort')}">${T('雪场', 'resort')}</span>` : '';
 function naTable() {
   const rows = naSorted().map(z => {
     const d = z.days[naDay] || {}, e = z.ens[naDay] || {};
     const sl = e.snowLevel?.p50, wd = e.wind;
     const k = e.p50 >= 0.5 ? slrInfo(e.slr) : null;
     const why = (d.reasons || []).filter(r => !/^新雪约|^About .* new snow/.test(r.t)).map(r => `<span class="${r.good === false ? 'b' : r.good ? 'g' : ''}">${esc(R(r))}</span>`).join(' · ');
-    return `<tr><td class="zn"><b>${esc(z.name)}</b><small>${esc(regionName(z.region))} · ${T('滑雪海拔', 'ski elev.')} ${z.skiFt.toLocaleString()} ft</small></td>
+    return `<tr><td class="zn"><b>${esc(z.name)}</b>${resortTag(z)}<small>${esc(regionName(z.region))} · ${T('滑雪海拔', 'ski elev.')} ${z.skiFt.toLocaleString()} ft</small></td>
       <td>${naDanger(d.danger)}${z.av ? `<small class="fine" style="display:block"><a href="${esc(z.av.link)}" target="_blank" rel="noopener">${esc(z.av.center === 'AvCan' ? z.av.centerName : z.av.center)} · ${esc(z.av.zone)}</a></small>` : `<small class="fine" style="display:block">${T('不在预报区内', 'outside forecast areas')}</small>`}</td>
       <td class="n"><span class="big" style="color:${icol(d.safety)}">${d.safety ?? '—'}</span></td>
       <td class="n"><span class="big" style="color:${icol(d.ski)}">${d.ski ?? '—'}</span></td>

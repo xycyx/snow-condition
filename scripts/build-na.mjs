@@ -126,13 +126,16 @@ const fetchEns = process.env.NA_ENS_FORCE === '1' || ensAge >= Number(process.en
 console.log(fetchEns ? 'Fetching ensembles' : `Reusing ensembles from ${previous.ensFetched} (${ensAge.toFixed(1)} h old)`);
 const BATCH = 6;
 const ens = {}, extras = {}, tzOf = {};
-for (let i = 0; fetchEns && !omBlocked && i < zones.length; i += BATCH) {
-  const b = zones.slice(i, i + BATCH);
+// Between full fetches, zones that are new to the list (no previous ensemble) are fetched on their own.
+const need = fetchEns ? zones : zones.filter(z => !prevZ.get(z.id)?.ens?.length);
+if (!fetchEns && need.length) console.log(`New zones: ${need.map(z => z.id).join(', ')}`);
+for (let i = 0; !omBlocked && i < need.length; i += BATCH) {
+  const b = need.slice(i, i + BATCH);
   const lat = b.map(z => z.lat), lon = b.map(z => z.lon), el = b.map(z => z.skiFt / 3.28084);
   const arr = j => Array.isArray(j) ? j : [j];
   const e = await safe('集合预报', async () => arr(await get(ensembleUrl(lat, lon, el, 'auto') + '&past_days=1')));
   const x = await safe('集合预报（山脊风/雪线）', async () => arr(await get(ensExtrasUrl(lat, lon, el, 'auto') + '&past_days=1')));
-  if (i + BATCH < zones.length) await new Promise(r => setTimeout(r, 4000));
+  if (i + BATCH < need.length) await new Promise(r => setTimeout(r, 4000));
   b.forEach((z, k) => {
     if (e?.[k]) { ens[z.id] = parseEnsemble(e[k]); tzOf[z.id] = { tz: e[k].timezone, off: e[k].utc_offset_seconds }; }
     if (x?.[k]) extras[z.id] = parseEnsExtras(x[k], { elevFt: z.skiFt, topFt: z.topFt });
@@ -170,7 +173,7 @@ const outZones = zones.map(z => {
     return { date: e.date, ski: s?.ski ?? null, newIn: s?.newIn ?? null, reasons: s?.reasons || [], danger, safety: naSafety(danger) };
   });
   return {
-    id: z.id, name: z.name, region: z.region, lat: z.lat, lon: z.lon, skiFt: z.skiFt, topFt: z.topFt, tz: t?.tz || null,
+    id: z.id, name: z.name, region: z.region, kind: z.kind || undefined, resortToo: z.resortToo || undefined, lat: z.lat, lon: z.lon, skiFt: z.skiFt, topFt: z.topFt, tz: t?.tz || null,
     av: f ? { center: f.center, centerName: f.centerName, zone: f.name, link: f.link, offSeason: f.offSeason || undefined,
       published: f.center === 'AvCan' ? f.prod?.issued : usProd[f.id]?.published, bottomLine: usProd[f.id]?.bottomLine?.slice(0, 600) || undefined,
       problems: (usProd[f.id]?.problems || []).map(p => p.name) } : null,

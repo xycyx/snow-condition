@@ -125,7 +125,7 @@ Without a Claude summary less than 16 hours old, the big picture falls back to a
 
 ## North America tab
 
-The switch at the top right opens "North America": 43 popular backcountry zones in the US (incl. Alaska) and Canada, built by `scripts/build-na.mjs` into `site/data/na.json`.
+The switch at the top right opens "North America": 43 popular backcountry zones plus 10 resort destinations (Jackson Hole, Big Sky, Palisades Tahoe, Park City, Vail, Aspen Snowmass, Telluride, Steamboat, Revelstoke, Stowe) in the US (incl. Alaska) and Canada, built by `scripts/build-na.mjs` into `site/data/na.json`.
 
 - Avalanche forecasts: every US forecast area from avalanche.org (`map-layer` gives all centers' polygons and today's rating in one call; the areas holding a configured point also get the elevation bands for today and tomorrow), Canada from Avalanche Canada (api.avalanche.ca). Each point's forecast area is found from the polygons.
 - Weather: ECMWF / GEFS ensembles (Open-Meteo, six points per request). To stay within Open-Meteo's limits the ensembles are fetched at most every 12 hours (ECMWF/GEFS only update twice a day); runs in between reuse the deployed na.json, and on the hourly limit the run stops and keeps the previous data for the zones it missed.
