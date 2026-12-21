@@ -52,3 +52,11 @@ test('alerts: recent collisions near the point only', () => {
   assert.equal(a.crashes, 1);
   assert.equal(a.recent[0].road, 'I-5');
 });
+
+test('Scanweb local time without an offset is Pacific', () => {
+  const s = parseScanweb([{ StationId: '   ', StationName: 'X', Latitude: 47, Longitude: -122, Elevation: 10, ReadingTime: '2026-12-20T21:15:00',
+    AirTemperature: -1, RelativeHumidty: 90, SurfaceMeasurements: [{ SurfaceTemperature: -1.3, RoadFreezingTemperature: null }] }], Date.parse('2026-12-21T05:30:00Z'));
+  assert.equal(s.length, 1);
+  assert.equal(s[0].time, '2026-12-21T05:15:00.000Z');
+  assert.equal(s[0].id, 'X');
+});

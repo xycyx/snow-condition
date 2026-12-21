@@ -13,7 +13,13 @@ const fOf = c => (c == null || !Number.isFinite(+c) ? null : Math.round((+c * 9 
 const msDate = s => { // WCF "/Date(1734567890000-0800)/" or ISO
   if (!s) return null;
   const m = String(s).match(/Date\((-?\d+)/);
-  const t = m ? +m[1] : Date.parse(s);
+  let t = m ? +m[1] : Date.parse(s);
+  // Scanweb gives local Pacific time with no offset ("2026-12-20T21:15:00"): read it as Pacific.
+  if (!m && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(String(s))) {
+    const u = Date.parse(s + 'Z'), d = new Date(u);
+    const off = (Date.parse(d.toLocaleString('en-US', { timeZone: 'UTC' })) - Date.parse(d.toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })));
+    t = u + off;
+  }
   return Number.isFinite(t) ? new Date(t).toISOString() : null;
 };
 // Dew point (°F) from air temperature (°F) and relative humidity (%), Magnus formula.
@@ -34,7 +40,7 @@ export function parseScanweb(list, now = Date.now()) {
     const fz = surf.map(m => fOf(m.RoadFreezingTemperature)).filter(v => v != null && v > 0 && v <= 33);
     const airF = fOf(s.AirTemperature), rh = s.RelativeHumidty ?? null;
     return {
-      id: s.StationId || String(s.WeatherStationId), name: s.StationName, lat: +s.Latitude, lon: +s.Longitude,
+      id: (s.StationId || '').trim() || String(s.WeatherStationId ?? s.StationName), name: s.StationName, lat: +s.Latitude, lon: +s.Longitude,
       elevFt: s.Elevation != null ? Math.round(s.Elevation * 3.281) : null, time,
       surfF, freezeF: fz.length ? Math.max(...fz) : null, airF, rh, dewF: dewF(airF, rh),
       p3mm: s.PrecipitationPast3Hours ?? null, p12mm: s.PrecipitationPast12Hours ?? null,

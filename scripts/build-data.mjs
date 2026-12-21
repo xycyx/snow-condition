@@ -620,8 +620,7 @@ if (cfg.origins?.length) {
 let roads = null;
 {
   const swList = Array.isArray(scanweb) ? scanweb : Array.isArray(scanweb?.value) ? scanweb.value : [];
-  { const x = swList.find(v => v?.SurfaceMeasurements?.length) || swList[0]; // shape check (public readings, no key)
-    console.log(`  [路面] Scanweb ${Array.isArray(scanweb) ? 'array' : typeof scanweb} ${swList.length}; sample ${JSON.stringify(x)?.slice(0, 700)}`); }
+  console.log(`  [路面] Scanweb ${swList.length} 条`);
   const st = parseScanweb(swList, now.getTime());
   const conds = [...new Set(st.flatMap(x => x.cond))].sort((a, b) => a - b);
   console.log(`  [路面] ${st.length} WSDOT 路面传感器站，路面状况代码 ${conds.join(',') || '—'}`);
