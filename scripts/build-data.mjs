@@ -22,6 +22,7 @@ import { mergeHistory, stormStats } from './storm.mjs';
 import { weatherBrief } from './brief.mjs';
 import { buildFigs } from './figs.mjs';
 import { driveUrl, driveTable } from './drive.mjs';
+import { parseScanweb, nearby, areaSummary, refreeze, alertsNear } from './roads.mjs';
 import { aiBrief, briefMarkdown } from './ai-brief.mjs';
 import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
@@ -133,11 +134,14 @@ await Promise.all(nwacNeeded.map(async n => {
 }));
 
 // ---- WSDOT ----
-let passes = [], cams = [];
+let passes = [], cams = [], scanweb = [], hwAlerts = [];
 if (WSDOT) {
   const p = await safe('WSDOT 山口', () => get(`https://wsdot.wa.gov/Traffic/api/MountainPassConditions/MountainPassConditionsREST.svc/GetMountainPassConditionsAsJson?AccessCode=${WSDOT}`));
   passes = (p || []).map(parsePass);
   cams = (await safe('WSDOT 摄像头', () => get(`https://wsdot.wa.gov/Traffic/api/HighwayCameras/HighwayCamerasREST.svc/GetCamerasAsJson?AccessCode=${WSDOT}`))) || [];
+  // Road-weather stations (pavement temperature) and highway alerts, for the road-ice summary.
+  scanweb = (await safe('WSDOT 路面气象站', () => get(`https://wsdot.wa.gov/traffic/api/api/Scanweb?AccessCode=${WSDOT}`, { tries: 2 }))) || [];
+  hwAlerts = (await safe('WSDOT 交通事件', () => get(`https://wsdot.wa.gov/Traffic/api/HighwayAlerts/HighwayAlertsREST.svc/GetAlertsAsJson?AccessCode=${WSDOT}`, { tries: 2 }))) || [];
 } else {
   status['WSDOT 山口'] = { ok: 0, fail: 0, errors: ['未设置 WSDOT_ACCESS_CODE'], errorsEn: ['WSDOT_ACCESS_CODE not set'] };
 }
@@ -612,11 +616,37 @@ if (cfg.origins?.length) {
   const r = await safe('车程（OSRM）', () => get(driveUrl(cfg.origins, zs), { tries: 2 }));
   drive = r?.durations ? driveTable(cfg.origins, zs, r.durations) : previous?.drive || null;
 }
+// ---- Road ice: pavement sensors near each start point and each zone's access road, plus the next hours ----
+let roads = null;
+{
+  const st = parseScanweb(Array.isArray(scanweb) ? scanweb : [], now.getTime());
+  const conds = [...new Set(st.flatMap(x => x.cond))].sort((a, b) => a - b);
+  console.log(`  [路面] ${st.length} WSDOT 路面传感器站，路面状况代码 ${conds.join(',') || '—'}`);
+  const os = cfg.origins || [];
+  let wx = [];
+  if (os.length) {
+    const u = 'https://api.open-meteo.com/v1/forecast?' + new URLSearchParams({ latitude: os.map(o => o.lat).join(','), longitude: os.map(o => o.lon).join(','),
+      hourly: 'temperature_2m,precipitation,snowfall,cloud_cover', temperature_unit: 'fahrenheit', precipitation_unit: 'inch', timezone: 'GMT', past_hours: '12', forecast_hours: '18' });
+    const r = await safe('路面（未来几小时）', () => get(u, { tries: 2 }));
+    wx = Array.isArray(r) ? r : r ? [r] : [];
+  }
+  if (st.length || wx.length) roads = {
+    fetched: now.toISOString(),
+    origins: Object.fromEntries(os.map((o, i) => {
+      const h = wx[i]?.hourly;
+      const hw = h ? { time: h.time, t: h.temperature_2m, p: h.precipitation, snow: h.snowfall, cloud: h.cloud_cover } : null;
+      return [o.id, { area: areaSummary(nearby(st, [o.lat, o.lon], 25, 1500)), wx: refreeze(hw, now.toISOString()), alerts: alertsNear(hwAlerts, [o.lat, o.lon], 25, now.getTime()) }];
+    })),
+    zones: Object.fromEntries(cfg.zones.map(z => [z.id, areaSummary(nearby(st, z.camCenter || z.point, 30), 3)])),
+  };
+}
+
 // Test builds reuse cached responses: keep the time of the last real fetch, so the page, the digest and the
 // scheduled-run gate don't take a rebuild of old data for fresh data.
 const data = {
   generated: CACHE_MAX_MS && previous?.generated ? previous.generated : now.toISOString(),
   builtAt: now.toISOString(),
+  roads,
   about: {
     site: 'https://xycyx.github.io/snow-condition/', repo: 'https://github.com/xycyx/snow-condition', guide: 'https://xycyx.github.io/snow-condition/llms.txt',
     credit: 'WA backcountry snow by xycyx (https://xycyx.github.io/snow-condition/, https://github.com/xycyx/snow-condition). Credit it and the original sources (NWAC / avalanche.org, NWS, Open-Meteo, NRCS SNOTEL, WSDOT) when you use this data.',

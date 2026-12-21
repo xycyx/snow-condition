@@ -313,6 +313,7 @@ function zoneSummary(z, d, rank) {
         <span><span class="k">${wx.windMph != null ? T('山脊风', 'Ridge') : T('阵风', 'Gusts')}</span>${num(wx.windMph ?? (gust < 0 ? null : gust), ' mph')}</span>
         ${(dm => dm != null ? `<span title="${esc(T(`从 ${originName()} 出发`, `from ${originName()}`))}"><span class="k">🚗</span>${Math.floor(dm / 60)}:${String(dm % 60).padStart(2, '0')}</span>` : '')(driveFor(z, d))}
         ${road && road !== T('无限制', 'open') ? `<span><span class="k">${T('山口', 'Pass')}</span>${esc(road)}</span>` : ''}
+        ${(() => { const zi = data.roads?.zones?.[z.id]; return day <= 1 && zi && ['ice', 'frost', 'cold'].includes(zi.worst) && Date.now() - Date.parse(data.roads.fetched) < 12 * 3600e3 ? `<span title="${T('WSDOT 路面温度传感器', 'WSDOT pavement sensors')}"><span class="k">🧊</span>${T(`路面 ${Math.round(zi.minSurfF)}°F`, `road ${Math.round(zi.minSurfF)}°F`)}</span>` : ''; })()}
       </div>
     </div>
     <div class="score${d.blocked ? ' closed' : ''}">
@@ -1029,6 +1030,8 @@ function roadSection(z, d) {
   } else {
     body = `<p class="mute">${data.status['WSDOT 山口']?.errors?.[0]?.includes('WSDOT_ACCESS_CODE') ? T('还没有设置 WSDOT access code。', 'WSDOT access code not set.') : T('这个区域没有对应的 WSDOT 山口数据。', 'No WSDOT pass data for this zone.')}</p>`;
   }
+  const zi = data.roads?.zones?.[z.id];
+  if (zi && Date.now() - Date.parse(data.roads.fetched) < 12 * 3600e3) body += `<p class="fine" style="margin-top:8px">${T(`路面温度 · WSDOT 道路气象站（30 km 内，${esc(fmtTime(data.roads.fetched))}）`, `Pavement temperature · WSDOT road-weather stations (within 30 km, ${esc(fmtTime(data.roads.fetched))})`)}</p><ul class="icel">${iceRows(zi.stations)}</ul>`;
   return `<section><h3>${T('路况', 'Roads')}</h3>${body}
     ${notes.length ? reasonsHtml(notes) : ''}
     ${nps}
@@ -1161,7 +1164,7 @@ function renderAfd() {
     `<details><summary>${esc(names[k] || k)} · ${esc(fmtTime(v.issued))}</summary><pre>${esc(v.text)}</pre></details>`).join('');
 }
 
-const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 中文翻译: 'Chinese translation', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary', '测试构建（缓存数据）': 'Test build (cached data)', '摄像头（雪场/NPS 页面）': 'Webcams (ski area / NPS pages)', '摄像头（直链）': 'Webcams (direct links)', 天气示意图: 'Weather figures', '车程（OSRM）': 'Drive times (OSRM)', 'WSDOT 摄像头': 'WSDOT cameras' };
+const STATUS_EN = { NWAC: 'NWAC', 'WSDOT 山口': 'WSDOT passes', NWS: 'NWS', 'NWS 预报讨论': 'NWS discussions', 气象站: 'Synoptic stations', SNOTEL: 'SNOTEL', 'NWAC 山地天气': 'NWAC mountain weather', 'NWAC 气象站': 'NWAC stations', 'Open-Meteo 模型': 'Open-Meteo models', 'Windy 模型': 'Windy models', 雪面历史: 'Surface history', 集合预报: 'Ensembles', '集合预报（山脊风/雪线）': 'Ensembles (ridge wind / snow level)', 'NWAC 用户观测': 'NWAC observations', 中文翻译: 'Chinese translation', 分层风: 'Wind by elevation', 'AI 总结': 'AI summary', '测试构建（缓存数据）': 'Test build (cached data)', '摄像头（雪场/NPS 页面）': 'Webcams (ski area / NPS pages)', '摄像头（直链）': 'Webcams (direct links)', 天气示意图: 'Weather figures', '车程（OSRM）': 'Drive times (OSRM)', 'WSDOT 摄像头': 'WSDOT cameras', 'WSDOT 路面气象站': 'WSDOT road-weather stations', 'WSDOT 交通事件': 'WSDOT highway alerts', '路面（未来几小时）': 'Road ice (next hours)' };
 const err = e => (EN ? String(e).replace(/^未设置 (\S+)/, '$1 not set') : e);
 function renderFoot() {
   $('#weights').innerHTML = [[T('雪况', 'Snow'), 70], [T('能见度 / 天气', 'Visibility / weather'), 30]]
@@ -1337,10 +1340,45 @@ $('#na').addEventListener('click', e => {
 });
 
 const aiLabel = a => a?.source === 'local' ? `${a.model || 'AI'}${T('（本地运行）', ' (run locally)')}` : 'Claude';
+// ---- Road ice near the chosen start point (WSDOT pavement sensors + the next hours), shown only when it matters ----
+const ICE = {
+  ice: ['可能结冰', 'Ice likely', 'bad'], frost: ['结霜 / 黑冰', 'Frost / black ice', 'bad'], cold: ['路面低于冰点（湿了就结冰）', 'Below freezing (ice where wet)', 'warn'],
+  watch: ['接近冰点', 'Near freezing', 'warn'], ok: ['正常', 'OK', ''],
+};
+const iceTag = r => r && ICE[r] ? `<span class="icetag ${ICE[r][2]}">${T(ICE[r][0], ICE[r][1])}</span>` : '';
+const hourOf = t => t ? new Date(/Z$/.test(t) ? t : t + 'Z').toLocaleString(EN ? 'en-US' : 'zh-CN', { timeZone: 'America/Los_Angeles', weekday: 'short', hour: 'numeric', hour12: EN }) : '';
+const iceRows = list => (list || []).map(s => `<li><b>${esc(s.name)}</b>${s.elevFt != null ? ` <span class="fine">${ftx(s.elevFt)} ft${s.km != null ? ` · ${s.km} km` : ''}</span>` : ''} · ${T('路面', 'pavement')} <b>${Math.round(s.surfF)}°F</b>${s.freezeF != null && s.freezeF < 31.5 ? ` <span class="fine">（${T('有融雪剂，冰点', 'treated, freezes at')} ${Math.round(s.freezeF)}°F）</span>` : ''}${s.airF != null ? ` · ${T('气温', 'air')} ${Math.round(s.airF)}°F` : ''} ${iceTag(s.risk)}</li>`).join('');
+function renderRoadIce() {
+  const box = $('#roadice');
+  if (!box) return;
+  const R = data.roads, o = originOf(), r = o && R?.origins?.[o.id];
+  const a = r?.area, w = r?.wx, al = r?.alerts;
+  const sev = ['ice', 'frost'].includes(a?.worst) || w?.level === 'refreeze' ? 2 : ['cold', 'watch'].includes(a?.worst) || w?.level || (al?.crashes ?? 0) >= 3 ? 1 : 0;
+  const old = !R || Date.now() - Date.parse(R.fetched) > 12 * 3600e3;
+  if (!sev || old) { box.hidden = true; box.innerHTML = ''; return; }
+  const chips = [a ? `${T('路面最低', 'coldest pavement')} ${Math.round(a.minSurfF)}°F` : '',
+    w?.freezeAt ? T(`${hourOf(w.freezeAt)}起气温到冰点`, `air at freezing from ${hourOf(w.freezeAt)}`) : '',
+    al?.crashes ? T(`WSDOT 事故 ${al.crashes} 起`, `${al.crashes} WSDOT crash alerts`) : ''].filter(Boolean);
+  const why = [];
+  if (w?.level === 'refreeze') why.push(T(`过去 12 小时有降水 ${w.wet12In}″${w.snow12In ? `（雪 ${w.snow12In}″）` : ''}，气温${hourOf(w.freezeAt)}降到冰点以下（最低约 ${w.minF}°F）：路上的积水、雪泥和被压实的雪会再冻成冰，常常是透明的薄冰（黑冰），看起来只是湿路面。${w.clearing ? '之后转晴，路面散热更快、冻得更硬。' : ''}`,
+    `${w.wet12In}″ of precipitation in the last 12 h${w.snow12In ? ` (${w.snow12In}″ as snow)` : ''}, then the air drops below freezing from ${hourOf(w.freezeAt)} (low about ${w.minF}°F): water, slush and packed snow left on the road refreeze, often as clear thin ice (black ice) that looks like a wet road.${w.clearing ? ' Clearing skies after that let the pavement cool faster.' : ''}`));
+  if (w?.level === 'snow') why.push(T('正在下接近 32°F 的湿雪：落在路上先化成雪泥和水膜，车一压就变成滑的压实雪。', 'Wet snow near 32°F is falling: it turns to slush and a water film on the road, and packs into slick snow under traffic.'));
+  if (w?.level === 'cold') why.push(T(`气温会降到 ${w.minF}°F：融雪、洒水和背阴处的水会结冰。`, `The air drops to ${w.minF}°F: melt-off, spray and shaded wet spots will freeze.`));
+  why.push(T('桥面、高架、匝道、树荫和水边最先结冰（上下都散热）；坡道、弯道和红绿灯前最容易打滑。', 'Bridges, overpasses, ramps, shade and waterfronts freeze first (they lose heat from above and below); hills, curves and intersections are where cars slide.'));
+  box.className = 'roadice wa-only sev' + sev;
+  box.innerHTML = `<summary><b>🧊 ${T(`路面结冰风险 · ${esc(originName())}周边`, `Road ice · around ${esc(originName())}`)}</b>${a ? ' ' + iceTag(a.worst) : ''}${chips.length ? ` <span class="fine">${esc(chips.join(' · '))}</span>` : ''} <span class="more">▾</span></summary>
+    <div class="rib"><ul class="why">${why.map(x => `<li>${esc(x)}</li>`).join('')}</ul>
+    ${a ? `<p class="fine">${T(`WSDOT 道路气象站（路面温度传感器），${a.n} 个站在 25 km 内，最冷的几个：`, `WSDOT road-weather stations (pavement sensors), ${a.n} within 25 km; the coldest:`)}</p><ul class="icel">${iceRows(a.stations)}</ul>` : ''}
+    ${al?.recent?.length ? `<p class="fine">${T('最近的 WSDOT 交通事件：', 'Recent WSDOT alerts:')}</p><ul class="icel">${al.recent.map(x => `<li><span class="en">${esc(x.road ? x.road + ': ' : '')}${esc(x.head)}</span>${x.start ? ` <span class="fine">${esc(fmtTime(x.start))}</span>` : ''}</li>`).join('')}</ul>` : ''}
+    <p class="fine">${T(`快照：${esc(fmtTime(R.fetched))}（${ago(R.fetched)}），路况变化很快，出门前看`, `Snapshot ${esc(fmtTime(R.fetched))} (${ago(R.fetched)}); roads change fast, check`)} <a href="https://wsdot.com/travel/real-time/map/" target="_blank" rel="noopener">WSDOT ${T('实时路况地图', 'real-time map')}</a>${T('。按规则估计，不是路面模型；“有融雪剂”的冰点来自传感器测到的路面化学品。', '. Rule-based, not a pavement model; the treated freezing point comes from the sensor’s reading of the chemical on the road.')}</p></div>`;
+  box.hidden = false;
+}
+
 function render() {
   if (region !== 'na') updateAsk();
   renderHeader();
   renderPick();
+  renderRoadIce();
   placeAsk();
   try { window.mapRender?.(data, day); } catch (e) { console.warn('map', e); }
   renderOutlook();
