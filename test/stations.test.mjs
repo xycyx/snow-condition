@@ -183,3 +183,17 @@ test('boardTotal with the depth cap drops runs of error values (Mt Baker 12/19)'
   const cap = 12 * 1.5 + 6;
   assert.equal(boardTotal(b.map(v => v > cap ? null : v)), 16);
 });
+
+test('boardPeriods: the board replaces a gauge total that wind cut short', async () => {
+  const { boardPeriods } = await import('../scripts/snowpack.mjs');
+  const { boardRise } = await import('../scripts/nwac-stations.mjs');
+  const t = h => new Date(Date.UTC(2026, 11, 21, h)).toISOString();
+  // Board cleared at 18Z the day before (7 → 1), then 10″ overnight, 1 spike.
+  const rows = [[t(-7), 0, 0, 0, 0, 7], [t(-6), 0, 0, 0, 0, 1], [t(2), 0, 0, 0, 0, 10], [t(6), 0, 0, 0, 0, 40], [t(8), 0, 0, 0, 0, 12], [t(14), 0, 0, 0, 0, 13]];
+  const pers = [{ key: 'night', from: t(2), to: t(14), src: 'obs', snowIn: 4, sweIn: 0.21, slr: 16 }, { key: 'pm', from: t(20), to: t(26), src: 'fc', snowIn: 1 }];
+  const out = boardPeriods(pers, rows, 'Board', Date.parse(t(15)), boardRise);
+  assert.equal(out[0].snowIn, 4); // 10 → 12 → 13 = 3″: the gauge's 4″ stands
+  const out2 = boardPeriods([{ ...pers[0], snowIn: 1 }], rows, 'Board', Date.parse(t(15)), boardRise);
+  assert.equal(out2[0].snowIn, 3); assert.equal(out2[0].board, 'Board'); assert.equal(out2[0].slr, null);
+  assert.deepEqual(out[1], pers[1]);
+});

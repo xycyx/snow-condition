@@ -632,7 +632,7 @@ function timeline(z) {
     const r1 = v => v >= 3 ? Math.round(v) : v;
     const span = p.snowFrom && !(hh(p.snowFrom) === hh(p.from) && hh(p.snowTo) === hh(p.to)) ? ` · ${T(`${hh(p.snowFrom)}–${hh(p.snowTo)} 点`, `${hh(p.snowFrom)}–${hh(p.snowTo)}h`)}` : '';
     const snow = p.snowIn >= 0.5
-      ? `<b>${r1(p.snowIn)}″</b> ${p.slr ? slrTag(p.slr, true) : ''}<br><span class="fine">SWE ${p.sweIn}″${span}</span>`
+      ? `<b>${r1(p.snowIn)}″</b> ${p.slr ? slrTag(p.slr, true) : ''}<br><span class="fine">${p.board ? T(`${esc(p.board)} 新雪板；雨量计 SWE ${p.sweIn}″ 在大风里接少了`, `${esc(p.board)} snow board; the gauge's ${p.sweIn}″ SWE undercatches in wind`) : `SWE ${p.sweIn}″${span}`}</span>`
       : `<span class="fine">${p.snowIn > 0 ? T('零星', 'trace') : '—'}</span>`;
     const rain = p.rainIn >= 0.05 ? `<br><span class="bad">${T('雨', 'rain')} ${p.rainIn}″</span>` : '';
     const sky = p.sunHrs >= 1 ? `☀ ${p.sunHrs}h` : p.cloud != null ? (p.cloud >= 90 ? '☁' : p.cloud >= 50 ? '⛅' : '🌤') : '—';

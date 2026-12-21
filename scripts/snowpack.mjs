@@ -453,3 +453,24 @@ export function periods(hrs, windows, now) {
     };
   }).filter(Boolean);
 }
+
+/**
+ * Past parts of the period windows from the station snow board. Gauges lose much of the snow in strong wind, so
+ * when the board (rises summed, clearings followed) shows more than the gauge-corrected model, the board wins and
+ * the snow-to-liquid ratio is left out (the water no longer matches it).
+ * rows: [[iso, temp, depth, pcp, gust, board], ...] → the same periods, with { boardIn, board: name } where used
+ */
+export function boardPeriods(pers, rows, name, now, rise) {
+  const R = (rows || []).map(r => [Date.parse(r[0]), r[5]]).filter(r => r[1] != null);
+  if (!R.length) return pers;
+  return pers.map(p => {
+    if (!p || p.src === 'fc') return p;
+    const t0 = Date.parse(p.from), t1 = Math.min(Date.parse(p.to), now);
+    const base = R.filter(r => r[0] <= t0).pop();
+    const v = [base, ...R.filter(r => r[0] > t0 && r[0] <= t1)].filter(Boolean).map(r => r[1]);
+    if (v.length < 2) return p;
+    const b = rise(v)?.sum;
+    if (b == null || b < (p.snowIn || 0) + 1) return p;
+    return { ...p, snowIn: Math.round(b * 10) / 10, slr: null, boardIn: Math.round(b * 10) / 10, board: name };
+  });
+}

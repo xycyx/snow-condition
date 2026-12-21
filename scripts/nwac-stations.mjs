@@ -65,14 +65,21 @@ export function densityLabel(pct) {
  * Never less than the last reading.
  */
 export function boardTotal(raw) {
+  const r = boardRise(raw);
+  return r == null ? null : Math.max(r.sum, r.lastV);
+}
+
+/** New snow on the board over a run of hourly readings (spikes dropped, clearings followed) → { sum, lastV } or null. */
+export function boardRise(raw) {
   // Drop one-hour spikes (e.g. 12, 46, 14): far above both neighbours, so not snowfall and not a clearing.
   const vals = raw.map((v, i) => {
     if (v == null) return v;
     let a = null, b = null;
     for (let k = i - 1; k >= 0; k--) if (raw[k] != null) { a = raw[k]; break; }
     for (let k = i + 1; k < raw.length; k++) if (raw[k] != null) { b = raw[k]; break; }
-    if (a == null || b == null) return v;
-    const m = Math.max(a, b);
+    if (a == null) return v;
+    // The newest reading has nothing after it to confirm a jump: judge it by the one before.
+    const m = b == null ? a : Math.max(a, b);
     return v - m > 6 && v > 1.5 * m + 2 ? null : v;
   });
   let prev = null, sum = 0, lastV = null;
@@ -84,7 +91,7 @@ export function boardTotal(raw) {
     else if (v < prev && v <= prev / 2) sum += Math.max(0, v); // cleared, then v fell since
     prev = v;
   }
-  return lastV == null ? null : Math.max(sum, lastV);
+  return lastV == null ? null : { sum, lastV };
 }
 
 /** Summarise one station table. */

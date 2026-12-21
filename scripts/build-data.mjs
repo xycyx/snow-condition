@@ -13,7 +13,7 @@ import {
   npsGate,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
-import { parseStationPage, summariseStation } from './nwac-stations.mjs';
+import { parseStationPage, summariseStation, boardRise } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
 import { collectTexts } from './translate.mjs';
@@ -24,7 +24,7 @@ import { buildFigs } from './figs.mjs';
 import { driveUrl, driveTable } from './drive.mjs';
 import { parseScanweb, nearby, areaSummary, refreeze, alertsNear } from './roads.mjs';
 import { aiBrief, briefMarkdown } from './ai-brief.mjs';
-import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods } from './snowpack.mjs';
+import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods, boardPeriods } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals, ensExtrasUrl, parseEnsExtras } from './ensemble.mjs';
@@ -568,7 +568,9 @@ const zones = cfg.zones.map(z => {
     // Today in four windows (last night, morning, afternoon, tonight): station-corrected past, then forecast.
     today: H.length ? (() => {
       const [y, m, dd] = days[0].date.split('-').map(Number), P = h => pacificTime(y, m, dd, h);
-      return periods(HF, [{ key: 'night', t0: P(-6), t1: P(6) }, { key: 'am', t0: P(6), t1: P(12) }, { key: 'pm', t0: P(12), t1: P(18) }, { key: 'eve', t0: P(18), t1: P(30) }], now.getTime());
+      const pers = periods(HF, [{ key: 'night', t0: P(-6), t1: P(6) }, { key: 'am', t0: P(6), t1: P(12) }, { key: 'pm', t0: P(12), t1: P(18) }, { key: 'eve', t0: P(18), t1: P(30) }], now.getTime());
+      // The snow board beats the gauge in wind (Crystal 12/21: gauge 0.21″ SWE ≈ 4″, board 8″ overnight).
+      return obsSt && !obsSt.snowDerived ? boardPeriods(pers, weekRows[obsSt.slug] || obsSt.hourly, obsSt.name, now.getTime(), boardRise) : pers;
     })() : [],
     recap: H.length ? recapDays(HF, d => pacificDay(d), now.getTime() - 7 * 864e5, H[H.length - 1].t)
       .map(r => r.date > pacificDay(now) ? { ...r, fc: true } : r) : [],
