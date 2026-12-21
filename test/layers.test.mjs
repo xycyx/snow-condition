@@ -123,3 +123,11 @@ test('periods: past hours marked observed, sums, SLR, snow times and sunshine', 
   assert.equal(a.snowFrom, new Date(T0 - HOUR).toISOString()); assert.equal(a.snowTo, new Date(H[3].t).toISOString());
   assert.equal(b.src, 'fc'); assert.equal(b.snowIn, 0); assert.equal(b.slr, null); assert.equal(b.sunHrs, 4); assert.equal(b.gustMax, 21);
 });
+
+test('layers: ridge wind or a station gust marks the newest snow even when the 10 m model gust is weak', () => {
+  const base = o => { const H = scenario().map(h => ({ ...h, gust: Math.min(h.gust, 20) })); return H.map((h, i) => (i > 85 && i < 92 ? { ...h, ...o } : h)); };
+  const flagged = H => snowpackAt(H, H[H.length - 1].t, { depthIn: 60 }).layers[0].flags.includes('wind');
+  assert.equal(flagged(base({})), false);
+  assert.equal(flagged(base({ ridge: 26 })), true);
+  assert.equal(flagged(base({ obsGust: 52 })), true);
+});

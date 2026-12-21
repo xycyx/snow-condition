@@ -2,7 +2,7 @@
 // skiing elevation and stacks each snowfall as a layer, settling it hour by hour. Rain and melt make
 // crusts; clear calm nights grow surface hoar and near-surface facets on the surface of the day, which
 // become buried weak layers when the next snow covers them. Wind during or just after a snowfall
-// (gusts of 40 mph or more for 3 hours) marks the layer as wind-affected on exposed slopes. This is a
+// (3 windy hours: ridge wind ≥ 20 mph, or a model or station gust ≥ 40 mph; snowpack.mjs windyHour) marks the layer as wind-affected on exposed slopes. This is a
 // sheltered, flat-ish slope at the skiing elevation: a sketch of the layering, not a snow pit.
 //
 // Past hours come corrected by the NWAC stations (snowpack.mjs blendStations). Each layer remembers the
@@ -26,6 +26,8 @@
 // (e-folding 0.4 m) toward 0 °C at the ground, which is how a seasonal pack behaves.
 // The older, ad hoc relaxation scheme is kept as scheme 'relax' for comparison
 // (test/settlement-validation.mjs checks both against SNOTEL depth sensors).
+
+import { windyHour } from './snowpack.mjs';
 
 const HOUR = 3600e3;
 const r1 = v => Math.round(v * 10) / 10;
@@ -93,9 +95,9 @@ export function replay(hrs, T, { cutAt = null, from = null, init = null, scheme 
     }
     // Wind on the newest snow (during the storm or within a day after it).
     const ts = topSnow();
-    if (ts && top() === ts && h.gust != null && h.t - ts.t1 <= 24 * HOUR) {
-      ts.gustMax = Math.max(ts.gustMax, h.gust);
-      if (h.gust >= 40) ts.windHrs = (ts.windHrs || 0) + 1;
+    if (ts && top() === ts && h.t - ts.t1 <= 24 * HOUR) {
+      ts.gustMax = Math.max(ts.gustMax, h.gust ?? 0, h.obsGust ?? 0);
+      if (windyHour(h)) ts.windHrs = (ts.windHrs || 0) + 1;
       if (ts.windHrs >= 3) ts.flags.add('wind');
     }
     // --- rain and melt wet the top of the pack

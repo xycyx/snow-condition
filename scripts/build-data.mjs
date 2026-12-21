@@ -251,7 +251,7 @@ const prevHist = await (async () => {
 })();
 const stationHist = {};
 for (const s of Object.values(nwacSt)) {
-  const rows = (weekRows[s.slug] || s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3], r[5] ?? null]);
+  const rows = (weekRows[s.slug] || s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3], r[5] ?? null, r[4] ?? null]); // [t, temp, depth, pcp, board, gust]
   stationHist[s.slug] = mergeHistory(prevHist[s.slug], rows, now.getTime());
   s.storm = stormStats(stationHist[s.slug], now.getTime());
 }
@@ -302,7 +302,7 @@ if (!WINDY) status['Windy 模型'] = { ok: 0, fail: 0, errors: ['未设置 WINDY
 const hist = {}, ens = {}, winds = {};
 for (const z of cfg.zones) {
   const elevM = zoneBands(z).ski / 3.28084;
-  hist[z.id] = (await safe('雪面历史', async () => parseHistory(await get(historyUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
+  hist[z.id] = (await safe('雪面历史', async () => parseHistory(await get(historyUrl(z.point[0], z.point[1], elevM), { tries: 3 }), z.topFt))) || [];
   winds[z.id] = (await safe('分层风', async () => parseWind(await get(windUrl(z.point[0], z.point[1]), { tries: 3 })))) || [];
   ens[z.id] = (await safe('集合预报', async () => parseEnsemble(await get(ensembleUrl(z.point[0], z.point[1], elevM), { tries: 3 })))) || [];
 }

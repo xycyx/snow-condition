@@ -274,7 +274,7 @@ The parts of the ski index:
   Layer marks and how they are shown:
   - Crusts: rain, or 4 hours at 34 °F or warmer, followed by refreezing.
   - Possible weak layers, once buried by the next snowfall: surface hoar after clear (3-hour mean cloud ≤ 40 %), calm nights with the air within 12 °F of its dew point (the surface radiates 5–10 °F below the air), and near-surface facets after runs of clear cold nights.
-  - Wind-affected: gusts of 40 mph or more for over 3 hours during or within a day after snowfall.
+  - Wind-affected: 3 windy hours during or within a day after snowfall: ridge wind (0.8 × free-air wind at the zone top) ≥ 20 mph, or a model or NWAC station gust ≥ 40 mph. The 10 m model gust alone misses most ridge-top wind.
   - The detail page draws the layers like a pit profile, with each layer's snow:water ratio as it fell and now (15→9:1). It is a sketch: a pit and NWAC win.
 
 **Aspect charts.** Two colour scales: each aspect's highest "effective surface temperature" in 24 hours (wet bulb + slope sun + night-sky longwave, as a temperature), and the sun each aspect has absorbed since the last snowfall (kWh/m²). On a cold grey day every aspect is still dry snow but the values still differ; aspects already wet or crusted get a heavy black outline.

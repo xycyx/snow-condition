@@ -12,7 +12,7 @@ const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function historyUrl(lat, lon, elevM) {
   const p = new URLSearchParams({
     latitude: lat, longitude: lon, elevation: Math.round(elevM),
-    hourly: 'temperature_2m,wet_bulb_temperature_2m,dew_point_2m,direct_normal_irradiance,diffuse_radiation,precipitation,wind_gusts_10m,shortwave_radiation,cloud_cover',
+    hourly: 'temperature_2m,wet_bulb_temperature_2m,dew_point_2m,direct_normal_irradiance,diffuse_radiation,precipitation,wind_gusts_10m,shortwave_radiation,cloud_cover,wind_speed_850hPa,wind_speed_700hPa',
     temperature_unit: 'fahrenheit', precipitation_unit: 'inch', wind_speed_unit: 'mph',
     timezone: 'GMT', past_days: '14', forecast_days: '8',
   });
@@ -49,10 +49,18 @@ export function hourPhase(tF, twF, p, gust = 0) {
   return { snowIn, rainIn, ratio };
 }
 
-/** Open-Meteo hourly → [{t (end of hour, ms), tF, pIn, snowIn, rainIn, gust, sw, cloud}] */
-export function parseHistory(json) {
+/**
+ * Wind that moves snow. The 10 m model gust is far too weak on ridges, so an hour also counts as windy when the
+ * ridge wind (0.8 × free-air wind at the zone's top, as in models.mjs) is 20 mph or more, or a zone station
+ * measured a gust of 40 mph or more (obsGust, from blendStations).
+ */
+export const windyHour = h => (h.gust ?? 0) >= 40 || (h.obsGust ?? 0) >= 40 || (h.ridge ?? 0) >= 20;
+
+/** Open-Meteo hourly → [{t (end of hour, ms), tF, pIn, snowIn, rainIn, gust, ridge, sw, cloud}] */
+export function parseHistory(json, topFt = 6000) {
   const h = json?.hourly;
   if (!h?.time) return [];
+  const fr = Math.min(1, Math.max(0, (topFt - 4800) / (9900 - 4800)));
   return h.time.map((s, i) => {
     const tF = h.temperature_2m?.[i], p = h.precipitation?.[i] ?? 0;
     if (tF == null) return null;
@@ -63,7 +71,9 @@ export function parseHistory(json) {
       t: Date.parse(s + 'Z'), tF, pIn: p, slr: p >= 0.01 ? ratio : null,
       twF: twF ?? null, dewF: h.dew_point_2m?.[i] ?? null, dni: h.direct_normal_irradiance?.[i] ?? null, dif: h.diffuse_radiation?.[i] ?? null,
       snowIn, rainIn,
-      gust: h.wind_gusts_10m?.[i] ?? null, sw: h.shortwave_radiation?.[i] ?? 0, cloud: h.cloud_cover?.[i] ?? null,
+      gust: h.wind_gusts_10m?.[i] ?? null,
+      ridge: (() => { const a = h.wind_speed_850hPa?.[i], b = h.wind_speed_700hPa?.[i]; return a != null && b != null ? r1(0.8 * (a + (b - a) * fr)) : null; })(),
+      sw: h.shortwave_radiation?.[i] ?? 0, cloud: h.cloud_cover?.[i] ?? null,
     };
   }).filter(Boolean);
 }
@@ -132,7 +142,7 @@ export function surfaceAt(hrs, T, { obs = null, month = 1, hints = [], now = Dat
     }
     // Sun on solar aspects, wind.
     if (h.sw >= 450 && h.tF >= 25) solarHrs++;
-    if (h.gust != null && h.gust >= 35) windHrs++;
+    if ((h.gust ?? 0) >= 35 || windyHour(h)) windHrs++;
   }
 
   // Station observation in the last day beats the model for what actually happened.
@@ -356,9 +366,14 @@ export const UNDERCATCH = 1.3;
  * stations: [{ elevFt, rows: [[t ms, tempF, depthIn, precipIn, board], …] }]
  */
 export function blendStations(hrs, stations, skiFt, { lapse = 3.3, block = 6 } = {}) {
+  const key = t => Math.round(t / HOUR);
+  // rows: [t, temp, depth, pcp, board, gust]. Highest measured gust of the hour at any of the zone's stations (ridge-top anemometers sit above the skiing
+  // elevation, which is what wind loading is about).
+  const gm = new Map();
+  for (const s of stations || []) for (const r of s?.rows || []) if (r[5] != null && r[5] >= 0) { const k = key(r[0]); gm.set(k, Math.max(gm.get(k) ?? 0, r[5])); }
+  if (gm.size) hrs = hrs.map(h => (gm.has(key(h.t)) ? { ...h, obsGust: gm.get(key(h.t)) } : h));
   const st = (stations || []).filter(s => s?.rows?.length && s.elevFt && Math.abs(skiFt - s.elevFt) <= 2000);
   if (!st.length || !hrs.length || !skiFt) return hrs;
-  const key = t => Math.round(t / HOUR);
   const maps = st.map(s => ({ dz: skiFt - s.elevFt, m: new Map(s.rows.map(r => [key(r[0]), r])) })).sort((a, b) => Math.abs(a.dz) - Math.abs(b.dz));
   const out = hrs.map(h => ({ ...h }));
   let changed = false;
