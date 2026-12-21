@@ -39,11 +39,12 @@ async function get(url, { tries = 3, noCache = false } = {}) {
       if (f) await mkdir(CACHE_DIR, { recursive: true }).then(() => writeFile(f, JSON.stringify({ v }))).catch(() => {});
       return v;
     } catch (e) {
-      err = e;
+      err = e.cause ? new Error(`${e.message} (${e.cause.code || e.cause.message})`) : e;
       // Open-Meteo: an hourly or daily limit won't lift during this run (the runner's IP is shared): stop.
       // The per-minute limit (ensembles weigh many calls each): wait for the next minute.
       if (/HTTP 429/.test(e.message) && /hourly|daily/i.test(e.message)) { omBlocked = true; break; }
-      await new Promise(r => setTimeout(r, /HTTP 429/.test(e.message) ? 61000 : 2000 * (i + 1)));
+      // A dropped connection ("fetch failed") under load: back off longer before the next try.
+      await new Promise(r => setTimeout(r, /HTTP 429/.test(e.message) ? 61000 : /fetch failed/.test(e.message) ? 15000 * (i + 1) : 2000 * (i + 1)));
     }
   }
   throw new Error(`${url.slice(0, 120)}: ${err.message}`);
@@ -133,9 +134,9 @@ for (let i = 0; !omBlocked && i < need.length; i += BATCH) {
   const b = need.slice(i, i + BATCH);
   const lat = b.map(z => z.lat), lon = b.map(z => z.lon), el = b.map(z => z.skiFt / 3.28084);
   const arr = j => Array.isArray(j) ? j : [j];
-  const e = await safe('集合预报', async () => arr(await get(ensembleUrl(lat, lon, el, 'auto') + '&past_days=1')));
-  const x = await safe('集合预报（山脊风/雪线）', async () => arr(await get(ensExtrasUrl(lat, lon, el, 'auto') + '&past_days=1')));
-  if (i + BATCH < need.length) await new Promise(r => setTimeout(r, 4000));
+  const e = await safe('集合预报', async () => arr(await get(ensembleUrl(lat, lon, el, 'auto') + '&past_days=1', { tries: 4 })));
+  const x = await safe('集合预报（山脊风/雪线）', async () => arr(await get(ensExtrasUrl(lat, lon, el, 'auto') + '&past_days=1', { tries: 4 })));
+  if (i + BATCH < need.length) await new Promise(r => setTimeout(r, 8000));
   b.forEach((z, k) => {
     if (e?.[k]) { ens[z.id] = parseEnsemble(e[k]); tzOf[z.id] = { tz: e[k].timezone, off: e[k].utc_offset_seconds }; }
     if (x?.[k]) extras[z.id] = parseEnsExtras(x[k], { elevFt: z.skiFt, topFt: z.topFt });
