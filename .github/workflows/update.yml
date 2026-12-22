@@ -108,9 +108,8 @@ jobs:
         env:
           HTTP_CACHE_DIR: .http-cache
           HTTP_CACHE_MAX_AGE_H: ${{ env.REFRESH != 'true' && '18' || '' }}
-          # Paused: a full North America ensemble pull weighs ~7,200 Open-Meteo calls (over the 5,000/hour limit).
-          # Washington gets the quota until the NA fetch is spread over runs. Remove to fetch again.
-          NA_ENS_FREEZE: '1'
+          # Weighted Open-Meteo calls this step may spend (the Washington step above spends ~1,500; limit 5,000/hour).
+          NA_OM_BUDGET: '2500'
         run: node scripts/build-na.mjs
       - name: Save API responses and webcam stills for test builds
         if: env.REFRESH == 'true'

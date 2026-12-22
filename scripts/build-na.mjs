@@ -7,6 +7,7 @@ import { createHash } from 'node:crypto';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseNwacProduct } from './lib.mjs';
+import { omWeight } from './om-weight.mjs';
 import { ensembleUrl, parseEnsemble, weekTotals, ensExtrasUrl, parseEnsExtras } from './ensemble.mjs';
 import { naSafety, naSki } from './na-index.mjs';
 
@@ -113,32 +114,49 @@ await Promise.all([...new Set(Object.values(zoneAv).filter(f => f.center !== 'Av
 }));
 
 // ---- ensembles, several locations per request ----
-// ECMWF ENS and GEFS update twice a day and 43 points weigh a lot against Open-Meteo's limits, so the ensembles are
-// fetched at most every NA_ENS_MAX_AGE_H hours (default 11); in between, and for any zone a run could not fetch,
-// the rows of the last deployed na.json are reused. Avalanche forecasts above are fetched every run.
+// ECMWF ENS and GEFS update twice a day and weigh a lot against Open-Meteo's limits: zones not refreshed this run
+// reuse the rows of the last deployed na.json. Avalanche forecasts above are fetched every run.
 const repo = process.env.GITHUB_REPOSITORY;
 const previous = process.env.NA_PREVIOUS_FILE ? JSON.parse(await readFile(process.env.NA_PREVIOUS_FILE, 'utf8')) : repo ? await (async () => {
   const [o, n] = repo.split('/');
   try { return await get(`https://${o.toLowerCase()}.github.io/${n}/data/na.json?t=${Date.now()}`, { tries: 1, noCache: true }); } catch { return null; }
 })() : null;
 const prevZ = new Map((previous?.zones || []).map(z => [z.id, z]));
-const ensAge = previous?.ensFetched ? (Date.now() - Date.parse(previous.ensFetched)) / 3600e3 : Infinity;
-// NA_ENS_FREEZE=1: no Open-Meteo requests at all (reuse the deployed ensembles), to leave the quota to Washington.
+// Each zone is refreshed on its own once its ensemble is NA_ENS_MAX_AGE_H hours old (default 11), oldest first,
+// within a budget of NA_OM_BUDGET weighted Open-Meteo calls per run (default 2,500; a full pull of every zone weighs
+// ~7,200, over the 5,000-per-hour limit). Requests are paced to stay under the 600-per-minute limit. A zone that
+// fails keeps its last rows and is simply among the oldest next run. Test builds (cached responses) fetch nothing new.
+// NA_ENS_FREEZE=1: no Open-Meteo requests at all; NA_ENS_FORCE=1: every zone is due (still within the budget).
 const freeze = process.env.NA_ENS_FREEZE === '1';
-const fetchEns = !freeze && (process.env.NA_ENS_FORCE === '1' || ensAge >= Number(process.env.NA_ENS_MAX_AGE_H || 11));
-console.log(freeze ? 'NA_ENS_FREEZE: reusing the deployed ensembles, no Open-Meteo requests' : fetchEns ? 'Fetching ensembles' : `Reusing ensembles from ${previous.ensFetched} (${ensAge.toFixed(1)} h old)`);
-const BATCH = 6;
-const ens = {}, extras = {}, tzOf = {};
-// Between full fetches, zones that are new to the list (no previous ensemble) are fetched on their own.
-const need = freeze ? [] : fetchEns ? zones : zones.filter(z => !prevZ.get(z.id)?.ens?.length);
-if (!fetchEns && need.length) console.log(`New zones: ${need.map(z => z.id).join(', ')}`);
-for (let i = 0; !omBlocked && i < need.length; i += BATCH) {
-  const b = need.slice(i, i + BATCH);
+const maxAgeMs = Number(process.env.NA_ENS_MAX_AGE_H || 11) * 3600e3;
+const budget = freeze || (CACHE_MAX_MS && process.env.NA_ENS_FORCE !== '1') ? 0 : Number(process.env.NA_OM_BUDGET || 2500);
+const ensAtOf = z => { const P = prevZ.get(z.id); return P?.ens?.length && P.ensAt ? Date.parse(P.ensAt) : 0; };
+const due = zones.filter(z => process.env.NA_ENS_FORCE === '1' || Date.now() - ensAtOf(z) >= maxAgeMs).sort((a, b) => ensAtOf(a) - ensAtOf(b));
+const BATCH = 6, PER_MIN = 500;
+const urlsOf = b => {
   const lat = b.map(z => z.lat), lon = b.map(z => z.lon), el = b.map(z => z.skiFt / 3.28084);
+  return [ensembleUrl(lat, lon, el, 'auto') + '&past_days=1', ensExtrasUrl(lat, lon, el, 'auto') + '&past_days=1'];
+};
+const plan = [];
+let spent = 0;
+for (let i = 0; i < due.length; i += BATCH) {
+  const b = due.slice(i, i + BATCH), w = urlsOf(b).reduce((s, u) => s + omWeight(u), 0);
+  if (spent + w > budget) break;
+  plan.push(b); spent += w;
+}
+const nPlan = plan.reduce((s, b) => s + b.length, 0);
+console.log(freeze ? 'NA_ENS_FREEZE: reusing the deployed ensembles, no Open-Meteo requests'
+  : `Ensembles: ${due.length} of ${zones.length} zones due, fetching ${nPlan} (≈ ${Math.round(spent)} of ${budget} weighted calls)${nPlan ? ': ' + plan.flat().map(z => z.id).join(', ') : ''}`);
+const ens = {}, extras = {}, tzOf = {};
+const pace = w => new Promise(r => setTimeout(r, Math.ceil(w / PER_MIN * 60000)));
+for (const b of plan) {
+  if (omBlocked) break;
+  const [ue, ux] = urlsOf(b);
   const arr = j => Array.isArray(j) ? j : [j];
-  const e = await safe('集合预报', async () => arr(await get(ensembleUrl(lat, lon, el, 'auto') + '&past_days=1', { tries: 4 })));
-  const x = await safe('集合预报（山脊风/雪线）', async () => arr(await get(ensExtrasUrl(lat, lon, el, 'auto') + '&past_days=1', { tries: 4 })));
-  if (i + BATCH < need.length) await new Promise(r => setTimeout(r, 8000));
+  const e = await safe('集合预报', async () => arr(await get(ue, { tries: 4 })));
+  await pace(omWeight(ue));
+  const x = await safe('集合预报（山脊风/雪线）', async () => arr(await get(ux, { tries: 4 })));
+  await pace(omWeight(ux));
   b.forEach((z, k) => {
     if (e?.[k]) { ens[z.id] = parseEnsemble(e[k]); tzOf[z.id] = { tz: e[k].timezone, off: e[k].utc_offset_seconds }; }
     if (x?.[k]) extras[z.id] = parseEnsExtras(x[k], { elevFt: z.skiFt, topFt: z.topFt });
@@ -155,7 +173,9 @@ const outZones = zones.map(z => {
   const t = fresh ? tzOf[z.id] : { tz: P?.tz, off: P?.utcOffset };
   const today = localDay(t?.off ?? -8 * 3600);
   const all = ens[z.id] || [];
-  const X = extras[z.id] || {};
+  // Ridge wind / snow level / sky from this run, or else the last deployed rows of the same date.
+  const prevX = new Map((P?.ens || []).map(r => [r.date, r]));
+  const X = extras[z.id] || Object.fromEntries([...prevX].map(([d, r]) => [d, { wind: r.wind, snowLevel: r.snowLevel, sky: r.sky }]));
   const rows = !fresh ? [...(P?.before || []), ...(P?.ens || [])] : all.map(d => ({ date: d.date, p10: d.snow.p10, p25: d.snow.p25, p50: d.snow.p50, p75: d.snow.p75, p90: d.snow.p90, pSnow6: d.pSnow6, pRain: d.pRain,
     tMax: d.tMaxP50, tMin: d.tMinP50, gust: d.gustP50, slr: d.slr, ecmwf: d.byModel.ECMWF, gefs: d.byModel.GEFS,
     rain: d.rainP50, water: d.waterP50, wind: X[d.date]?.wind || null, snowLevel: X[d.date]?.snowLevel || null, sky: X[d.date]?.sky || null }));
