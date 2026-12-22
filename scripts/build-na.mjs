@@ -123,12 +123,14 @@ const previous = process.env.NA_PREVIOUS_FILE ? JSON.parse(await readFile(proces
 })() : null;
 const prevZ = new Map((previous?.zones || []).map(z => [z.id, z]));
 const ensAge = previous?.ensFetched ? (Date.now() - Date.parse(previous.ensFetched)) / 3600e3 : Infinity;
-const fetchEns = process.env.NA_ENS_FORCE === '1' || ensAge >= Number(process.env.NA_ENS_MAX_AGE_H || 11);
-console.log(fetchEns ? 'Fetching ensembles' : `Reusing ensembles from ${previous.ensFetched} (${ensAge.toFixed(1)} h old)`);
+// NA_ENS_FREEZE=1: no Open-Meteo requests at all (reuse the deployed ensembles), to leave the quota to Washington.
+const freeze = process.env.NA_ENS_FREEZE === '1';
+const fetchEns = !freeze && (process.env.NA_ENS_FORCE === '1' || ensAge >= Number(process.env.NA_ENS_MAX_AGE_H || 11));
+console.log(freeze ? 'NA_ENS_FREEZE: reusing the deployed ensembles, no Open-Meteo requests' : fetchEns ? 'Fetching ensembles' : `Reusing ensembles from ${previous.ensFetched} (${ensAge.toFixed(1)} h old)`);
 const BATCH = 6;
 const ens = {}, extras = {}, tzOf = {};
 // Between full fetches, zones that are new to the list (no previous ensemble) are fetched on their own.
-const need = fetchEns ? zones : zones.filter(z => !prevZ.get(z.id)?.ens?.length);
+const need = freeze ? [] : fetchEns ? zones : zones.filter(z => !prevZ.get(z.id)?.ens?.length);
 if (!fetchEns && need.length) console.log(`New zones: ${need.map(z => z.id).join(', ')}`);
 for (let i = 0; !omBlocked && i < need.length; i += BATCH) {
   const b = need.slice(i, i + BATCH);
