@@ -16,6 +16,7 @@ import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation, boardRise } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
+import { parseAvCanProduct, avCanFor } from './avcan.mjs';
 import { collectTexts } from './translate.mjs';
 import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
@@ -133,6 +134,31 @@ await Promise.all(nwacNeeded.map(async n => {
     await get(`https://api.avalanche.org/v2/public/product?type=forecast&center_id=NWAC&zone_id=${z.id}`)));
 }));
 
+// ---- Other avalanche centers for zones outside NWAC (zones.json `avy`): another avalanche.org center (e.g. COAA,
+// Central Oregon) by zone name, or Avalanche Canada by the zone's point. Same product shape as NWAC's. ----
+const avyZone = {}, avyProd = {};
+const otherZones = cfg.zones.filter(z => z.avy && z.avy.center !== 'NWAC');
+for (const c of new Set(otherZones.filter(z => z.avy.center !== 'AvCan').map(z => z.avy.center))) {
+  const m = await safe('雪崩预报（其他中心）', () => get(`https://api.avalanche.org/v2/public/products/map-layer/${c}`));
+  for (const z of otherZones.filter(z => z.avy.center === c)) {
+    const f = (m?.features || []).find(f => f.properties.name.toLowerCase() === z.avy.zone.toLowerCase());
+    if (!f) continue;
+    avyZone[z.id] = { id: f.id, center: c, name: f.properties.name, link: f.properties.link, offSeason: f.properties.off_season, travelAdvice: f.properties.travel_advice };
+    avyProd[z.id] = await safe('雪崩预报（其他中心）', async () => parseNwacProduct(
+      await get(`https://api.avalanche.org/v2/public/product?type=forecast&center_id=${c}&zone_id=${f.id}`)));
+  }
+}
+if (otherZones.some(z => z.avy.center === 'AvCan')) {
+  const areas = await safe('Avalanche Canada', () => get('https://api.avalanche.ca/forecasts/en/areas'));
+  const products = await safe('Avalanche Canada', () => get('https://api.avalanche.ca/forecasts/en/products'));
+  for (const z of otherZones.filter(z => z.avy.center === 'AvCan')) {
+    const pr = parseAvCanProduct(avCanFor(areas, products, z.point));
+    if (!pr) { note('Avalanche Canada', false, `${z.id}: no forecast area`); continue; }
+    avyZone[z.id] = { center: 'AvCan', name: z.avy.zone || pr.title, link: pr.link || 'https://avalanche.ca/map', offSeason: false, travelAdvice: null };
+    avyProd[z.id] = pr;
+  }
+}
+
 // ---- WSDOT ----
 let passes = [], cams = [], scanweb = [], hwAlerts = [];
 if (WSDOT) {
@@ -150,6 +176,7 @@ if (WSDOT) {
 const afdOffices = new Set();
 const nws = {};
 for (const z of cfg.zones) {
+  if (z.country === 'CA') continue; // NWS covers the US only
   nws[z.id] = await safe('NWS', async () => {
     const [lat, lon] = z.point;
     const pt = (await get(`https://api.weather.gov/points/${lat},${lon}`)).properties;
@@ -419,8 +446,10 @@ for (const z of cfg.zones) {
 }
 
 // ---- assemble ----
+const CENTER_NAME = { NWAC: 'NWAC', COAA: 'COAA', AvCan: 'Avalanche Canada' };
 // NWAC publishes in the evening for the next day: map "current"/"tomorrow" by the forecast's own dates.
 function dangerFor(prod, date) {
+  if (prod?.byDate) return prod.byDate[date] || null; // Avalanche Canada: ratings by date
   if (!prod?.expires) return null;
   const cur = pacificDay(new Date(Date.parse(prod.expires) - 12 * 3600e3));
   const key = date === cur ? 'current' : date === pacificDay(new Date(Date.parse(prod.expires) + 12 * 3600e3)) ? 'tomorrow' : null;
@@ -437,9 +466,10 @@ try {
 } catch {}
 
 const zones = cfg.zones.map(z => {
-  const nk = z.nwacZone.toLowerCase();
-  const nz = nwacZones[nk];
-  const prod = nwacProducts[nk];
+  const nk = (z.nwacZone || '').toLowerCase();
+  const nz = avyZone[z.id] || nwacZones[nk] || null;
+  const prod = avyZone[z.id] ? avyProd[z.id] : nwacProducts[nk];
+  const center = nz?.center || 'NWAC';
   const w = nws[z.id];
   const st = stations[z.id] || [];
   const pass = matchPass(z.pass);
@@ -512,7 +542,7 @@ const zones = cfg.zones.map(z => {
   })();
   const scored = days.map((win, i) => {
     const danger = dangerFor(prod, win.date);
-    const wx = blendWx({ nws: w?.days?.[i] || null, nwac: nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date), models: models[z.id] || [], i });
+    const wx = blendWx({ nws: w?.days?.[i] || null, nwac: z.nwacZone ? nwacWeatherFor(mwf, z.nwacZone, z.nwacStation, win.date) : null, models: models[z.id] || [], i });
     const e = E.find(d => d.date === win.date) || null;
     if (wx) {
       wx.ens = e;
@@ -551,9 +581,9 @@ const zones = cfg.zones.map(z => {
   });
 
   return {
-    id: z.id, name: z.name, sub: z.sub, subEn: z.subEn, baseFt: z.baseFt, topFt: z.topFt, point: z.point,
+    id: z.id, name: z.name, sub: z.sub, subEn: z.subEn, region: z.region || 'WA', country: z.country || 'US', baseFt: z.baseFt, topFt: z.topFt, point: z.point,
     nwac: nz ? {
-      zone: nz.name, link: nz.link, offSeason: nz.offSeason,
+      zone: nz.name, link: nz.link, offSeason: nz.offSeason, center,
       published: prod?.published, expires: prod?.expires, author: prod?.author,
       bottomLine: prod?.bottomLine, discussion: prod?.discussion, problems: prod?.problems || [], media: prod?.media || [],
       travelAdvice: stripHtml(nz.travelAdvice),
@@ -597,7 +627,7 @@ const zones = cfg.zones.map(z => {
     camPages: (z.camPages || []).filter(u => /^https:\/\//.test(u)),
     cams: [...extraByZone[z.id], ...(cams.length ? pickCameras(cams, z.camCenter || z.point, z.camRadiusKm || 10) : [])],
     links: [
-      ...(nz ? [{ label: `NWAC ${nz.name} 预报`, labelEn: `NWAC ${nz.name} forecast`, url: nz.link }] : []),
+      ...(nz ? [{ label: `${CENTER_NAME[center] || center} ${nz.name} 预报`, labelEn: `${CENTER_NAME[center] || center} ${nz.name} forecast`, url: nz.link }] : []),
       { label: 'NWS 点预报', labelEn: 'NWS point forecast', url: `https://forecast.weather.gov/MapClick.php?lat=${z.point[0]}&lon=${z.point[1]}` },
       ...z.links,
     ],

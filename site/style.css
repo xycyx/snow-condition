@@ -664,3 +664,10 @@ figure.wxfig.lab img{max-height:none}
 .icetag{display:inline-block;font-size:12px;padding:0 7px;border-radius:9px;background:#e9eef2;color:#333;white-space:nowrap}
 .icetag.warn{background:#fbe3b0;color:#7a4a00}
 .icetag.bad{background:#f5c2c0;color:#8a1c18}
+/* Oregon / BC zones: one folded line under the Washington list */
+.pnwmore{margin:10px 0 4px;border-top:1px solid var(--line,#dde3e8)}
+.pnwmore>summary{cursor:pointer;padding:10px 4px;font-weight:600;color:var(--ink,#1d2a33);list-style:none;display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.pnwmore>summary::-webkit-details-marker{display:none}
+.pnwmore>summary::before{content:'▸';color:var(--mute,#6b7b88)}
+.pnwmore[open]>summary::before{content:'▾'}
+.pnwmore>summary .fine{font-weight:400}

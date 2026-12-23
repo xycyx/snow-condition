@@ -48,6 +48,8 @@ A personal web page for backcountry skiing in Washington State. You can add it t
 
 Zones, north to south: Mt Baker, Washington Pass, Stevens Pass, Snoqualmie Pass, Blewett Pass, Crystal, Mt Rainier Paradise, White Pass and Hurricane Ridge. Drive times are from Mercer Island.
 
+Pacific Northwest zones outside Washington (`region` `OR` / `BC` in `config/zones.json`) sit folded under the Washington list and are not ranked with it: Mt Hood (NWAC zone and stations), Mt Bachelor / Central Oregon (COAA, Central Oregon Avalanche Center, via avalanche.org), Whistler / Sea to Sky and Coquihalla Pass (Avalanche Canada, `api.avalanche.ca`, matched to the zone's point). A zone's `avy` field names a centre other than NWAC. BC zones have no NWS forecast (US only) and use the models alone.
+
 **Second row of the 16-day ensemble table** (can be switched to "compact"): SLR, snow level and ridge wind, laid out like NWAC's table.
 - Snow level and ridge wind come only from the ECMWF ensemble: GEFS has no upper levels on Open-Meteo, and `freezing_level_height` is empty for both.
 - Snow level = the 0 °C height of the profile (2 m at the skiing elevation, 850 hPa, 700 hPa) minus 1,000 ft.
@@ -128,7 +130,7 @@ Without a Claude summary less than 16 hours old, the big picture falls back to a
 The switch at the top right opens "North America": 43 popular backcountry zones plus 10 resort destinations (Jackson Hole, Big Sky, Palisades Tahoe, Park City, Vail, Aspen Snowmass, Telluride, Steamboat, Revelstoke, Stowe) in the US (incl. Alaska) and Canada, built by `scripts/build-na.mjs` into `site/data/na.json`.
 
 - Avalanche forecasts: every US forecast area from avalanche.org (`map-layer` gives all centers' polygons and today's rating in one call; the areas holding a configured point also get the elevation bands for today and tomorrow), Canada from Avalanche Canada (api.avalanche.ca). Each point's forecast area is found from the polygons.
-- Weather: ECMWF / GEFS ensembles (Open-Meteo, six points per request). A full pull of every zone weighs ~7,200 of Open-Meteo's weighted calls (limit 5,000 per hour), so each run refreshes the zones whose ensemble is 11 h old or more, oldest first, within 2,500 weighted calls (`NA_OM_BUDGET`), paced under 600 per minute; runs in between reuse the deployed na.json, and on the hourly limit the run stops and keeps the previous data for the zones it missed.
+- Weather: ECMWF / GEFS ensembles (Open-Meteo, six points per request). A full pull of every zone weighs ~7,200 of Open-Meteo's weighted calls (limit 5,000 per hour), so each run refreshes the zones whose ensemble is 11 h old or more, oldest first, within 2,000 weighted calls (`NA_OM_BUDGET`; the Washington + OR/BC step spends ~2,200), paced under 600 per minute; runs in between reuse the deployed na.json, and on the hourly limit the run stops and keeps the previous data for the zones it missed.
 - The indices are simpler than Washington's: no snowpack depth, surface history, aspect model or observations. The rules are in the page's ⓘ.
 - Zones live in `config/na-zones.json`: `lat/lon` must fall inside a forecast area, `skiFt` is the skiing elevation (weather is computed there), `topFt` the ridgetops (ridge wind). The elevations are first-draft estimates: edit freely.
 

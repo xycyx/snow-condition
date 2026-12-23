@@ -363,6 +363,169 @@
         }
       ],
       "treeShare": 0.5
+    },
+    {
+      "id": "mt-hood",
+      "name": "Mt Hood",
+      "sub": "US-26 · Government Camp",
+      "subEn": "US-26 · Government Camp",
+      "region": "OR",
+      "nwacZone": "Mt Hood",
+      "nwacStation": "Mt Hood Meadows",
+      "nwacStationSlugs": [
+        "timberline-base",
+        "timberline-upper",
+        "mt-hood-meadows",
+        "skibowl-ski-area"
+      ],
+      "point": [
+        45.33,
+        -121.69
+      ],
+      "baseFt": 4000,
+      "topFt": 7500,
+      "driveMin": 195,
+      "camCenter": [
+        45.33,
+        -121.71
+      ],
+      "camRadiusKm": 10,
+      "links": [
+        {
+          "label": "Timberline",
+          "url": "https://www.timberlinelodge.com/",
+          "labelEn": "Timberline"
+        },
+        {
+          "label": "Mt Hood Meadows",
+          "url": "https://www.skihood.com/",
+          "labelEn": "Mt Hood Meadows"
+        },
+        {
+          "label": "ODOT TripCheck 路况",
+          "url": "https://www.tripcheck.com/",
+          "labelEn": "ODOT TripCheck roads"
+        }
+      ],
+      "extraCams": [],
+      "camPages": [],
+      "treeShare": 0.5
+    },
+    {
+      "id": "central-oregon",
+      "name": "Mt Bachelor / Central Oregon",
+      "sub": "Cascade Lakes Hwy · Bend",
+      "subEn": "Cascade Lakes Hwy · Bend",
+      "region": "OR",
+      "avy": {
+        "center": "COAA",
+        "zone": "Central Cascades"
+      },
+      "point": [
+        44.0,
+        -121.69
+      ],
+      "baseFt": 6000,
+      "topFt": 9000,
+      "driveMin": 345,
+      "camCenter": [
+        43.99,
+        -121.68
+      ],
+      "camRadiusKm": 10,
+      "links": [
+        {
+          "label": "Mt Bachelor",
+          "url": "https://www.mtbachelor.com/",
+          "labelEn": "Mt Bachelor"
+        },
+        {
+          "label": "COAA 雪崩预报",
+          "url": "https://coavalanche.org/",
+          "labelEn": "COAA avalanche forecast"
+        },
+        {
+          "label": "ODOT TripCheck 路况",
+          "url": "https://www.tripcheck.com/",
+          "labelEn": "ODOT TripCheck roads"
+        }
+      ],
+      "extraCams": [],
+      "camPages": [],
+      "treeShare": 0.5
+    },
+    {
+      "id": "whistler",
+      "name": "Whistler / Sea to Sky",
+      "sub": "Hwy 99 · Whistler",
+      "subEn": "Hwy 99 · Whistler",
+      "region": "BC",
+      "country": "CA",
+      "avy": {
+        "center": "AvCan",
+        "zone": "Sea to Sky"
+      },
+      "point": [
+        50.08,
+        -122.95
+      ],
+      "baseFt": 2200,
+      "topFt": 7400,
+      "driveMin": 240,
+      "camCenter": [
+        50.08,
+        -122.95
+      ],
+      "camRadiusKm": 10,
+      "links": [
+        {
+          "label": "Whistler Blackcomb",
+          "url": "https://www.whistlerblackcomb.com/",
+          "labelEn": "Whistler Blackcomb"
+        },
+        {
+          "label": "DriveBC 路况",
+          "url": "https://www.drivebc.ca/",
+          "labelEn": "DriveBC roads"
+        }
+      ],
+      "extraCams": [],
+      "camPages": [],
+      "treeShare": 0.5
+    },
+    {
+      "id": "coquihalla",
+      "name": "Coquihalla Pass",
+      "sub": "Hwy 5 · Hope",
+      "subEn": "Hwy 5 · Hope",
+      "region": "BC",
+      "country": "CA",
+      "avy": {
+        "center": "AvCan",
+        "zone": "Coquihalla"
+      },
+      "point": [
+        49.62,
+        -121.08
+      ],
+      "baseFt": 3500,
+      "topFt": 6500,
+      "driveMin": 225,
+      "camCenter": [
+        49.6,
+        -121.06
+      ],
+      "camRadiusKm": 10,
+      "links": [
+        {
+          "label": "DriveBC 路况",
+          "url": "https://www.drivebc.ca/",
+          "labelEn": "DriveBC roads"
+        }
+      ],
+      "extraCams": [],
+      "camPages": [],
+      "treeShare": 0.4
     }
   ],
   "windyModels": [],
@@ -504,6 +667,30 @@
       "name": "Hurricane Ridge",
       "lat": 47.97,
       "lon": -123.498
+    },
+    {
+      "slug": "timberline-base",
+      "name": "Timberline Base",
+      "lat": 45.331,
+      "lon": -121.711
+    },
+    {
+      "slug": "timberline-upper",
+      "name": "Timberline Upper",
+      "lat": 45.343,
+      "lon": -121.709
+    },
+    {
+      "slug": "mt-hood-meadows",
+      "name": "Mt Hood Meadows",
+      "lat": 45.331,
+      "lon": -121.665
+    },
+    {
+      "slug": "skibowl-ski-area",
+      "name": "Skibowl",
+      "lat": 45.296,
+      "lon": -121.77
     }
   ],
   "origins": [

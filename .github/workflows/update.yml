@@ -108,8 +108,8 @@ jobs:
         env:
           HTTP_CACHE_DIR: .http-cache
           HTTP_CACHE_MAX_AGE_H: ${{ env.REFRESH != 'true' && '18' || '' }}
-          # Weighted Open-Meteo calls this step may spend (the Washington step above spends ~1,500; limit 5,000/hour).
-          NA_OM_BUDGET: '2500'
+          # Weighted Open-Meteo calls this step may spend (the Washington + OR/BC step above spends ~2,200; limit 5,000/hour).
+          NA_OM_BUDGET: '2000'
         run: node scripts/build-na.mjs
       - name: Archive this run for research (GitHub Releases, one release per month)
         # Fresh runs only. Keeps the processed data the page was built from (not the raw API responses), the station

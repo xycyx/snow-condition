@@ -56,7 +56,12 @@ const V = window.verdict;
 const icol = v => v == null ? 'var(--mute)' : v >= 75 ? 'var(--good)' : v >= 60 ? 'var(--accent)' : v >= 42 ? '#e0962b' : 'var(--bad)';
 const meter = (label, v, sub = '') => `<div class="meter"><span class="ml">${label}</span><span class="mbar"><i style="width:${v ?? 0}%;background:${icol(v)}"></i></span><b style="color:${icol(v)}">${v ?? '—'}</b>${sub ? `<span class="fine">${sub}</span>` : ''}</div>`;
 const agree = a => a ? `<span class="ag" style="--c:${AGCOL[a.level]}">${esc(EN ? a.en ?? a.zh : a.zh)}</span>` : '';
-const hasSafety = () => data.zones.some(z => z.days[day]?.safety != null);
+// Washington zones make up the home page (rankings, charts, outlook); Oregon and BC zones sit folded under the list.
+const isWA = z => (z.region || 'WA') === 'WA';
+const CTR = z => ({ AvCan: 'Avalanche Canada' })[z?.nwac?.center] || z?.nwac?.center || 'NWAC';
+const waZones = () => data.zones.filter(isWA);
+const moreZones = () => data.zones.filter(z => !isWA(z));
+const hasSafety = () => waZones().some(z => z.days[day]?.safety != null);
 
 let data = null;
 let day = 0, dayPicked = false;
@@ -112,7 +117,7 @@ function reasonsHtml(reasons, n = 99) {
 }
 
 function sorted() {
-  const zs = data.zones.map((z, i) => ({ z, i, d: z.days[day] }));
+  const zs = waZones().map((z, i) => ({ z, i, d: z.days[day] }));
   if (sort === 'geo') return zs;
   const key = x => x.d.score ?? x.d.snow ?? -1;
   return zs.sort((a, b) => key(b) - key(a));
@@ -140,7 +145,7 @@ function renderHeader() {
     : esc(T(`从 ${data.origin.name} 出发`, `from ${data.origin.name}`))}`;
   const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Los_Angeles' });
   $('#days').innerHTML = data.days.map((d, i) => {
-    const rated = data.zones.some(z => z.days[i]?.safety != null);
+    const rated = waZones().some(z => z.days[i]?.safety != null);
     const [, m, dd] = d.split('-').map(Number);
     return `<button role="tab" data-day="${i}" aria-selected="${i === day}" class="${rated ? '' : 'norate'}" title="${rated ? T('有 NWAC 雪崩预报', 'NWAC avalanche forecast available') : T('只有天气和雪况，没有雪崩预报', 'Weather and snow only, no avalanche forecast')}"><span>${i === 0 && d === today ? T('今天', 'Today') : WEEK[wdOf(d)]}</span><small>${m}/${dd}</small></button>`;
   }).join('');
@@ -163,7 +168,7 @@ const CLOSED = 'repeating-linear-gradient(135deg,#9aa6b0 0 4px,#c9d1d8 4px 8px)'
 
 // ---- Safety × snow, always two separate axes. Closed zones stay on the chart, greyed. ----
 function scatter() {
-  const pts = data.zones.map(z => ({ z, d: z.days[day] })).filter(p => p.d.safety != null && p.d.snow != null);
+  const pts = waZones().map(z => ({ z, d: z.days[day] })).filter(p => p.d.safety != null && p.d.snow != null);
   if (!pts.length) return '';
   const sv = pts.map(p => p.d.safety), nv = pts.map(p => p.d.snow);
   const W = 360, H = 320, P = 34;
@@ -197,7 +202,7 @@ function scatter() {
 }
 
 function snowRank() {
-  const zs = data.zones.map(z => ({ z, d: z.days[day] })).filter(p => p.d.snow != null).sort((a, b) => b.d.snow - a.d.snow);
+  const zs = waZones().map(z => ({ z, d: z.days[day] })).filter(p => p.d.snow != null).sort((a, b) => b.d.snow - a.d.snow);
   const lo = Math.max(0, Math.min(...zs.map(p => p.d.snow)) - 10);
   return `<div class="rail"><h3>${T('滑雪指数排名 · NWAC 不预报这一天的 Avy', 'Snow ranking · no NWAC avalanche forecast for this day')}</h3><div class="rank2">${zs.map(({ z, d }) =>
     `<a href="#${esc(z.id)}" class="${d.blocked ? 'closed' : ''}"><span>${d.blocked ? '🚧 ' : ''}${esc(short(z.name))}</span><span class="bar"><i style="width:${Math.max(2, (d.snow - lo) / (100 - lo) * 100)}%;background:${d.blocked ? CLOSED : icol(d.snow)}"></i></span><b>${d.snow}</b></a>`).join('')}</div>
@@ -300,7 +305,7 @@ function zoneSummary(z, d, rank) {
     <div class="pyr">${pyramid(d.danger, 56)}</div>
     <div class="zhead">
       <p class="zname">${esc(z.name)}</p>
-      <div class="zsub"><span class="zlong">${esc(tx(z, 'sub'))} · </span>NWAC ${esc(z.nwac?.zone || '—')} · ${T('滑雪海拔', 'skiing')} ${ftx(z.bands?.ski)} ft</div>
+      <div class="zsub"><span class="zlong">${esc(tx(z, 'sub'))} · </span>${esc(CTR(z))} ${esc(z.nwac?.zone || '—')} · ${T('滑雪海拔', 'skiing')} ${ftx(z.bands?.ski)} ft</div>
     </div>
     <div class="zfacts">
       ${d.surface ? `<p class="surf">${esc(tx(d.surface, 'label'))}</p>` : ''}
@@ -324,11 +329,23 @@ function zoneSummary(z, d, rank) {
   </summary>`;
 }
 
+// Oregon and BC: one folded line under the Washington list, opened to the same zone rows (not ranked with Washington).
+const PNW_NAME = { OR: ['俄勒冈', 'Oregon'], BC: ['卑诗', 'BC'] };
+function moreList(open) {
+  const zs = moreZones();
+  if (!zs.length) return '';
+  const regs = [...new Set(zs.map(z => z.region))].map(r => T(...(PNW_NAME[r] || [r, r]))).join(' / ');
+  const isOpen = zs.some(z => open.has(z.id)) || store.get('pnw-open') === '1';
+  const rows = zs.map(z => ({ z, d: z.days[day] })).sort((a, b) => (b.d?.score ?? b.d?.snow ?? -1) - (a.d?.score ?? a.d?.snow ?? -1));
+  return `<details class="pnwmore"${isOpen ? ' open' : ''} ontoggle="localStorage.setItem('pnw-open', this.open ? '1' : '0')"><summary>${T(`更多 PNW：${regs}（${zs.length} 区）`, `More PNW: ${regs} (${zs.length} zones)`)}<span class="fine">${T('不参与上面的华州排名', 'not ranked with Washington above')}</span></summary>
+    ${rows.map(({ z, d }) => `<details class="zone${d?.blocked ? ' isclosed' : ''}" id="${esc(z.id)}"${open.has(z.id) ? ' open' : ''}>${zoneSummary(z, d, '')}<div class="detail" data-z="${esc(z.id)}"></div></details>`).join('')}</details>`;
+}
 function renderList() {
   const open = new Set([...document.querySelectorAll('.zone[open]')].map(e => e.id));
   if (location.hash) open.add(location.hash.slice(1));
   $('#list').innerHTML = sorted().map(({ z, d }, k) =>
-    `<details class="zone${d.blocked ? ' isclosed' : ''}" id="${esc(z.id)}"${open.has(z.id) ? ' open' : ''}>${zoneSummary(z, d, sort === 'geo' ? '' : (d.score == null || d.blocked ? '' : k + 1 - sorted().slice(0, k).filter(x => x.d.blocked).length))}<div class="detail" data-z="${esc(z.id)}"></div></details>`).join('');
+    `<details class="zone${d.blocked ? ' isclosed' : ''}" id="${esc(z.id)}"${open.has(z.id) ? ' open' : ''}>${zoneSummary(z, d, sort === 'geo' ? '' : (d.score == null || d.blocked ? '' : k + 1 - sorted().slice(0, k).filter(x => x.d.blocked).length))}<div class="detail" data-z="${esc(z.id)}"></div></details>`).join('')
+    + moreList(open);
   for (const el of document.querySelectorAll('.zone[open]')) fillDetail(el);
 }
 
@@ -394,8 +411,8 @@ document.addEventListener('toggle', e => {
 
 function avySection(z, d) {
   const n = z.nwac;
-  const head = `<h3>${T('安全', 'Safety')} · ${d.safety ?? '—'}</h3>${d.safety == null ? `<p class="mute">${T('这一天没有 NWAC 评级', 'No NWAC rating for this day')}</p>` : ''}${reasonsHtml(d.safetyReasons)}`;
-  if (!n) return `<section>${head}<p class="mute">${T('没有取到 NWAC 数据。', 'No NWAC data.')}</p></section>`;
+  const head = `<h3>${T('安全', 'Safety')} · ${d.safety ?? '—'}</h3>${d.safety == null ? `<p class="mute">${T(`这一天没有 ${CTR(z)} 评级`, `No ${CTR(z)} rating for this day`)}</p>` : ''}${reasonsHtml(d.safetyReasons)}`;
+  if (!n) return `<section>${head}<p class="mute">${T(`没有取到 ${CTR(z)} 数据。`, `No ${CTR(z)} data.`)}</p></section>`;
   const figs = z.days.slice(0, 2).map((x, i) => `<figure>${pyramid(x.danger, 44)}<figcaption><b>${esc(fmtDay(data.days[i]))}</b><br>${dnum(x.danger, true)}<br><span class="mute">${T('以上 / 附近 / 以下', 'above / near / below')}</span><br><span class="fine">${esc(dangerText(x.danger))}</span></figcaption></figure>`).join('');
   const probs = n.problems.map(p => `<div class="prob"><div class="probtop">${problemRose(p)}<div>
     <b>${esc(EN ? p.name : p.zh)}</b> ${EN ? '' : `<span class="mute">${esc(p.name)}</span>`}
@@ -405,7 +422,7 @@ function avySection(z, d) {
     ${p.discussion ? probDiscussion(p.discussion) : ''}</div>`).join('');
   return `<section>
     ${head}
-    <p class="fine" style="margin-top:12px">${T('NWAC 雪崩预报', 'NWAC avalanche forecast')}</p>
+    <p class="fine" style="margin-top:12px">${T(`${CTR(z)} 雪崩预报`, `${CTR(z)} avalanche forecast`)}</p>
     <div class="dangers">${figs}</div>
     ${n.travelAdvice ? trP(n.travelAdvice, T('出行建议：', 'Travel advice:')) : ''}
     ${n.bottomLine ? trParas(n.bottomLine).map((x, i) => trP(x, i ? '' : 'Bottom line:')).join('') : `<p class="mute">${T('今天没有发布预报。', 'No forecast issued today.')}</p>`}
@@ -1082,7 +1099,7 @@ function fillDetail(el) {
 
 // o: { zones, el, today, title, label(z) → html } for the North America tab; defaults are the Washington zones.
 function renderOutlook(o = {}) {
-  const zones = o.zones || data.zones, box = $(o.el || '#outlook');
+  const zones = o.zones || waZones(), box = $(o.el || '#outlook');
   const dates = zones.find(z => z.ens?.length)?.ens.map(e => e.date) || [];
   if (!dates.length) { box.innerHTML = ''; return; }
   const today = o.today ?? data.days[0];

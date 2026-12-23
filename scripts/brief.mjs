@@ -121,7 +121,7 @@ function periods(days) {
 
 /** → { headline:{zh,en}, text:{zh,en}, points:[{src,zh,en}], strip:[{date,snow,slr,fzl,rain}], sources } */
 export function weatherBrief(data) {
-  const zones = data.zones.filter(z => z.days?.length);
+  const zones = data.zones.filter(z => z.days?.length && (z.region || 'WA') === 'WA'); // the Washington story; OR / BC zones have their own rows
   const n = Math.min(...zones.map(z => z.days.length));
   const days = Array.from({ length: n }, (_, i) => regionDay(zones, i)).filter(Boolean);
   const zh = [], en = [];
