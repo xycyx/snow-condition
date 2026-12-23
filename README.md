@@ -44,7 +44,7 @@ A personal web page for backcountry skiing in Washington State. You can add it t
   - If this fails, the last run's observations are reused, photos and full text included.
   - Observations carry no elevation, so it is estimated from the coordinates with Open-Meteo's terrain model. Avalanche records show their own aspect, elevation, size and trigger.
   - Photos and captions load straight from avalanche.org's image host. Each zone highlights photos that are recent, close, near the skiing elevation, show avalanches, cracking or collapsing, or come from professionals. Photos attached to the NWAC forecast appear in the avalanche section.
-- **Synoptic weather stations** (optional): other stations through Synoptic Data, with a free token.
+- **Synoptic weather stations** (optional): other stations through Synoptic Data. Needs a Synoptic API token (new accounts get a 14-day trial, then a paid plan); without one the step is skipped.
 
 Zones, north to south: Mt Baker, Washington Pass, Stevens Pass, Snoqualmie Pass, Blewett Pass, Crystal, Mt Rainier Paradise, White Pass and Hurricane Ridge. Drive times are from Mercer Island.
 
@@ -66,7 +66,7 @@ Zones, north to south: Mt Baker, Washington Pass, Stevens Pass, Snoqualmie Pass,
 1. In the repository, go to **Settings → Pages → Build and deployment → Source** and choose **GitHub Actions**.
 2. (Optional but recommended) Add these under **Settings → Secrets and variables → Actions**:
    - `WSDOT_ACCESS_CODE`: free, by email, at <https://wsdot.wa.gov/traffic/api/>.
-   - `SYNOPTIC_TOKEN`: the public token from a free Synoptic Data account.
+   - `SYNOPTIC_TOKEN`: a Synoptic Data API token (trial or paid).
    - `ANTHROPIC_API_KEY`: for the Claude summary in Actions. Create it in the Claude Console (console.anthropic.com).
      - It uses Claude Opus 5.5, about 4–6 calls a day, with server-side fallback (another model retries if one declines).
      - Without it, the summary can still come from a local Claude Code run (below).

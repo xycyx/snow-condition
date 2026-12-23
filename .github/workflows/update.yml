@@ -15,7 +15,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: write   # only to force-push site/data/latest.json to the 'data' branch (read by the Claude summary job)
+  contents: write   # force-push site/data/latest.json to the 'data' branch; upload the monthly data archive (Releases)
   pages: write
   id-token: write
 
@@ -111,6 +111,27 @@ jobs:
           # Weighted Open-Meteo calls this step may spend (the Washington step above spends ~1,500; limit 5,000/hour).
           NA_OM_BUDGET: '2500'
         run: node scripts/build-na.mjs
+      - name: Archive this run for research (GitHub Releases, one release per month)
+        # Fresh runs only. Keeps the processed data the page was built from (not the raw API responses), the station
+        # history, the scraped observation and webcam lists, and the code version; webcam stills once a day around noon.
+        if: env.REFRESH == 'true'
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          t=$(date -u +%Y%m%dT%H%MZ); rel=archive-$(date -u +%Y-%m); d="$RUNNER_TEMP/arc/run-$t"; mkdir -p "$d"
+          cp site/data/latest.json site/data/na.json site/data/brief.json site/data/brief.md site/data/station-hist.json "$d/" 2>/dev/null || true
+          cp "$RUNNER_TEMP/obs.json" "$d/nwac-observations-raw.json" 2>/dev/null || true
+          cp "$RUNNER_TEMP/cams.json" "$d/webcams-raw.json" 2>/dev/null || true
+          printf '{"time":"%s","commit":"%s","run":"%s","event":"%s"}\n' "$(date -u +%FT%TZ)" "$GITHUB_SHA" "$GITHUB_RUN_ID" "$GITHUB_EVENT_NAME" > "$d/meta.json"
+          tar -C "$RUNNER_TEMP/arc" -czf "$RUNNER_TEMP/run-$t.tar.gz" "run-$t"
+          gh release view "$rel" >/dev/null 2>&1 || gh release create "$rel" --prerelease --title "Data archive $(date -u +%Y-%m)" \
+            --notes "Snapshots of every fresh data run (UTC times in the file names): latest.json, na.json, brief, station history, scraped NWAC observations and webcam lists, meta.json (commit). Webcam stills once a day. Data belongs to its sources (NWAC, NWS, WSDOT, NRCS, Open-Meteo CC BY 4.0, avalanche.org, Avalanche Canada): cite them."
+          gh release upload "$rel" "$RUNNER_TEMP/run-$t.tar.gz"
+          day=$(TZ=America/Los_Angeles date +%Y%m%d); h=$(TZ=America/Los_Angeles date +%H)
+          if [ "$h" -ge 10 ] && [ "$h" -le 16 ] && ls site/cams/*.jpg >/dev/null 2>&1 && ! gh release view "$rel" --json assets -q '.assets[].name' | grep -q "^cams-$day"; then
+            tar -czf "$RUNNER_TEMP/cams-$day.tar.gz" -C site cams && gh release upload "$rel" "$RUNNER_TEMP/cams-$day.tar.gz"
+          fi
       - name: Save API responses and webcam stills for test builds
         if: env.REFRESH == 'true'
         uses: actions/cache/save@v4

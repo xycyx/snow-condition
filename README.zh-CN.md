@@ -19,7 +19,7 @@
 - 地图：第一个标签页是“总评分”，NWAC 雪崩区按危险等级上色，每个区域标出总分和安全 / 雪况指数；“实况”标签页叠加 NOAA 图层（NOHRSC 雪深，RFC 24 小时 / 3 天 / 7 天降水，带图例）、气象站数值和最近 7 天的用户观测；还有一个标签页嵌入 Windy 地图（ECMWF、GFS、ICON、NAM、HRRR；新雪累计、降水类型、风、阵风、气温等），点预报不准的时候看图更清楚
 - AI 总结（可选）：只写天气，不替人做决定（不推荐、不排名区域）。写大局段落、预报员讨论要点、天气系统详解、模型分歧的说明和每条观测的要点；文风照 NWAC 预报员 discussion：按时间顺序、短句、少数字、说清楚把握有多大。两种来源：GitHub 上设置 `ANTHROPIC_API_KEY`（按量付费），或者**在自己电脑上用已登录的 Claude Code / Copilot CLI 生成后推送**（不需要 API key，见下面“本地 AI 总结”）。输入没变化时沿用上一次的结果
 - NWAC 用户观测（observations）：avalanche.org 的观测接口只接受来自 nwac.us 网页的请求，所以 Actions 里用无头浏览器（Playwright）像普通访客一样打开 nwac.us/observations，翻前几页，记下页面收到的观测列表（`scripts/nwac-obs.mjs`）。这一步失败时沿用上一次的结果。观测本身没有海拔，按坐标用 Open-Meteo 的地形高程估算；雪崩记录里的坡向、海拔、规模、触发方式照原样显示。照片（含说明）直接从 avalanche.org 的图床加载，详情页按“近一周、离得近、海拔接近滑雪海拔、有雪崩/裂纹/塌陷、专业观测”挑出重点照片；NWAC 预报附带的照片放在雪崩部分
-- 气象站（可选）：通过 Synoptic Data 的其他站点（需要免费 token）
+- 气象站（可选）：通过 Synoptic Data 的其他站点（需要 Synoptic API token：新账号试用 14 天，之后付费；没有 token 就跳过）
 
 区域（由北到南）：Mt Baker、Washington Pass、Stevens Pass、Snoqualmie Pass、Blewett Pass、Crystal、Mt Rainier Paradise、White Pass、Hurricane Ridge。出发地是 Mercer Island。
 
@@ -37,7 +37,7 @@
 1. 仓库 **Settings → Pages → Build and deployment → Source** 选 **GitHub Actions**。
 2. （可选，但建议）**Settings → Secrets and variables → Actions** 里添加：
    - `WSDOT_ACCESS_CODE`：在 <https://wsdot.wa.gov/traffic/api/> 用邮箱免费申请。
-   - `SYNOPTIC_TOKEN`：在 Synoptic Data 注册免费账号后拿到的 public token。
+   - `SYNOPTIC_TOKEN`：Synoptic Data 的 API token（试用或付费）。
    - `ANTHROPIC_API_KEY`：AI 总结用。在 Claude Console（console.anthropic.com）创建 API key。用的是 Claude Opus 5.5，大约一天 4–6 次调用；开启了服务端 fallback（模型拒答时自动换模型重试）。不设置就不显示 AI 总结。
    - `WINDY_API_KEY`：Windy 的 Point Forecast API key（api.windy.com/keys）。注意 Windy 的测试版 key 返回的是打乱过的数据，只能用来测试；真实数据需要正式版 key。Windy 的点预报 API 不提供 ECMWF，所以 ECMWF 走 Open-Meteo。
 3. **Actions → Update data and deploy → Run workflow** 手动运行一次。完成后网址是 `https://<你的用户名>.github.io/<仓库名>/`。
