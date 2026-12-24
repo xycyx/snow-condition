@@ -132,7 +132,7 @@ The switch at the top right opens "North America": 43 popular backcountry zones 
 - Avalanche forecasts: every US forecast area from avalanche.org (`map-layer` gives all centers' polygons and today's rating in one call; the areas holding a configured point also get the elevation bands for today and tomorrow), Canada from Avalanche Canada (api.avalanche.ca). Each point's forecast area is found from the polygons.
 - Weather: ECMWF / GEFS ensembles (Open-Meteo, six points per request). A full pull of every zone weighs ~7,200 of Open-Meteo's weighted calls (limit 5,000 per hour), so each run refreshes the zones whose ensemble is 11 h old or more, oldest first, within 2,000 weighted calls (`NA_OM_BUDGET`; the Washington + OR/BC step spends ~2,200), paced under 600 per minute; runs in between reuse the deployed na.json, and on the hourly limit the run stops and keeps the previous data for the zones it missed.
 - The indices are simpler than Washington's: no snowpack depth, surface history, aspect model or observations. The rules are in the page's ⓘ.
-- Zones live in `config/na-zones.json`: `lat/lon` must fall inside a forecast area, `skiFt` is the skiing elevation (weather is computed there), `topFt` the ridgetops (ridge wind). The elevations are first-draft estimates: edit freely.
+- Zones live in `config/na-zones.json`: `lat/lon` must fall inside a forecast area, `skiFt` is the skiing elevation (weather is computed there), `topFt` the ridgetops (ridge wind). The elevations are first-draft estimates: edit freely. A zone with `pnw` (a zone id in `zones.json`) takes the PNW tab's ski and safety scores for the days that tab covers, so a zone on both tabs shows one number.
 
 ## Configuration
 

@@ -100,6 +100,11 @@ const caFeatures = (caAreas?.features || []).map(f => {
 
 // ---- per configured zone: which forecast covers it ----
 const zones = cfg.zones;
+// Zones also on the PNW tab (na-zones.json `pnw`: that zone's id in zones.json) take that tab's scores, which use
+// more data (stations, several models, snowpack), so one place has one number. The ensemble's own scores fill
+// the days the PNW tab doesn't cover.
+const pnw = await readFile(join(root, 'site/data/latest.json'), 'utf8').then(JSON.parse).catch(() => null);
+const pnwDays = id => new Map((pnw?.zones?.find(z => z.id === id)?.days || []).map(d => [d.date, d]));
 const zoneAv = {};
 for (const z of zones) {
   const pt = [z.lon, z.lat];
@@ -190,13 +195,20 @@ const outZones = zones.map(z => {
     if (b && b.ntl > 0) return { btl: b.btl, ntl: b.ntl, atl: b.atl };
     return k === 0 && f.level > 0 ? { level: f.level } : null;
   };
+  const pd_ = z.pnw ? pnwDays(z.pnw) : new Map();
   const days = rows.slice(i0, i0 + 16).map((e, k) => {
     const s = naSki(rows[i0 + k - 1], e, z);
     const danger = dangerOn(e.date, k);
+    const pd = z.pnw ? pd_.get(e.date) : null;
+    if (pd && (pd.score ?? pd.snow) != null) return {
+      date: e.date, ski: pd.score ?? pd.snow, newIn: pd.wx?.snowIn ?? s?.newIn ?? null, danger: pd.danger || danger, safety: pd.safety ?? naSafety(danger), fromPnw: true,
+      reasons: [{ t: '评分和 PNW 页相同（用了气象站、多个模型和雪层），详情在 PNW 页', en: 'Same score as the PNW tab (stations, several models, snowpack); details there', good: null },
+        ...(pd.snowReasons || pd.reasons || []).slice(0, 4)],
+    };
     return { date: e.date, ski: s?.ski ?? null, newIn: s?.newIn ?? null, reasons: s?.reasons || [], danger, safety: naSafety(danger) };
   });
   return {
-    id: z.id, name: z.name, region: z.region, kind: z.kind || undefined, resortToo: z.resortToo || undefined, lat: z.lat, lon: z.lon, skiFt: z.skiFt, topFt: z.topFt, tz: t?.tz || null,
+    id: z.id, name: z.name, region: z.region, kind: z.kind || undefined, resortToo: z.resortToo || undefined, pnw: z.pnw || undefined, lat: z.lat, lon: z.lon, skiFt: z.skiFt, topFt: z.topFt, tz: t?.tz || null,
     av: f ? { center: f.center, centerName: f.centerName, zone: f.name, link: f.link, offSeason: f.offSeason || undefined,
       published: f.center === 'AvCan' ? f.prod?.issued : usProd[f.id]?.published, bottomLine: usProd[f.id]?.bottomLine?.slice(0, 600) || undefined,
       problems: (usProd[f.id]?.problems || []).map(p => p.name) } : null,
