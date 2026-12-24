@@ -1,245 +1,493 @@
 {
  "summary": {
   "headline": {
-   "zh": "周三夜里到周四风大雪大，周五雪变轻，周六又来一轮",
-   "en": "Stormy Wednesday night into Thursday, lighter snow Friday, another storm Saturday"
+   "zh": "今晚到周四上午大风大雪，周五零星阵雪，周六再来一个普通系统",
+   "en": "Big wind and snow tonight into Thursday morning, showers Friday, a more ordinary system Saturday"
   },
-  "weatherBrief": "周三白天还算平静，零星飘点雪，Baker 和 Olympics 会先下起来。真正的风暴周三夜里到，一直下到周四，山脊风很强。Baker 雪最多，两英尺上下；Paradise 一英尺半左右，几个 pass 一英尺出头，Blewett 只有几英寸。雪线会慢慢往上爬，但东风把冷空气留在 pass 里，Snoqualmie 和 Stevens 的雪线预计压在 pass 以下；Hood 雪线约 4,500 英尺，低处可能下雨。周四的雪偏重，会压在前几天又冷又轻的雪上面；周五雪小一些，也更轻。周六还有一个系统，早上 pass 的东风可能很强，周日晚些时候才有短暂的喘息。再往后，周一夜里到周二可能又有一轮，不过周末的雪量现在还说不太准。",
-  "weatherBriefEn": "Wednesday stays fairly quiet, with flurries for most and steadier snow starting first around Baker and the Olympics. The real storm arrives Wednesday night and carries into Thursday, with strong ridgeline winds. Baker gets the most, around two feet. Paradise sees roughly a foot and a half, the main passes a bit over a foot, and Blewett only a few inches. Snow levels creep up, but easterly flow holds cold air in the passes, so the snow line should stay below Snoqualmie and Stevens. On Mt Hood it climbs to about 4,500 ft, so rain is possible lower down. Thursday's snow is on the heavy side and lands on the cold, light snow from earlier this week. Friday's snow is lighter, and there is less of it. Another system arrives Saturday, possibly with strong east winds through the passes that morning. A short break follows later Sunday, then more weather Monday night into Tuesday. Weekend amounts are still uncertain.",
+  "weatherBrief": "新一轮风暴正在压过来，今晚到周四上午最猛，山脊上的风会很强，局部极强。大部分西侧山区到周四会下一英尺以上，Baker 和 Paradise 接近两英尺，Blewett 这样的东坡只有几英寸。雪线会跟着升高，但 NWAC 认为多数地方低处也不太会下雨，例外是 Olympics 和 Mt Hood，那边雪线大约到 4,500 ft。这场雪在西侧偏密，会压在前几天又冷又轻的雪上，风还会把它搬到背风面。锋面周四上午中段到临近中午过境，之后风变小，转成阵雪，雪线当晚落到 2,000 ft 左右，周五再零星添几英寸更轻的雪。周五晚上有一小段干的时间，但垭口会刮起很强的东风，周六下一个系统接着到，预报员觉得它比最近几场普通。",
+  "weatherBriefEn": "Another storm is bearing down, and it peaks tonight into Thursday morning with strong to extreme ridgeline winds. Most west-side mountains pick up more than a foot by the end of Thursday, with close to two feet at Baker and Paradise, while east-slope spots like Blewett get only a few inches. The snow line rises with the storm, but NWAC thinks rain is unlikely at lower elevations in most places. The exceptions are the Olympics and Mt Hood, where it climbs to about 4,500 ft. On the west side this snow comes in denser than the cold, light snow already on the ground, and the wind will be drifting it onto lee slopes. The front passes mid to late morning Thursday, then winds ease, showers take over and the snow line settles near 2,000 ft that night. Friday's showers add a few more inches of lighter snow. Friday night brings a short dry break with strong east winds through the passes, and the next system on Saturday looks more ordinary than the recent ones.",
   "discussion": {
    "points": [
     {
-     "src": "NWAC",
-     "zh": "周三有一道暖锋慢慢往内陆推，Olympics 和 Cascades 西北部的小雪会逐渐变密。Crest 附近和西侧多半能看到零星飘雪，主风暴要到夜里才来。",
-     "en": "A warm front slowly shifts inland Wednesday, and light precipitation picks up over the Olympics and northwest Cascades. Areas near and west of the crest will likely see a few flurries, but the main storm holds off until night."
-    },
-    {
      "src": "NWS Seattle",
-     "zh": "这道锋面很强，背后是阿拉斯加湾一个低于 950 mb 的低压。东南风周三白天逐渐加大，周三晚上到周四凌晨最强。",
-     "en": "The front is vigorous and tied to a sub-950 mb low in the Gulf of Alaska. Southeast winds build through Wednesday and peak between Wednesday evening and early Thursday."
+     "zh": "Cascades 和 Olympics 的雪今晚到周四上午最大，深夜 11 点到早上 6 点有时一小时能下 1 英寸。到周五，各个垭口预计总共 10 到 20 英寸。",
+     "en": "The heaviest snow in the Cascades and Olympics falls tonight into Thursday morning, at times an inch an hour between 11 PM and 6 AM. The Cascade passes are expected to total 10 to 20 inches through Friday."
     },
     {
      "src": "NWAC",
-     "zh": "周三夜里是风暴天，强降水往内陆推，雪线慢慢上升。东风给各个 pass 不断送冷空气，雪线会远低于 pass。大部分地区的山脊风会达到强到极强。",
-     "en": "Wednesday night is stormy, with heavy precipitation moving inland and snow levels slowly climbing. Easterly flow keeps feeding cold air into the passes, holding snow levels well below pass level. Strong to extreme ridgeline winds spread to most areas."
-    },
-    {
-     "src": "NWAC",
-     "zh": "NWAC 原文说锋面周五早上过境，可紧接着又说周四下午转为小阵雪、风也小一些。这两句对不上，从前后文看，锋面过境更像是周四早上。",
-     "en": "NWAC's text says the front passes Friday morning, then says lighter showers and lighter winds follow Thursday afternoon. Those don't line up. From the context, the front looks more like a Thursday morning passage."
+     "zh": "强到极强的风正在起来，气温和雪线也会上升。不过除了 Olympics 和 Mt Hood，多数地方低处不太会下雨，因为强东风让东侧的冷空气一直从山口往西灌。",
+     "en": "Strong to extreme winds are developing, and temperatures and snow levels will rise. Rain at lower elevations is unlikely for most zones except the Olympics and Mt Hood, because strong east winds keep cold air flowing through the Cascade gaps."
     },
     {
      "src": "NWS Spokane",
-     "zh": "东侧刚经历入冬以来最冷的一段。周三夜里到周五早上，山区和低地都会下雪，影响假期出行。周五晚些时候到周六早些时候短暂停一停，之后到周日下午还有一轮小雪。",
-     "en": "The east side is coming off its coldest temperatures of the season. Snow falls in the mountains and lowlands from Wednesday night into Friday morning, with winter travel conditions for the holiday. After a brief break late Friday into early Saturday, light snow returns through Sunday afternoon."
+     "zh": "东侧今晚到周四会大范围下雪，连低地也有。山里的雪会一直下到周五。",
+     "en": "Widespread snow develops east of the Cascades overnight into Thursday, including the lowlands. The mountains keep seeing snow through Friday."
+    },
+    {
+     "src": "NWAC",
+     "zh": "锋面周四上午中段到临近中午，从西北往东南扫过去。锋面上又生出一个新的波动，把大部分水汽拉到我们南边，所以风暴会慢慢松下来，转成阵雪。",
+     "en": "The front crosses from northwest to southeast mid to late morning Thursday. A new wave forming along it pulls most of the moisture well south, so the storm backs off to lighter winds and showers."
+    },
+    {
+     "src": "NWS Portland",
+     "zh": "Oregon 这边今晚到周四 Cascades 下大雪，Hood River 上游谷地会雪和冻雨混着来。圣诞节那天趋势是基本干，早上有零星阵雨。",
+     "en": "Heavy Cascade snow falls tonight into Thursday, with a mix of snow and freezing rain in the Upper Hood River Valley. Christmas Day is trending mainly dry apart from scattered morning showers."
+    },
+    {
+     "src": "NWAC",
+     "zh": "周五晚上高压脊很快经过，给一小段干的时间。同时垭口会刮强东风，一直到周六中午前后。周六的下一个系统看起来比最近几场普通。",
+     "en": "A ridge moves over quickly Friday night for a brief dry window. Strong east winds blow through the passes until about midday Saturday. Saturday's system looks more run-of-the-mill than the recent ones."
     },
     {
      "src": "NWS Seattle",
-     "zh": "周六又有一个系统过来，近海的低压可能加深到 960 mb 以下。周六早上 Cascades 的 pass 和山脚可能刮很强的东风，锋面周六夜里到周日凌晨过境。",
-     "en": "Another system arrives Saturday, with models deepening a low offshore to below 960 mb. Strong easterly gap winds are possible through the Cascades and along the foothills Saturday morning. The front crosses Saturday night into early Sunday."
-    },
-    {
-     "src": "NWS Seattle / NWS Portland",
-     "zh": "周日晚些时候有个短暂的高压脊，天气能缓一缓，周一夜里到周二又有系统过来。Portland 那边说，周末以后预报的把握会下降，不过周末再来一轮山区降雪，各家看法还比较一致。",
-     "en": "A brief ridge brings a short break later Sunday, before another system Monday night into Tuesday. Portland says confidence drops beyond the end of the week, though there is decent consensus on another round of mountain snow over the weekend."
+     "zh": "周六外海有一个明显更强的低压往北走，这边主要的影响是东到东南风。Enumclaw 和 North Bend 阵风超过 45 mph 的概率过半。周日晚些时候可能歇一下，下周还有系统。",
+     "en": "A significantly stronger low tracks north offshore on Saturday, and its main hazard here is east to southeast wind. Enumclaw and North Bend have over a 50% chance of gusts above 45 mph. A brief break is possible later Sunday before more systems next week."
     }
    ],
    "lesson": [
     {
-     "title": "为什么周三看着没事，夜里突然变天",
-     "body": "周三早上，华盛顿西部还在一个高压脊下面。脊里的空气往下沉，云和雪都不容易长起来，所以周二还是大晴天。麻烦在后面：阿拉斯加湾有个很深的低压，甩出一道强锋面。锋面前头的暖空气先爬到冷空气上面，这就是暖锋（warm front）。云会先变厚，再飘小雪，最后才是大雪。在站点上，你会先看到山脊风变大、气温慢慢升，然后新雪读数才开始涨。",
-     "fig": "sat",
-     "figLook": "找东北太平洋上那一大片连续的云盾，看它的前沿离华盛顿海岸还有多远。云盾往内陆推，就说明锋面在靠近。",
-     "titleEn": "Why Wednesday looks harmless and the night does not",
-     "bodyEn": "Early Wednesday, western Washington is still under a ridge of high pressure. Air sinks under a ridge, so clouds and snow struggle to grow. That helped give Tuesday its sunshine. The trouble is upstream. A very deep low in the Gulf of Alaska is swinging a strong front toward us. Warm air ahead of it slides up over the cold air already here, which is a warm front. Clouds thicken first, then come flurries, then the heavy snow. On the stations, look for ridge winds picking up and temperatures creeping higher before the new-snow numbers start to climb.",
-     "figLookEn": "Look for the broad, solid shield of cloud over the northeast Pacific, and how far its leading edge is from the Washington coast. As it pushes inland, the front is getting closer."
+     "title": "为什么这场风暴来得猛，却收得快",
+     "body": "今晚我们正对着锋面前面那条暖湿的水汽带，西南气流把水汽推上山，空气一抬升就变成大雪。可是锋面上又长出一个小低压，英文叫 frontal wave。它像一只手，把大部分水汽往南边拽。所以周四上午锋面一过，我们这边就断了主要水源，只剩阵雪。这个波动的位置如果偏北一点，雪就会多拖一阵；偏南一点，就停得更早。看测站的话，留意每小时降水量什么时候突然掉下来。",
+     "fig": "wvp",
+     "figLook": "找一条从太平洋斜着伸向西北沿岸的水汽带。看它周四白天是不是整体往南移，带子上有没有鼓起一个弯，那就是新波动可能在的地方。",
+     "titleEn": "Why this storm hits hard but lets go quickly",
+     "bodyEn": "Tonight we sit in the mild, moist stream ahead of the front. That flow is pushed up the mountains, and the rising air wrings out heavy snow. But a new small low, called a frontal wave, is forming along the front. It tugs most of the moisture south. Once the front passes Thursday morning, our main supply is cut and only showers remain. If the wave sets up a little farther north, the steady snow hangs on longer. Farther south, it quits sooner. At the stations, watch for the hour when precipitation rates suddenly drop.",
+     "figLookEn": "Look for a band of moisture angling from the Pacific toward the Northwest coast. See whether it shifts south during Thursday, and whether a bulge appears along it. That is where the new wave may be."
     },
     {
-     "title": "雪线在涨，pass 里怎么还是冷的",
-     "body": "这次内陆压着又强又冷的高压，海上是很深的低压。空气从高压往低压流，就从东边穿过 Cascades 的缺口往西灌，这叫 gap wind。东侧现在很冷，所以灌进来的也是冷空气，贴着地面待在 Snoqualmie 和 Stevens。高处的暖空气只能从它上面滑过去。看站点的时候，盯住 pass 的风向：只要还是东风，低处的冷空气就有补充。一旦转成西风，这股冷源就断了，气温可能变得很快。",
-     "fig": "sfc",
-     "figLook": "找阿拉斯加湾的深低压，再找内陆和 BC 的高压。两者之间等压线越密，穿过 pass 的东风通常越强。",
-     "titleEn": "Snow levels are rising, so why do the passes stay cold?",
-     "bodyEn": "Strong, cold high pressure sits inland while a very deep low spins offshore. Air flows from high toward low, so it pours west through the gaps in the Cascades. Forecasters call that gap wind. The east side is very cold right now, so the air coming through is cold too. It hugs the ground at Snoqualmie and Stevens while the warmer air slides over the top. On the stations, watch the wind direction at pass level. While it blows from the east, the cold air keeps getting topped up. When it turns west, that supply is cut off and temperatures can change quickly.",
-     "figLookEn": "Find the deep low in the Gulf of Alaska and the high pressure inland and over BC. The tighter the lines between them, the stronger the east wind through the passes tends to be."
+     "title": "雪线在涨，垭口为什么还是冷的",
+     "body": "周三晚上 Paradise 有 28°F，Snoqualmie 垭口海拔低得多，却只有 20°F。原因是东边盆地里积着一池又冷又重的空气，沿海气压一低，它就从山口往西流，这叫 gap flow。暖空气只能从它头顶滑过去，所以 Snoqualmie 和 Stevens 的低处能一直下雪。Olympics 没有这股冷空气护着，雪线就高得多。周四临近中午，垭口的风会从东转西，这层冷空气也就被冲散了。测站上，风向一转，气温往往跟着跳一下。",
+     "fig": "",
+     "figLook": "",
+     "titleEn": "The snow line is rising, so why are the passes still cold?",
+     "bodyEn": "Wednesday evening Paradise was 28°F, while Snoqualmie Pass, much lower down, was only 20°F. A pool of cold, heavy air sits east of the Cascades. When pressure falls near the coast, that air drains west through the passes. Forecasters call it gap flow. The milder air has to ride over the top, so the low ground at Snoqualmie and Stevens can stay snowy. The Olympics lack that cold supply, so their snow line is much higher. Late Thursday morning the pass wind turns from east to west and the cold layer gets flushed out. At the stations, temperature often jumps when the wind direction flips.",
+     "figLookEn": ""
     },
     {
-     "title": "周四的雪重，周五的雪轻",
-     "body": "雪轻不轻，主要看云里和近地面有多冷，风也会把雪花打碎、压实。周三夜里到周四，暖空气进来，风又大，西侧的 SLR 大概在 10:1 到 13:1，SLR 就是一英寸水能变成几英寸雪。锋面过去以后，换成太平洋来的冷空气，周五多数地方回到 15:1 左右，雪就蓬松了。落到雪面上，就是周初的轻雪在下，周四偏重的雪在中间，周五的轻雪盖在最上面。下次看站点，可以拿新雪厚度和 SWE（雪化成水的量）对比一下。",
+     "title": "为什么新雪会比底下的雪重",
+     "body": "前几天很冷，落下来的雪又轻又松。今晚的空气暖一些，雪花更容易粘上小水滴，也更容易抱成团，再被大风打碎，堆起来就密。于是重的压在轻的上面，滑雪的人叫它 upside-down snow。Baker、Crystal 和 Mt Hood 周四的 SLR 大约 11:1，周五回到 14:1 或更轻，表面会再盖上薄薄一层软雪。想在测站上看出来，就把新雪厚度和水量放一起比：水涨得快、雪深涨得慢，说明雪在变重。",
      "fig": "sounding",
-     "figLook": "看气温线在哪个高度穿过 0°C，锋面前后各看一次。锋面来之前这个高度应该往上走，过去以后往下掉。",
-     "titleEn": "Heavier snow Thursday, lighter snow Friday",
-     "bodyEn": "How light the snow is depends mostly on how cold it is in the cloud and near the ground. Wind matters too, because it breaks up flakes and packs them. Warmer air and strong wind arrive Wednesday night into Thursday, so west-side snow comes in around 10:1 to 13:1. That ratio is inches of snow per inch of water. Behind the front, colder Pacific air moves in and most places return to about 15:1 on Friday. On the ground, that means light snow from earlier this week, heavier Thursday snow above it, and lighter Friday snow on top. Compare new snow with SWE on the stations to see it.",
-     "figLookEn": "See at what height the temperature line crosses 0°C, before and after the front. It should rise ahead of the front and drop behind it."
+     "figLook": "看海岸上空温度线在哪个高度穿过 0°C。风暴期间这个高度应该偏高，锋面过后的下一次探空里应该往下掉。",
+     "titleEn": "Why the new snow is heavier than what's under it",
+     "bodyEn": "The last few days were cold, and the snow fell light and loose. Tonight's air is milder. Flakes collect more tiny water droplets, clump together and get broken up by the wind, so they pack more densely. Heavy on top of light is what skiers call upside-down snow. Around Baker, Crystal and Mt Hood, Thursday's snow runs about 11:1. By Friday it is back to 14:1 or lighter, putting a thin soft layer on top. At the stations, compare new snow depth with its water. If the water climbs fast while depth climbs slowly, the snow is getting heavier.",
+     "figLookEn": "Find the height where the temperature line crosses 0°C above the coast. It should be fairly high during the storm and lower in the first sounding after the front."
     },
     {
-     "title": "同一场风暴，Baker 两英尺，Blewett 几英寸",
-     "body": "湿空气从太平洋过来，撞上 Cascades 就得往上爬。空气一爬升就变冷，水汽变成雪，大多落在西坡和 crest 附近。翻过山往下沉，空气变干，雪就少了，这叫雨影（rain shadow）。所以周四 Baker 有两英尺左右，再往东的 Blewett 只有五英寸上下。不过东侧不是一刀切：Washington Pass 离 crest 近，这次也有一英尺多。想验证的话，周四看看 Mission Ridge 和 Baker 两个站的新雪差多少。",
-     "fig": "qpf",
-     "figLook": "看降水最多的颜色是不是贴着 Olympics 和 Cascades 西坡，过了 crest 往东是不是很快变少。图上是水量，不是雪深。",
-     "titleEn": "One storm: two feet at Baker, a few inches at Blewett",
-     "bodyEn": "Moist Pacific air has to climb when it hits the Cascades. Rising air cools, its moisture turns to snow, and most of that falls on the west slopes and near the crest. On the far side the air sinks and dries out, which is the rain shadow. That is why Baker is looking at around two feet Thursday while Blewett, farther east, gets about five inches. The east side is not all the same, though. Washington Pass sits close to the crest and still picks up more than a foot. To check it, compare new snow at the Mission Ridge and Baker stations on Thursday.",
-     "figLookEn": "See whether the heaviest amounts hug the Olympics and the west slopes of the Cascades, then fall off quickly east of the crest. The map shows water, not snow depth."
+     "title": "锋面过了，雪为什么还没完",
+     "body": "锋面后面，高空的空气变冷，海面却还比较暖。底下暖、上面冷，空气就容易自己往上翻，冒出一团一团的云，这叫 post-frontal showers。它不像锋面那样铺天盖地，而是一阵一阵的，这个山谷下得正密，隔壁可能已经透光。周四下午到周五就是这种天气，几个高空小扰动经过时，阵雪会更集中。所以各处的雪量会差不少，模型也很难说准。测站上会看到降雪断断续续，而不是每小时都差不多。",
+     "fig": "sat",
+     "figLook": "锋面那条连成片的云带过去以后，看它后面的海面上有没有一颗颗爆米花一样的碎云。碎云越密、越正对着海岸，阵雪往往越频繁。",
+     "titleEn": "The front has passed, so why is it still snowing?",
+     "bodyEn": "Behind the front, the air aloft turns colder while the ocean stays relatively mild. Warm below and cold above makes the air want to turn over, and it bubbles up into separate clouds. These are post-frontal showers. Unlike the solid shield along the front, they come and go. One valley can be getting hammered while the next sees light through the clouds. That is the pattern from Thursday afternoon through Friday, with busier spells as weak upper-level fronts pass. Totals vary a lot over short distances, and models struggle with them. Stations will show snow in bursts rather than a steady hourly rate.",
+     "figLookEn": "After the solid frontal cloud band moves through, look over the ocean behind it for speckled, popcorn-like clouds. The denser they are and the more directly they aim at the coast, the more frequent the showers tend to be."
     },
     {
-     "title": "周六那个系统为什么值得盯着",
-     "body": "NWS 说周六的低压槽会变成负倾斜（negatively tilted）。意思是高空的槽不再直上直下，而是从西北斜向东南。这种形状常常让高空的冷空气赶到低层暖湿空气的上面，上升运动更强，海上的低压也容易快速加深。低压一深，内陆和海上的气压差就变大，所以周六早上 pass 的东风可能很猛。但低压走哪条路、什么时候加深，差一点结果就差很多，这也是周末雪量还说不准的一个原因。接下来就看每次更新里低压的位置稳不稳。",
-     "fig": "ua500",
-     "figLook": "找太平洋上往华盛顿靠近的那个槽，看它的轴线是不是从西北斜向东南。槽后面那个短暂的脊，就是周日晚些时候的喘息。",
-     "titleEn": "Why Saturday's system is one to watch",
-     "bodyEn": "The NWS expects Saturday's trough to become negatively tilted. That means the dip in the upper-level flow leans from northwest to southeast instead of standing upright. That shape often pushes cold air aloft over warmer, moist air below. Lift gets stronger and the low offshore can deepen fast. A deeper low means a bigger pressure difference across the Cascades, hence the possible strong east winds Saturday morning. Small changes in the low's track or timing change the outcome a lot, which is one reason weekend amounts are uncertain. Watch whether its position holds steady from one update to the next.",
-     "figLookEn": "Find the trough approaching Washington from the Pacific and see whether its axis leans from northwest to southeast. The short ridge behind it is the break later Sunday."
+     "title": "周五晚上不下雪，风却大起来",
+     "body": "周五晚上高压脊从头顶过去，天会干一阵。可是周六外海有个很深的低压往北走。东边气压高，西边气压低，中间就是 Cascades。空气要从高往低跑，最省力的路就是那些垭口，于是东风越挤越强，这叫 offshore gradient。它和平时风暴里的西南风方向相反，所以雪会被搬到平常迎风的那一侧。NWAC 说山脊上也会有中等、局部较强的东风。可以比较东西两侧测站的气压，差得越多，垭口风通常越大。",
+     "fig": "sfc",
+     "figLook": "找外海那个低压中心和内陆的高压。看两者之间的等压线周五夜里到周六早上是不是越来越密，越密说明风越强。",
+     "titleEn": "Friday night: no snow, but the wind picks up",
+     "bodyEn": "A ridge passes overhead Friday night and it dries out for a while. Meanwhile a deep low moves north offshore into Saturday. Pressure is higher to the east and lower to the west, with the Cascades in between. Air heads for the low, and the passes are the easiest way through, so the east wind gets squeezed and speeds up. Forecasters call this an offshore gradient. It blows opposite to the usual southwest storm wind, so snow drifts onto slopes that normally face the wind. NWAC also expects moderate, locally strong east winds on ridgelines. Compare pressure on the two sides of the range: a bigger difference usually means stronger pass winds.",
+     "figLookEn": "Find the low offshore and the higher pressure inland. See whether the lines between them pack closer together from Friday night into Saturday morning. Tighter lines mean stronger wind."
     }
    ]
   },
   "disagreements": [
    {
     "zone": "Mt Baker",
+    "date": "2026-12-25",
+    "why": "多数模型和 NWAC 都在 7 英寸上下，个别模型给到将近 20 英寸。差别在锋后阵雪会不会一直对着 Baker 下，如果会，就是又一场实打实的大雪，而不是薄薄添一层。"
+   },
+   {
+    "zone": "Mt Baker",
     "date": "2026-12-26",
-    "why": "单个模型从不到一英寸到七八英寸都有，ensemble 的中间值更高，接近一英尺。偏少的话只是薄薄盖一层，偏多的话周五的雪上面还会再添不少新雪。"
+    "why": "模型从 1 英寸到 9 英寸都有，中间值约 3 英寸，集合预报则偏多，接近 1 英尺。分歧可能在周六的系统什么时候到、有多少水汽能到 Baker。"
    },
    {
     "zone": "Washington Pass",
     "date": "2026-12-25",
-    "why": "多数偏向三四英寸，也有模型给到八英寸。差别在于周四的大雪之后，周五是只剩零星阵雪，还是继续认真下一阵。"
+    "why": "多数偏少，只有几英寸，NWAC 也只给 1 到 3 英寸，最多的模型约 10 英寸。这要看阵雪能不能翻过山脊落到东侧。"
    },
    {
-    "zone": "Stevens Pass",
+    "zone": "Snoqualmie Pass",
     "date": "2026-12-25",
-    "why": "低的只有一英寸，高的接近八英寸，中间值三四英寸。要看锋后的阵雪在 Stevens 能持续多久，两种情况下雪都偏轻。"
-   },
-   {
-    "zone": "Crystal",
-    "date": "2026-12-26",
-    "why": "单个模型从不到一英寸到六英寸，ensemble 的中间值却有八九英寸。偏多的话，新雪会赶上周六的大风，迎风面和背风面的雪况会差很多。"
+    "why": "多数模型和 NWAC 都在 4 英寸左右，有一个高值超过 14 英寸。少的情况是零星阵雪，多的情况是阵雪带停在垭口附近不走。"
    },
    {
     "zone": "Mt Rainier · Paradise",
     "date": "2026-12-24",
-    "why": "多数在两英尺上下，NWAC 也差不多，但有一个模型给到将近五英尺，把上限拉得很高。大方向都是大雪，分歧在于是一场正常的大风暴，还是特别夸张的一场。"
+    "why": "最少约 1 英尺，最多超过 5 英尺，中间值和 NWAC 都在 21 英寸上下。5 英尺那个像是离群值，不过也说明 Rainier 地形抬升能放大多少，模型之间差得很远。"
    },
    {
     "zone": "Mt Rainier · Paradise",
     "date": "2026-12-25",
-    "why": "从两英寸到一英尺半以上都有，中间值约六英寸。偏多意味着锋后的阵雪一直卡在 Rainier 这边，周四的雪上面会再盖厚厚一层轻雪。"
+    "why": "NWAC 给 3 到 5 英寸，模型中间值约 7 英寸，最多超过 20 英寸。偏多就意味着周四的雪上面还会压上厚厚一层，偏少就只是补一点软雪。"
    },
    {
     "zone": "Mt Rainier · Paradise",
     "date": "2026-12-26",
-    "why": "单个模型从一英寸到八英寸，中间值只有约三英寸，ensemble 则接近一英尺。周六这个系统的雪什么时候开始、下多少，现在还定不下来。"
+    "why": "模型从 1 英寸到 10 英寸都有，中间值约 4 英寸，集合预报偏多，约 11 英寸。分歧可能在周六系统的到达时间和强度，雪也可能有一部分落到周日。"
+   },
+   {
+    "zone": "White Pass",
+    "date": "2026-12-25",
+    "why": "NWAC 只给 1 到 3 英寸，模型最多到 8 英寸左右。区别是阵雪只是路过，还是会在山脊附近多停一阵。"
+   },
+   {
+    "zone": "Hurricane Ridge",
+    "date": "2026-12-25",
+    "why": "多数和 NWAC 差不多，3、4 英寸，最多的接近 10 英寸。这要看锋后阵雪有多少能落到 Olympics 北侧。"
    },
    {
     "zone": "Mt Hood",
     "date": "2026-12-24",
-    "why": "低的只有三英寸，高的有两英尺半，NWAC 给的是一英尺多。雪线大概在 4,500 英尺，低处的雪量对气温也很敏感，高处和低处的雪况可能差很多。"
+    "why": "模型从不到 3 英寸到 23 英寸都有，中间值约 8 英寸，而 NWAC 给 12 到 16 英寸，更偏多。Hood 雪线高，水汽又在往南移，雨雪怎么分、主雨带停多久，都会让数字差很多。"
    },
    {
     "zone": "Mt Hood",
     "date": "2026-12-25",
-    "why": "有模型说一点不下，也有模型给到一英尺多，中间值三英寸左右。偏少就是风暴收尾，偏多就是锋后阵雪还能补上一层轻雪。"
+    "why": "模型从 1 英寸到 15 英寸，NWAC 只给 2 到 4 英寸，NWS Portland 也说圣诞节基本偏干。偏多的模型等于是让南边的水汽走得更慢。"
+   },
+   {
+    "zone": "Mt Bachelor / Central Oregon",
+    "date": "2026-12-24",
+    "why": "多数模型只有 4 英寸左右，最多约 10 英寸，集合预报的中间值也接近 10 英寸。关键可能是被拉向南边的水汽当天就到，还是拖到夜里以后。"
    },
    {
     "zone": "Mt Bachelor / Central Oregon",
     "date": "2026-12-25",
-    "why": "从不到一英寸到一英尺多都有，中间值约四英寸。偏少的话，表面主要还是周四大风里下的雪；偏多的话，上面会盖一层更轻的新雪。"
+    "why": "模型从 2 英寸到 17 英寸，中间值不到 5 英寸，集合预报更少，约 2 英寸。水汽带如果停在 Oregon 中部，雪就会多很多；如果很快过去，就只剩一点尾巴。"
    },
    {
-    "zone": "Mt Bachelor / Central Oregon",
-    "date": "2026-12-26",
-    "why": "低的不到一英寸，高的八九英寸，中间值约三英寸。当天风也不小，雪要是偏多，被风搬走的雪也会多。"
+    "zone": "Whistler / Sea to Sky",
+    "date": "2026-12-25",
+    "why": "多数模型在 5 到 7 英寸，最多的约 17 英寸。偏多就表示锋后阵雪还会持续，周四的新雪上再加厚厚一层。"
    },
    {
     "zone": "Coquihalla Pass",
     "date": "2026-12-25",
-    "why": "多数偏少，中间值约两英寸，但有模型给到八九英寸。差别在于周四的风暴过去之后，周五是基本停了，还是再补一层轻雪。"
+    "why": "多数只有 2 英寸左右，个别模型给到 11 英寸。这里比海岸更靠内陆，要看阵雪能不能带着足够的水汽走这么远。"
    }
   ],
   "obsNotes": [
    {
-    "id": "d49ba3db-4e5c-44df-a561-aef36202eda1",
-    "gist": "大晴天、冷、东北风很小，周一的雪保存得不错，没发现不稳定迹象，但部分山脊和 rollover 的东南面有 wind slab 在形成，夜里的 hoar frost 到中午还在。",
+    "id": "fb6f0bb3-0f0b-4ffa-b3bd-adf27eae027b",
+    "gist": "典型的风暴天，没看到新雪崩或 shooting cracks 这类明显信号，但手坑里新的表层 slab 和下面松雪的结合一天里越来越敏感。",
     "tags": [
      {
-      "zh": "没发现不稳定",
-      "en": "No instability noted",
+      "zh": "新雪结合面渐敏感",
+      "en": "increasingly reactive storm-snow bond",
+      "kind": "inst"
+     },
+     {
+      "zh": "无明显不稳定迹象",
+      "en": "no glaring signs of instability",
       "kind": "ok"
      },
      {
-      "zh": "东南面 wind slab",
-      "en": "Wind slab on SE aspects",
+      "zh": "风吹雪",
+      "en": "blowing snow",
+      "kind": "wx"
+     },
+     {
+      "zh": "能见度差",
+      "en": "poor visibility",
+      "kind": "wx"
+     },
+     {
+      "zh": "中海拔行进尚可",
+      "en": "reasonable travel at mid elevations",
+      "kind": "access"
+     }
+    ]
+   },
+   {
+    "id": "7b1fe162-8ff1-43af-b83f-ffa2c33478d6",
+    "gist": "上午 9 点起雪一直没停，中午前后山脊风又大了一档，搬雪很多，但除了 Bagley 山脊下一点干松雪滑落，没遇到不稳定。",
+    "tags": [
+     {
+      "zh": "持续降雪",
+      "en": "steady snowfall",
+      "kind": "wx"
+     },
+     {
+      "zh": "山脊风增强",
+      "en": "increasing ridgetop wind",
+      "kind": "wx"
+     },
+     {
+      "zh": "松雪小滑落",
+      "en": "loose dry sluff",
+      "kind": "inst"
+     },
+     {
+      "zh": "未见其他不稳定",
+      "en": "no other instability",
+      "kind": "ok"
+     }
+    ]
+   },
+   {
+    "id": "ad6c8e72-e276-4854-b40c-331501b20831",
+    "gist": "Icicle 上部雪量意外地足，峡谷低处还薄；雪层大体 right-side up，近地面有些弱层，没看到不稳定迹象或雪崩。",
+    "tags": [
+     {
+      "zh": "无不稳定迹象",
+      "en": "no signs of instability",
+      "kind": "ok"
+     },
+     {
+      "zh": "近地面弱层",
+      "en": "basal weaknesses",
       "kind": "surf"
      },
      {
-      "zh": "hoar frost 还在",
-      "en": "Hoar frost preserved",
+      "zh": "没有风的影响",
+      "en": "no wind effect",
+      "kind": "surf"
+     },
+     {
+      "zh": "低处雪薄",
+      "en": "thin low-elevation cover",
+      "kind": "access"
+     }
+    ]
+   },
+   {
+    "id": "4c5a3f33-8fcf-4f5d-80de-311ed13e287b",
+    "gist": "Salmon La Sac 一带新雪有 1 米或更多，表面软，right-side up，上坡开路很慢；软 cornice 一踢就掉，但没带动下面的 slab，另外看到多处自然雪崩。",
+    "tags": [
+     {
+      "zh": "自然雪崩",
+      "en": "natural avalanches",
+      "kind": "inst"
+     },
+     {
+      "zh": "cornice 易掉",
+      "en": "cornices release easily",
+      "kind": "inst"
+     },
+     {
+      "zh": "别处无开裂塌陷",
+      "en": "no cracking or collapsing elsewhere",
+      "kind": "ok"
+     },
+     {
+      "zh": "深软雪",
+      "en": "deep soft snow",
+      "kind": "surf"
+     },
+     {
+      "zh": "开路很慢",
+      "en": "slow trail-breaking",
+      "kind": "access"
+     }
+    ]
+   },
+   {
+    "id": "61e7c27e-c342-447d-aeb3-a4ec2288b6ac",
+    "gist": "云层上下夹着，下午 1 点半左右开始下雪；整体没什么不稳定，只是雪大起来后悬崖上有些 sluff，向阳面的雪已经受过潮。",
+    "tags": [
+     {
+      "zh": "悬崖上有 sluff",
+      "en": "sluffing off cliffs",
+      "kind": "inst"
+     },
+     {
+      "zh": "整体少见不稳定",
+      "en": "little instability overall",
+      "kind": "ok"
+     },
+     {
+      "zh": "向阳面受潮",
+      "en": "wetted solar aspects",
+      "kind": "surf"
+     },
+     {
+      "zh": "午后开始下雪",
+      "en": "afternoon snowfall",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "395f8434-61b0-42f1-bdb6-a3f8f97e0ac1",
+    "gist": "山谷里安静、阴天、基本无风，4,300 ft 雪深约 2 米；表面有薄 crust，上面不到 1 厘米新雪，110 厘米深处还有一层 4 厘米的 crust。",
+    "tags": [
+     {
+      "zh": "表面薄 crust",
+      "en": "thin surface crust",
+      "kind": "surf"
+     },
+     {
+      "zh": "深处有 crust",
+      "en": "buried crust",
+      "kind": "surf"
+     },
+     {
+      "zh": "阴天少风",
+      "en": "overcast, calm",
+      "kind": "wx"
+     },
+     {
+      "zh": "出口溪流未封",
+      "en": "open creeks on exit",
+      "kind": "access"
+     },
+     {
+      "zh": "坑洞难看清",
+      "en": "hard-to-see holes",
+      "kind": "access"
+     }
+    ]
+   },
+   {
+    "id": "06216c9e-f468-4468-b6c5-4d59442e8ebb",
+    "gist": "天晴无风，滑得很好；但 6,000 ft 以上雪面受风，手坑是硬压软，10 到 20 厘米深处一剪就开，上坡测试也有开裂。",
+    "tags": [
+     {
+      "zh": "开裂",
+      "en": "cracking",
+      "kind": "inst"
+     },
+     {
+      "zh": "浅层易剪切",
+      "en": "easy shallow shear",
+      "kind": "inst"
+     },
+     {
+      "zh": "6,000 ft 以上受风",
+      "en": "wind effect above 6,000 ft",
+      "kind": "surf"
+     },
+     {
+      "zh": "山脊正在搬雪",
+      "en": "active ridgeline transport",
+      "kind": "wx"
+     },
+     {
+      "zh": "晴朗能见度好",
+      "en": "sunny, great visibility",
+      "kind": "wx"
+     }
+    ]
+   },
+   {
+    "id": "0f0bcd73-8fb3-4c8b-91f8-73272a6b5569",
+    "gist": "5,300 ft 东坡雪坑深 140 厘米，大体 right-side up，ECTX，没发现不稳定；避风处有小的 surface hoar，树线附近和以上正在被风加载。",
+    "tags": [
+     {
+      "zh": "ECTX 无结果",
+      "en": "ECTX",
+      "kind": "ok"
+     },
+     {
+      "zh": "surface hoar",
+      "en": "surface hoar",
+      "kind": "surf"
+     },
+     {
+      "zh": "树线附近风加载",
+      "en": "wind loading near treeline",
+      "kind": "wx"
+     },
+     {
+      "zh": "雪况好",
+      "en": "good skiing",
+      "kind": "surf"
+     }
+    ]
+   },
+   {
+    "id": "d49ba3db-4e5c-44df-a561-aef36202eda1",
+    "gist": "晴天，东北风很轻，低温把前一天的雪保存得很好；没看到不稳定迹象，但一些山脊和坡面翻卷处的东南面在形成 wind slab。",
+    "tags": [
+     {
+      "zh": "无不稳定迹象",
+      "en": "no signs of instability",
+      "kind": "ok"
+     },
+     {
+      "zh": "wind slab",
+      "en": "wind slab developing",
+      "kind": "surf"
+     },
+     {
+      "zh": "霜保存完好",
+      "en": "hoar frost preserved",
       "kind": "surf"
      },
      {
       "zh": "晴冷微风",
-      "en": "Sunny, cold, light wind",
+      "en": "sunny, cold, light wind",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "81538089-440c-4170-bc8f-3a4e1608ddce",
-    "gist": "冷雪很好滑，风的影响只在靠近山脊的 N 到 E 面看到，在 Varden Peak 北肩 ski cut 切下一块 D1 wind slab，厚 10–15 厘米；6,150 英尺处雪深 105 厘米，结构 right side up。",
+    "gist": "冷雪很好滑，风的影响只在 N 到 E 面近山脊处；在 Varden Peak 北肩用 ski cut 触发了一个 10 到 15 厘米厚的小 wind slab（D1）。",
     "tags": [
      {
-      "zh": "ski cut 触发 D1 wind slab",
-      "en": "Ski-cut D1 wind slab",
+      "zh": "触发小 wind slab",
+      "en": "triggered small wind slab",
       "kind": "inst"
      },
      {
-      "zh": "干冷好雪",
-      "en": "Excellent cold snow",
+      "zh": "ski cut 有反应",
+      "en": "reactive to ski cut",
+      "kind": "inst"
+     },
+     {
+      "zh": "冷的干雪",
+      "en": "cold dry snow",
       "kind": "surf"
      },
      {
-      "zh": "山脊附近有风吹雪",
-      "en": "Wind effect near ridgecrest",
+      "zh": "近山脊受风",
+      "en": "wind effect near ridgecrest",
       "kind": "surf"
      },
      {
       "zh": "低处覆盖变好",
-      "en": "Better low-elevation coverage",
+      "en": "better low-elevation cover",
       "kind": "access"
      }
     ]
    },
    {
     "id": "2e0bb453-708c-497c-98f5-11a4360d2ec9",
-    "gist": "滑起来很棒，但新雪里约 10 厘米深有个界面，CT 有反应，在小陡坡上也能触发；4,400 英尺以下的南面有一层薄 crust。",
+    "gist": "新雪里约 10 厘米深有一个界面，CT 有反应，在小陡坡上也能滑动；4,400 ft 以下南坡表面有薄 crust。",
     "tags": [
      {
-      "zh": "新雪内 10 厘米界面",
-      "en": "Interface 10 cm down in new snow",
+      "zh": "新雪内界面有反应",
+      "en": "reactive new-snow interface",
       "kind": "inst"
      },
      {
-      "zh": "小陡坡可触发",
-      "en": "Results on small steep slopes",
+      "zh": "小陡坡滑动",
+      "en": "small steep slopes released",
       "kind": "inst"
      },
      {
-      "zh": "低处南面薄 crust",
-      "en": "Thin crust on low south aspects",
+      "zh": "南坡薄 crust",
+      "en": "thin crust on south aspects",
       "kind": "surf"
      },
      {
-      "zh": "旧风吹雪被埋",
-      "en": "Buried wind-drifted snow",
+      "zh": "旧风积雪被埋",
+      "en": "buried wind-drifted snow",
       "kind": "surf"
      }
     ]
    },
    {
     "id": "e23018cf-2873-4b5e-a5e4-e704f0d6e59a",
-    "gist": "个别陡坡在 skintrack 上方用力踩时有 shooting cracks，Rock Mtn 西南面看到一道 crown 和几个约 6 英寸深的 D1 自然雪崩，陡南坡傍晚开始结薄 crust。",
+    "gist": "个别陡处在 skintrack 上方用力踩会出 shooting cracks；Rock Mtn 西南面有一道 crown，还有几个约 6 英寸深的 D1 自然雪崩。",
     "tags": [
      {
-      "zh": "局部 shooting cracks",
-      "en": "Isolated shooting cracks",
+      "zh": "shooting cracks",
+      "en": "shooting cracks",
       "kind": "inst"
      },
      {
@@ -248,943 +496,740 @@
       "kind": "inst"
      },
      {
+      "zh": "Rock Mtn 有 crown",
+      "en": "crown on Rock Mtn",
+      "kind": "inst"
+     },
+     {
       "zh": "陡南坡薄 crust",
-      "en": "Thin crust on steep south slopes",
+      "en": "thin crust on steep south slopes",
       "kind": "surf"
      }
     ]
    },
    {
     "id": "0c6937eb-8917-42a7-b30c-f0b3141e0c29",
-    "gist": "走过的地方大体稳定，中海拔雪深接近 6 英尺，但远处山峰上看到多处 slab 雪崩，多半是 12/19–20 的，还有不少 12/21–22 的点状雪崩；3,000 英尺以下的雪刚够滑行。",
+    "gist": "中海拔雪深接近 6 英尺，4,000 ft 以上一周内雪深翻倍；走过的地方大多稳定，但远处山峰能看到多处 slab 雪崩和松雪滑落。",
     "tags": [
      {
       "zh": "远处多处 slab 雪崩",
-      "en": "Multiple slabs on distant peaks",
+      "en": "distant slab avalanches",
       "kind": "inst"
      },
      {
-      "zh": "大量点状雪崩",
-      "en": "Numerous point releases",
+      "zh": "松雪点状滑落",
+      "en": "point releases",
       "kind": "inst"
      },
      {
-      "zh": "所到之处大体稳定",
-      "en": "Mostly stable where traveled",
+      "zh": "所到之处大多稳定",
+      "en": "mostly stable where traveled",
       "kind": "ok"
      },
      {
-      "zh": "低处雪刚够走",
-      "en": "Just enough low-elevation cover",
+      "zh": "3,000 ft 以下勉强可走",
+      "en": "just enough cover below 3,000 ft",
       "kind": "access"
      }
     ]
    },
    {
     "id": "49de0897-c4cc-4354-b1eb-83610add1ae6",
-    "gist": "有队员在 Lake Valhalla 踩破冰面，水没到髋部，全队合力救出；Lichtenberg 和 McCausland 高处有风吹和 cross-loaded 雪面，近期风暴雪里有开裂。",
+    "gist": "Lake Valhalla 的冰看着结实，却有队员踩穿、陷到髋部，靠全队救出；Lichtenberg 和 McCausland 上部有风积和 cross-loaded 雪面，近期新雪里有开裂。",
     "tags": [
      {
-      "zh": "湖冰破裂落水",
-      "en": "Fell through lake ice",
+      "zh": "湖冰踩穿",
+      "en": "fell through lake ice",
       "kind": "access"
      },
      {
-      "zh": "风暴雪开裂",
-      "en": "Cracking in recent storm snow",
+      "zh": "新雪开裂",
+      "en": "cracking in storm snow",
       "kind": "inst"
      },
      {
-      "zh": "高处 cross-loaded",
-      "en": "Cross-loaded upper slopes",
+      "zh": "上部受风加载",
+      "en": "wind-affected, cross-loaded",
       "kind": "surf"
      }
     ]
    },
    {
     "id": "efb2213a-2d93-4451-a980-8d391d38fd45",
-    "gist": "整体感觉比较稳，没看到开裂，表面约 4 英寸轻雪、下面的雪在变重，看到自然的 dry loose，还有一处可能是滑雪者触发、冲掉了 skin track。",
+    "gist": "雪层看起来比较稳定，表面约 4 英寸轻而松，下面的雪在变重；看到几处像是自然发生的干松雪滑落，还有一处可能是滑雪者触发的，冲掉了 skin track。",
     "tags": [
      {
-      "zh": "自然 dry loose",
-      "en": "Natural dry loose",
+      "zh": "干松雪滑落",
+      "en": "dry loose slides",
       "kind": "inst"
      },
      {
-      "zh": "疑似人为触发 dry loose",
-      "en": "Likely skier-triggered dry loose",
-      "kind": "inst"
-     },
-     {
-      "zh": "没看到开裂",
-      "en": "No cracking seen",
+      "zh": "未见开裂",
+      "en": "no cracking seen",
       "kind": "ok"
      },
      {
-      "zh": "表面轻雪、垭口有风吹雪",
-      "en": "Light top snow, wind effect at divide",
+      "zh": "表层轻软",
+      "en": "light unconsolidated surface",
+      "kind": "surf"
+     },
+     {
+      "zh": "垭口顶部受风",
+      "en": "wind-affected divide",
       "kind": "surf"
      }
     ]
    },
    {
     "id": "42550a33-d2e2-4673-8aea-6395b0426834",
-    "gist": "晴天好滑，但向阳面升温后稳定性变差，kick turn 时有零星开裂，后来带动的雪更多、还滚雪球；4,500 英尺以上覆盖不错，Phantom 下段 1,000 英尺还得钻树丛。",
+    "gist": "晴天好滑，但向阳面随着升温变得不那么稳定，个别 kick turn 处开裂，下午雪开始滚球；4,500 ft 以上覆盖不错。",
     "tags": [
      {
-      "zh": "kick turn 零星开裂",
-      "en": "Isolated cracking at kick turns",
+      "zh": "个别开裂",
+      "en": "isolated cracking",
       "kind": "inst"
      },
      {
-      "zh": "向阳面滚雪球",
-      "en": "Roller balls on solar aspects",
-      "kind": "surf"
+      "zh": "向阳面滚球",
+      "en": "roller balls on solar aspects",
+      "kind": "inst"
      },
      {
-      "zh": "晴，下午三点起云",
-      "en": "Sunny, clouds from about 3 pm",
+      "zh": "晴朗少风",
+      "en": "sunny, low wind",
       "kind": "wx"
      },
      {
-      "zh": "4,500 英尺以上覆盖好",
-      "en": "Good cover above 4,500 ft",
+      "zh": "4,500 ft 以上覆盖好",
+      "en": "good cover above 4,500 ft",
       "kind": "access"
      },
      {
-      "zh": "下段难走",
-      "en": "Combat skinning down low",
+      "zh": "低处钻树丛",
+      "en": "combat skinning down low",
       "kind": "access"
      }
     ]
    },
    {
     "id": "71f2adfd-e00b-4d62-b073-85971bfc88f1",
-    "gist": "大晴天，到处是近期刮风的痕迹：雪面有纹理、有 cornice、有硬雪和很深的风积雪，但滑过的坡都感觉挺稳，包括一条约 40 度的 couloir。",
+    "gist": "Crystal 外围大晴天，到处是风留下的痕迹，有 cornice、硬雪和很深的风积口袋，但滑过的地方感觉都稳定。",
     "tags": [
      {
-      "zh": "滑过的坡感觉稳定",
-      "en": "Felt stable where skied",
+      "zh": "滑过处感觉稳定",
+      "en": "felt stable where skied",
       "kind": "ok"
      },
      {
-      "zh": "很深的风积雪",
-      "en": "Deep wind-loaded pockets",
+      "zh": "风积雪口袋",
+      "en": "wind-loaded pockets",
       "kind": "surf"
      },
      {
-      "zh": "cornice 和硬雪",
-      "en": "Cornices and stiff snow",
+      "zh": "cornice",
+      "en": "cornices",
       "kind": "surf"
      },
      {
       "zh": "大晴天",
-      "en": "Bluebird",
+      "en": "bluebird",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "66ce7308-fb40-483c-8dab-20b3b2d19fc6",
-    "gist": "粉雪很棒，上山路上没有不稳定迹象，但两名队友在陡北坡各触发一个很小的 slab，厚 10–12 英寸，另外还看到上一场风暴前一次较大滑动的痕迹。",
+    "gist": "粉雪很棒，但两名同伴在陡的北坡各触发一个很小的 slab，厚 10 到 12 英寸；还看到上一场雪之前一次较大滑动的痕迹。",
     "tags": [
      {
       "zh": "触发两个小 slab",
-      "en": "Two small skier-triggered slabs",
+      "en": "two small slabs triggered",
       "kind": "inst"
      },
      {
-      "zh": "旧的较大雪崩痕迹",
-      "en": "Evidence of older, larger slide",
+      "zh": "较大旧滑动痕迹",
+      "en": "evidence of larger older slide",
       "kind": "inst"
      },
      {
-      "zh": "深粉雪",
-      "en": "Deep powder",
+      "zh": "粉雪",
+      "en": "powder",
       "kind": "surf"
      },
      {
-      "zh": "skin track 已踩好",
-      "en": "Skin track set to ridge",
+      "zh": "skin track 好走",
+      "en": "good skin track",
       "kind": "access"
      }
     ]
    },
    {
     "id": "ee24282e-c34c-4146-af7c-54e4edcc38ce",
-    "gist": "早上又添了 4–5 英寸轻雪，短暂好滑，下午大风把新雪在山脊堆成较硬、有反应的 drift，树线以下陡处有几个自然 dry loose。",
+    "gist": "早上 4 到 5 英寸很轻的新雪盖住了前一天的风吹面，下午大风又把它堆成山脊上较硬、有反应的风积；树线以下有几处自然松雪滑落。",
     "tags": [
      {
-      "zh": "山脊 drift 有反应",
-      "en": "Reactive drifts along ridgeline",
+      "zh": "有反应的风积雪",
+      "en": "reactive wind drifts",
       "kind": "inst"
      },
      {
-      "zh": "自然 dry loose",
-      "en": "Natural dry loose",
+      "zh": "自然干松雪滑落",
+      "en": "natural dry loose",
       "kind": "inst"
      },
      {
-      "zh": "4–5 英寸轻雪",
-      "en": "4–5 in of low-density snow",
+      "zh": "轻的新雪",
+      "en": "low-density new snow",
       "kind": "surf"
      },
      {
       "zh": "下午大风",
-      "en": "Strong afternoon wind",
+      "en": "strong afternoon winds",
       "kind": "wx"
      },
      {
       "zh": "深雪隐患",
-      "en": "Deep snow hazards",
+      "en": "deep snow hazards",
       "kind": "access"
      }
     ]
    },
    {
     "id": "64ef431b-007c-4127-884e-c8c42803e7ee",
-    "gist": "多处能踩出表层 2 英寸的裂缝，延伸 50–100 英尺；一处朝西的风积坡裂到 5–6 英寸深并滑下二三十英尺，风吹雪深处有几英尺。",
+    "gist": "表层 2 英寸很容易开裂，能传出 50 到 100 英尺；一处朝西的风积雪裂到 5 到 6 英寸深，并滑下 20 到 30 英尺。",
     "tags": [
      {
-      "zh": "裂缝延伸 50–100 英尺",
-      "en": "Cracks propagating 50–100 ft",
+      "zh": "裂纹远传",
+      "en": "cracks propagating 50–100 ft",
       "kind": "inst"
      },
      {
-      "zh": "风积雪 5–6 英寸滑动",
-      "en": "5–6 in wind-loaded slab slid",
+      "zh": "风积处滑动",
+      "en": "wind-loaded snow slid",
       "kind": "inst"
      },
      {
-      "zh": "风吹雪深达几英尺",
-      "en": "Drifts up to a few feet",
+      "zh": "风积雪深达数英尺",
+      "en": "wind-blown snow up to a few feet",
       "kind": "surf"
      }
     ]
    },
    {
     "id": "93574e51-8c6b-4fe5-b970-f1abebb996dd",
-    "gist": "几个 test slope 没有反应，但在 Huntoon Point 东北面 ski cut 切下一个 D1，下滑途中又触发一个 D1，没人被卷；山脊约 5 厘米新雪并有风搬运，Swift Creek 盆地低处雪还薄。",
+    "gist": "上去时测试坡没有不稳定迹象，下来时看到一处新近的滑雪者触发雪崩，随后自己又触发了两个 D1，无人被卷；Swift Creek 盆地里雪还偏少。",
     "tags": [
      {
       "zh": "触发两个 D1",
-      "en": "Two triggered D1 avalanches",
+      "en": "triggered two D1s",
       "kind": "inst"
      },
      {
-      "zh": "test slope 无反应",
-      "en": "Test slopes unreactive",
+      "zh": "他人触发的雪崩",
+      "en": "recent ski-triggered avalanche",
+      "kind": "inst"
+     },
+     {
+      "zh": "测试坡无反应",
+      "en": "test slopes unreactive",
       "kind": "ok"
      },
      {
       "zh": "山脊风搬雪",
-      "en": "Wind transport on ridge",
-      "kind": "surf"
+      "en": "ridge wind transport",
+      "kind": "wx"
      },
      {
-      "zh": "Swift Creek 雪薄",
-      "en": "Low tide in Swift Creek",
+      "zh": "盆地雪量偏少",
+      "en": "low tide in the basin",
       "kind": "access"
      }
     ]
    },
    {
     "id": "968b44ef-db22-40f9-b237-7e78e4c1799f",
-    "gist": "靠近山脊一处下方没有支撑的北向 test slope 滑了，soft slab 约 6 英寸深，裂缝传遍整个地形。",
+    "gist": "近山脊一个无支撑的北向测试坡断开，软 slab 约 6 英寸深，裂纹传遍整个地形。",
     "tags": [
      {
-      "zh": "test slope 滑动",
-      "en": "Test slope failure",
+      "zh": "测试坡断裂",
+      "en": "test slope failure",
       "kind": "inst"
      },
      {
-      "zh": "soft slab 约 6 英寸",
-      "en": "Soft slab about 6 in deep",
+      "zh": "软 slab 约 6 英寸",
+      "en": "soft slab about 6 in deep",
       "kind": "inst"
      },
      {
-      "zh": "裂缝传播",
-      "en": "Crack propagation",
+      "zh": "裂纹传播",
+      "en": "propagation",
       "kind": "inst"
      }
     ]
    },
    {
     "id": "2f2b8ca5-fa3c-4bbe-a936-c4a83f8572f4",
-    "gist": "一天添了约 6 英寸很轻的新雪，除了山脊附近风积坡上几个很小的 soft slab 雪崩，没看到别的不稳定迹象，滑动只在新雪里。",
+    "gist": "一夜约 6 英寸很轻的新雪；除了近山脊风加载坡上有很小的软 slab 雪崩，没看到其他不稳定迹象。",
     "tags": [
      {
-      "zh": "山脊下小 soft slab",
-      "en": "Small soft slabs near ridgeline",
+      "zh": "很小的软 slab",
+      "en": "very small soft slabs",
       "kind": "inst"
      },
      {
-      "zh": "其他地方无迹象",
-      "en": "No other signs of instability",
+      "zh": "其他处无迹象",
+      "en": "no other signs of instability",
       "kind": "ok"
      },
      {
-      "zh": "6 英寸很轻的新雪",
-      "en": "6 in of very light snow",
+      "zh": "很轻的新雪",
+      "en": "very light new snow",
       "kind": "surf"
      }
     ]
    },
    {
-    "id": "0dce9c8a-c42a-4f23-bd6f-4ba845d66313",
-    "gist": "6–8 英寸轻冷新雪盖在稍硬的界面上，凸坡上断续触发 4–6 英寸的 storm slab，小 sluff 很多，但都不怎么带动别的雪，观察者觉得雪层看起来稳定。",
+    "id": "c8a8f92d-1357-42c1-be52-6e491b32ff7a",
+    "gist": "降水里一半以上是 graupel，下午 2 点左右短暂出太阳；4,400 ft 以上一个略受风的小区域里，15 到 25 厘米深处反复开裂。",
     "tags": [
      {
-      "zh": "触发 4–6 英寸 storm slab",
-      "en": "Triggered 4–6 in storm slabs",
+      "zh": "反复开裂",
+      "en": "repeated cracking",
       "kind": "inst"
      },
      {
-      "zh": "小 sluff 很多",
-      "en": "Frequent small sluffs",
-      "kind": "inst"
+      "zh": "graupel",
+      "en": "graupel",
+      "kind": "wx"
      },
      {
-      "zh": "整体看似稳定",
-      "en": "Snowpack appeared stable",
-      "kind": "ok"
-     },
-     {
-      "zh": "6–8 英寸轻雪",
-      "en": "6–8 in of low-density snow",
+      "zh": "windboard",
+      "en": "windboard",
       "kind": "surf"
      },
      {
-      "zh": "雪停后出太阳",
-      "en": "Snow tapering to sun",
+      "zh": "午后短暂放晴",
+      "en": "brief afternoon sun",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "8d1ea76e-6885-4be1-9258-18a6488eda50",
-    "gist": "天短暂放晴能看到山，看到自然雪崩的痕迹，也有一些人为触发的 slab，全程待在保守地形。",
+    "gist": "难得能看清山；有自然雪崩的迹象，也有一些人为触发的 slab。",
     "tags": [
      {
-      "zh": "自然雪崩痕迹",
-      "en": "Signs of natural avalanches",
+      "zh": "自然雪崩迹象",
+      "en": "signs of natural avalanches",
       "kind": "inst"
      },
      {
       "zh": "人为触发 slab",
-      "en": "Human-triggered slabs",
+      "en": "human-triggered slabs",
       "kind": "inst"
      },
      {
-      "zh": "短暂能见到山",
-      "en": "Brief views of the mountains",
+      "zh": "短暂能见山",
+      "en": "brief mountain views",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "8533a37e-fe15-4a72-8b8f-54f79275269e",
-    "gist": "5,700 英尺东面雪深 110 厘米，其中新雪 50 厘米，column test 在新旧雪界面 17–20 下才断、断面不平，更深的 crust 没反应；有风搬雪和零星 wind slab。",
+    "gist": "5,700 ft 东坡雪深 110 厘米，其中新雪 50 厘米；CT 在新旧雪界面 17 到 20 下断开，断面不平，有个别 wind slab，下面的 crust 没反应。",
     "tags": [
      {
       "zh": "新旧雪界面偏弱",
-      "en": "Weakness at new/old interface",
+      "en": "weak new/old interface",
       "kind": "inst"
      },
      {
-      "zh": "零星 wind slab",
-      "en": "Isolated wind slab",
-      "kind": "surf"
+      "zh": "个别 wind slab",
+      "en": "isolated wind slab",
+      "kind": "inst"
      },
      {
-      "zh": "深层 crust 无反应",
-      "en": "Lower crusts unreactive",
+      "zh": "缓坡无不稳定迹象",
+      "en": "no instability on low-angle terrain",
       "kind": "ok"
      },
      {
-      "zh": "阴天，有风搬雪",
-      "en": "Overcast, snow transport",
+      "zh": "风在搬雪",
+      "en": "snow transport",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "bd344be4-635a-4e4b-86c1-de195a5c85d1",
-    "gist": "风暴天，约 80 厘米风暴雪压在 12/14 埋下的 crust 上，风积处很容易找到不稳定迹象，风暴雪中间几个界面测试结果也不稳定，背风面连树线以下都有又厚又密的 slab。",
+    "gist": "风雪很大，12 月 14 日的 crust 上压着约 80 厘米新雪；风加载处不难找到不稳定迹象，几个风暴中途的界面测试也不稳定。",
     "tags": [
      {
-      "zh": "风暴雪中间界面不稳",
-      "en": "Unstable mid-storm interfaces",
+      "zh": "测试结果不稳定",
+      "en": "unstable test results",
       "kind": "inst"
      },
      {
-      "zh": "背风面厚 slab",
-      "en": "Thick dense slabs on lee features",
+      "zh": "风加载处不稳定",
+      "en": "instability in wind-loaded areas",
+      "kind": "inst"
+     },
+     {
+      "zh": "风压硬雪面",
+      "en": "wind-stiffened surfaces",
       "kind": "surf"
      },
      {
-      "zh": "crust 上 80 厘米风暴雪",
-      "en": "80 cm storm snow over crust",
-      "kind": "surf"
-     },
-     {
-      "zh": "下雪刮大风",
-      "en": "Storming with strong gusts",
+      "zh": "强阵风",
+      "en": "strong, gusty winds",
       "kind": "wx"
      },
      {
-      "zh": "雪深难走，有 tree well",
-      "en": "Hard travel, tree wells",
+      "zh": "树井和深雪",
+      "en": "tree wells, deep snow",
       "kind": "access"
      }
     ]
    },
    {
     "id": "287908ae-3b91-4922-9625-b36cacf61178",
-    "gist": "近期新雪超过 2 英尺、已明显沉降，避风处 test slope 没反应，只有很陡、没有支撑的风积处有零星开裂或小 slab，另外看到一轮自然雪崩的痕迹；低处覆盖好转，但溪流坑洞还多。",
+    "gist": "近期新雪超过 2 英尺，沉降明显；避风处测试坡没反应，很陡的无支撑风加载处有个别开裂和小 slab，也看到一轮自然雪崩的痕迹。",
     "tags": [
      {
-      "zh": "风积陡处开裂、小 slab",
-      "en": "Cracking, mini-slabs in loaded spots",
+      "zh": "个别开裂和小 slab",
+      "en": "isolated cracking, mini-slabs",
       "kind": "inst"
      },
      {
       "zh": "自然雪崩痕迹",
-      "en": "Evidence of natural cycle",
+      "en": "evidence of natural cycle",
       "kind": "inst"
      },
      {
       "zh": "避风处无反应",
-      "en": "Sheltered slopes unreactive",
+      "en": "unreactive in sheltered terrain",
       "kind": "ok"
      },
      {
-      "zh": "2 英尺多近期新雪",
-      "en": "Over 2 ft of recent snow",
-      "kind": "surf"
+      "zh": "强风大雪",
+      "en": "strong wind, heavy snow",
+      "kind": "wx"
      },
      {
-      "zh": "溪流坑洞多",
-      "en": "Open creek holes",
+      "zh": "溪流深洞",
+      "en": "deep creek holes",
       "kind": "access"
      }
     ]
    },
    {
     "id": "0d47122f-ed82-4720-8a81-1eb1adc7fc22",
-    "gist": "风暴雪约 60 厘米、right side up，除了石头和树背风侧的小 wind slab 有零星开裂，没看到不稳定迹象；3,600 英尺附近一度回暖，进山路上的小树还没盖住。",
+    "gist": "除了石头和树背风面的小 wind slab 有个别开裂，没看到其他不稳定；手坑显示约 60 厘米新雪由上往下逐渐变硬。",
     "tags": [
      {
-      "zh": "小 wind slab 零星开裂",
-      "en": "Isolated cracking in small wind slabs",
+      "zh": "个别开裂",
+      "en": "isolated cracking",
       "kind": "inst"
      },
      {
-      "zh": "其他地方无迹象",
-      "en": "No other signs of instability",
+      "zh": "小 wind slab",
+      "en": "small wind slabs",
+      "kind": "inst"
+     },
+     {
+      "zh": "无其他不稳定迹象",
+      "en": "no other instability",
       "kind": "ok"
      },
      {
-      "zh": "约 60 厘米风暴雪",
-      "en": "About 60 cm of storm snow",
-      "kind": "surf"
-     },
-     {
-      "zh": "持续下雪，中等风",
-      "en": "Steady snow, moderate wind",
+      "zh": "中等风持续降雪",
+      "en": "steady snow, moderate wind",
       "kind": "wx"
      },
      {
       "zh": "进山路段雪不够",
-      "en": "Approach needs more snow",
+      "en": "approach needs more snow",
       "kind": "access"
      }
     ]
    },
    {
-    "id": "1fea0cc9-c358-459c-aab3-8ca674ae6544",
-    "gist": "观察者写了首小诗：狂风呼啸，雪粒被吹起、贴地跳跃，风再大就悬在空中；文字里没有稳定性的细节。",
-    "tags": [
-     {
-      "zh": "大风",
-      "en": "Howling wind",
-      "kind": "wx"
-     },
-     {
-      "zh": "风搬雪",
-      "en": "Blowing snow",
-      "kind": "surf"
-     }
-    ]
-   },
-   {
     "id": "12c6f1df-95c1-4993-931d-d771eaf8c486",
-    "gist": "陡坡雪质极好，只在最陡处有 D1 dry loose，12/15 的 crust 埋在 50–75 厘米深、上面的雪粘得好，没看到 storm slab 问题；山脊东南风上午逐渐变大。",
+    "gist": "12/15 的 crust 埋在 50 到 75 厘米下，上面的新雪结合良好；只有最陡处有 D1 干松雪 sluff，没看到 storm slab 问题，雪质很好。",
     "tags": [
      {
-      "zh": "最陡处 D1 sluff",
-      "en": "D1 sluffing on steepest slopes",
+      "zh": "陡坡 D1 sluff",
+      "en": "D1 sluffs on steepest slopes",
       "kind": "inst"
      },
      {
-      "zh": "没有 storm slab 迹象",
-      "en": "No evidence of storm slab",
+      "zh": "新雪结合良好",
+      "en": "storm snow well bonded",
       "kind": "ok"
      },
      {
-      "zh": "雪质极好",
-      "en": "Excellent ski quality",
+      "zh": "雪质很好",
+      "en": "excellent ski quality",
       "kind": "surf"
      },
      {
-      "zh": "东南风增强，有雪",
-      "en": "SE wind building, snowing",
+      "zh": "山脊东南风增强",
+      "en": "increasing SE ridge wind",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "a54ff9d5-2999-4ad3-a2d9-264af817eb47",
-    "gist": "滑到树线附近，雪质很好，路比预想的好走，但 4,200 英尺以下灌木还多、高处也有倒木；报告里还记录了一次西面 5,200 英尺滑雪者触发的 D1.5 storm slab。",
+    "gist": "走起来比预想容易，雪质好；大约 4,200 ft 以下还有很多灌木，上面覆盖渐好，但仍有树和倒木露着。文字里没有描述雪崩细节。",
     "tags": [
      {
-      "zh": "触发 D1.5 storm slab",
-      "en": "Triggered D1.5 storm slab",
-      "kind": "inst"
-     },
-     {
       "zh": "雪质好",
-      "en": "High-quality skiing",
+      "en": "high-quality skiing",
       "kind": "surf"
      },
      {
-      "zh": "4,200 英尺以下灌木多",
-      "en": "Brushy below 4,200 ft",
+      "zh": "低处灌木多",
+      "en": "brushy below about 4,200 ft",
       "kind": "access"
      },
      {
-      "zh": "高处仍有倒木",
-      "en": "Downed logs up higher",
+      "zh": "倒木外露",
+      "en": "downed logs showing",
+      "kind": "access"
+     },
+     {
+      "zh": "旧上坡道好走",
+      "en": "up track in good shape",
       "kind": "access"
      }
     ]
    },
    {
     "id": "7951c4a6-8d1d-48a3-b57f-a1d29d73e915",
-    "gist": "雪深 60–70 厘米，整天中等强度降雪，东风下午变大，吹动的雪让表层几英寸出现开裂。",
+    "gist": "雪深 60 到 70 厘米，全天下雪、东风轻到中等，下午风更大，把雪搬动后表层几英寸出现开裂。",
     "tags": [
      {
-      "zh": "表层几英寸开裂",
-      "en": "Cracking in top few inches",
+      "zh": "表层开裂",
+      "en": "cracking in top few inches",
       "kind": "inst"
      },
      {
-      "zh": "下午风搬雪",
-      "en": "Afternoon wind transport",
-      "kind": "surf"
+      "zh": "下午东风增强",
+      "en": "stronger afternoon E wind",
+      "kind": "wx"
      },
      {
-      "zh": "东风，持续下雪",
-      "en": "E wind, sustained snow",
+      "zh": "全天降雪",
+      "en": "snow all day",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "0813a5e0-f42a-4dac-9939-e1abb748e026",
-    "gist": "雪深 170 厘米，55 厘米风暴雪压在薄 melt-freeze crust 上，crust 上方一层测试结果中等，新的风积雪有零星开裂；路比预想好走，但溪流和植被还不少。",
+    "gist": "Source Lake 雪深 170 厘米，薄 crust 上有 55 厘米新雪，紧贴 crust 上方的一层测试结果中等；新鲜风积处有个别开裂。",
     "tags": [
      {
-      "zh": "风积处零星开裂",
-      "en": "Isolated cracking in wind drifts",
+      "zh": "风积处个别开裂",
+      "en": "isolated cracking in drifts",
       "kind": "inst"
      },
      {
-      "zh": "crust 上方测试中等",
-      "en": "Moderate results above crust",
+      "zh": "crust 上方中等结果",
+      "en": "moderate results above crust",
       "kind": "inst"
      },
      {
-      "zh": "表层 10 厘米受风影响",
-      "en": "Wind effect in top 10 cm",
+      "zh": "表层 10 厘米受风",
+      "en": "wind effect in top 10 cm",
       "kind": "surf"
      },
      {
-      "zh": "中等风吹雪",
-      "en": "Moderate wind, drifting snow",
-      "kind": "wx"
-     },
-     {
-      "zh": "溪流和植被外露",
-      "en": "Creeks and vegetation showing",
+      "zh": "溪流灌木仍多",
+      "en": "creeks and vegetation remain",
       "kind": "access"
      }
     ]
    },
    {
     "id": "fd98845c-2cee-4a1a-b0ef-3f1af8552831",
-    "gist": "路况比 12/17 好很多，glide out 上半段很好玩，但开路很慢，pass 高度齐靴深，clearcut 里快到膝盖，密林里 tree well 不好对付，还有几处倒木。",
+    "gist": "路况比 12/17 好很多，但开路很慢，垭口高度雪到靴深，高处接近膝深；密林里有 tree wells，还有几处小倒木。",
     "tags": [
      {
-      "zh": "开路慢，雪深",
-      "en": "Slow, deep trailbreaking",
-      "kind": "access"
-     },
-     {
-      "zh": "密林 tree well",
-      "en": "Tree wells in dense timber",
-      "kind": "access"
-     },
-     {
-      "zh": "几处小倒木",
-      "en": "A few small blowdowns",
-      "kind": "access"
-     },
-     {
-      "zh": "轻雪填平旧雪道",
-      "en": "Old track filled with light snow",
-      "kind": "surf"
-     }
-    ]
-   },
-   {
-    "id": "9cff3e64-1075-414d-bbf6-1b0dfa59f6cf",
-    "gist": "手坑和剖面的结果并不突出，但前一天和当天都有雪崩，降雪在加强，还有风吹雪，两处小陡坡一试就滑出 slab。",
-    "tags": [
-     {
-      "zh": "两处小陡坡滑 slab",
-      "en": "Slabs on two small test slopes",
-      "kind": "inst"
-     },
-     {
-      "zh": "两天内有雪崩",
-      "en": "Avalanches that day and the day before",
-      "kind": "inst"
-     },
-     {
-      "zh": "风暴雪底部有层",
-      "en": "Layers at base of recent snow",
-      "kind": "inst"
-     },
-     {
-      "zh": "雪加强，风吹雪",
-      "en": "Intensifying snow, blowing snow",
-      "kind": "wx"
-     }
-    ]
-   },
-   {
-    "id": "888367ff-1c83-412c-8a13-8a96205ce394",
-    "gist": "沿夏季步道去 Source Lake，碰到一处看起来是 storm slab 的雪崩，在他们到之前不久横过步道，于是进树林转换后下撤。",
-    "tags": [
-     {
-      "zh": "新鲜 storm slab 横过步道",
-      "en": "Recent storm slab across trail",
-      "kind": "inst"
-     },
-     {
-      "zh": "提前下撤",
-      "en": "Turned around early",
-      "kind": "access"
-     }
-    ]
-   },
-   {
-    "id": "3b475f64-56f2-4aac-8c07-512e507f8b4a",
-    "gist": "中低海拔只有薄薄一层新雪，倒木、溪流和石头都露着，5,000 英尺处雪深约 6 英尺；那里雪和风很快变大，能见度很差。报告标了雪崩，但这段文字没给出细节。",
-    "tags": [
-     {
-      "zh": "低处障碍外露",
-      "en": "Obstacles exposed down low",
-      "kind": "access"
-     },
-     {
-      "zh": "过溪麻烦",
-      "en": "Tricky creek crossings",
-      "kind": "access"
-     },
-     {
-      "zh": "5,000 英尺雪深约 6 英尺",
-      "en": "About 6 ft deep at 5,000 ft",
+      "zh": "深的轻雪",
+      "en": "deep light snow",
       "kind": "surf"
      },
      {
-      "zh": "雪大风大，能见度差",
-      "en": "Heavy snow, wind, poor visibility",
-      "kind": "wx"
+      "zh": "开路慢",
+      "en": "slow trail-breaking",
+      "kind": "access"
+     },
+     {
+      "zh": "tree wells",
+      "en": "tree wells",
+      "kind": "access"
+     },
+     {
+      "zh": "小倒木",
+      "en": "small blowdowns",
+      "kind": "access"
      }
     ]
    },
    {
     "id": "0bb43335-e42c-401f-bdec-1f93cf4ed99c",
-    "gist": "自己没看到开裂或塌陷，slab 反应时有时无，但 skin track 上方自然滑下一个 D1.5，多半是风积造成的，4 人被冲下几英尺，1 人部分被埋。",
+    "gist": "没看到开裂或塌陷，slab 反应时有时无；但 skin track 上方有一次自然 D1.5 雪崩，可能是风加载造成，4 人被冲下几英尺，1 人部分被埋。",
     "tags": [
      {
       "zh": "自然 D1.5 雪崩",
-      "en": "Natural D1.5 avalanche",
+      "en": "natural D1.5 avalanche",
       "kind": "inst"
      },
      {
-      "zh": "4 人被冲，1 人部分被埋",
-      "en": "4 swept, 1 partial burial",
+      "zh": "一人部分被埋",
+      "en": "one partial burial",
       "kind": "inst"
      },
      {
       "zh": "slab 反应不一",
-      "en": "Inconsistent slab activity",
+      "en": "inconsistent slab activity",
       "kind": "inst"
      },
      {
-      "zh": "无开裂或塌陷",
-      "en": "No cracking or collapsing",
+      "zh": "无开裂塌陷",
+      "en": "no cracking or collapsing",
       "kind": "ok"
      }
     ]
    },
    {
     "id": "785cdeb0-86d7-4216-851c-6ddbbe5bb0bf",
-    "gist": "雪越积越多，不稳定迹象也很多，风压实的新雪和前一天更松的雪粘得不好，滑一趟就收工了。",
+    "gist": "雪越积越多，不稳定迹象也很多；风压过的新雪和下面更松的雪结合不好，这队人滑了一趟就收了。",
     "tags": [
      {
-      "zh": "大量不稳定迹象",
-      "en": "Lots of signs of instability",
+      "zh": "很多不稳定迹象",
+      "en": "many signs of instability",
       "kind": "inst"
      },
      {
-      "zh": "新雪粘合差",
-      "en": "Poor bond to layer below",
+      "zh": "新雪结合差",
+      "en": "poor new-snow bond",
       "kind": "inst"
      },
      {
-      "zh": "风压实的新雪",
-      "en": "Wind-packed new snow",
+      "zh": "风压新雪",
+      "en": "wind-packed new snow",
       "kind": "surf"
-     },
-     {
-      "zh": "雪不断堆积",
-      "en": "Snow piling up",
-      "kind": "wx"
      }
     ]
    },
    {
     "id": "08ae52ea-3f64-4c83-a19b-c0d8353ab732",
-    "gist": "上 Carnival chutes 的山脊途中，凸坡上出现远程开裂，撤到旁边的开阔坡时又远程触发了上方的 storm slab，一人被带下几英尺，自己脱身。",
+    "gist": "去 carnival chutes 的山脊上，skin track 旁的凸起处出现远程开裂；折返后又远程触发了上方的坡，一人被带走几英尺，自行脱困。",
     "tags": [
      {
-      "zh": "远程触发 storm slab",
-      "en": "Remotely triggered storm slab",
+      "zh": "远程触发 slab",
+      "en": "remotely triggered slab",
       "kind": "inst"
      },
      {
-      "zh": "一人被带走，自行脱身",
-      "en": "One carried, self-extracted",
+      "zh": "一人被带走",
+      "en": "one skier carried",
       "kind": "inst"
      },
      {
-      "zh": "凸坡远程开裂",
-      "en": "Remote cracking on convexities",
+      "zh": "远程开裂",
+      "en": "remote cracking",
       "kind": "inst"
      }
     ]
    },
    {
     "id": "52d289a6-7561-49ef-bf22-37e07d67641c",
-    "gist": "整天大雪、阵风强，脚下有浅层 storm slab 开裂，约 25 厘米深处测试突然塌陷，ECT 完全传播；其他队伍说看到 D1 和一次自然雪崩，还有人在 East Peak 高处部分被埋。",
+    "gist": "全天大雪，强阵风大量搬雪；约 25 厘米深处小柱测试突然塌断，ECT 全柱传播，其他队伍报告了雪崩和一次部分掩埋。",
     "tags": [
      {
-      "zh": "ECT 完全传播",
-      "en": "Full propagation in ECT",
+      "zh": "ECT 全柱传播",
+      "en": "full propagation in ECT",
       "kind": "inst"
      },
      {
-      "zh": "storm slab 开裂",
-      "en": "Storm slab cracking",
+      "zh": "脚下开裂",
+      "en": "cracking underfoot",
       "kind": "inst"
      },
      {
-      "zh": "他队报告雪崩和部分掩埋",
-      "en": "Others reported slides, partial burial",
+      "zh": "他人报告雪崩",
+      "en": "avalanches reported by others",
       "kind": "inst"
      },
      {
-      "zh": "整天大雪，阵风强",
-      "en": "Heavy snow, strong gusts",
+      "zh": "大雪强阵风",
+      "en": "heavy snow, strong gusts",
       "kind": "wx"
-     },
-     {
-      "zh": "大量风搬雪",
-      "en": "Significant wind transport",
-      "kind": "surf"
      }
     ]
    },
    {
     "id": "c358878e-afd1-48eb-9c01-8ee45dcd9dce",
-    "gist": "坡度不到 35 度也普遍开裂，Platinum Peak 下方约 6,500 英尺有小 wind slab 在形成，sluff 很多，还有一个 D0.5；风雪来得比预想早。",
+    "gist": "35 度以下的坡上大范围开裂，Platinum Peak 稍下方约 6,500 ft 在形成小 wind slab，还有很多 sluff 和一个 D0.5；风雪比预想来得早。",
     "tags": [
      {
-      "zh": "普遍开裂",
-      "en": "Widespread cracking",
+      "zh": "大范围开裂",
+      "en": "widespread cracking",
       "kind": "inst"
      },
      {
-      "zh": "sluff 和 D0.5",
-      "en": "Sloughing and a D0.5",
+      "zh": "小 wind slab",
+      "en": "small wind slabs",
       "kind": "inst"
      },
      {
-      "zh": "6,500 英尺小 wind slab",
-      "en": "Small wind slabs near 6,500 ft",
-      "kind": "surf"
+      "zh": "D0.5 和 sluff",
+      "en": "D0.5 and sluffing",
+      "kind": "inst"
      },
      {
-      "zh": "风雪提前",
-      "en": "Wind and snow came early",
+      "zh": "风雪早到",
+      "en": "wind and snow came early",
       "kind": "wx"
      }
     ]
    },
    {
     "id": "4efe1c8d-ddbc-4a68-9889-6193bd72d5ec",
-    "gist": "走过的地方整体稳定，CT 在 15 和 35 厘米有 sudden planar 结果，但 ECT 没有传播；意外晒了几小时太阳，雪面变密变难滑，进阴影后开始结 crust。",
+    "gist": "所到之处测试显示整体稳定，CT 在 15 和 35 厘米处有 sudden planar，但 ECT 不传播；几小时的太阳把雪面晒密，进了阴影又开始结 crust。",
     "tags": [
      {
-      "zh": "整体稳定，ECT 不传播",
-      "en": "Stable overall, no ECT propagation",
+      "zh": "ECT 不传播",
+      "en": "no propagation in ECT",
       "kind": "ok"
      },
      {
       "zh": "CT sudden planar",
-      "en": "Sudden planar CT results",
+      "en": "sudden planar CT results",
       "kind": "inst"
      },
      {
-      "zh": "表面变密、结 crust",
-      "en": "Dense surface, crust forming",
+      "zh": "雪面变密结 crust",
+      "en": "dense surface, crust forming",
       "kind": "surf"
      },
      {
-      "zh": "出了几小时太阳",
-      "en": "A few hours of sun",
-      "kind": "wx"
-     }
-    ]
-   },
-   {
-    "id": "72a93d88-f5ea-4af3-b4e5-45f01efc29db",
-    "gist": "天气平静、能见度好，一夜下了约一英尺轻雪，非常好滑，没发现不稳定，也没看到雪崩，不过基本待在避风地形；树和溪流盖住了不少，但离真正填满还早。",
-    "tags": [
-     {
-      "zh": "无不稳定、无雪崩",
-      "en": "No instability or avalanches",
-      "kind": "ok"
-     },
-     {
-      "zh": "约一英尺轻雪",
-      "en": "About a foot of light snow",
-      "kind": "surf"
-     },
-     {
-      "zh": "平静，能见度好",
-      "en": "Calm, good visibility",
-      "kind": "wx"
-     },
-     {
-      "zh": "覆盖改善中",
-      "en": "Coverage improving",
-      "kind": "access"
-     }
-    ]
-   },
-   {
-    "id": "0edbcfdc-1f7f-404e-acd9-2d093d11422d",
-    "gist": "12–20 英寸轻干雪，很好走，hasty pit 做出 ECTX，但看到几个点状雪崩，其中一个在约 5,500 英尺南面、约 6 英寸深；风吹雪主要在 Herman Saddle 和少数高处。",
-    "tags": [
-     {
-      "zh": "几个点状雪崩",
-      "en": "Several point releases",
-      "kind": "inst"
-     },
-     {
-      "zh": "ECTX",
-      "en": "ECTX",
-      "kind": "ok"
-     },
-     {
-      "zh": "12–20 英寸轻干雪",
-      "en": "12–20 in of light dry snow",
-      "kind": "surf"
-     },
-     {
-      "zh": "风吹雪仅在局部",
-      "en": "Limited wind effect",
-      "kind": "surf"
-     },
-     {
-      "zh": "覆盖不错",
-      "en": "Fairly good coverage",
-      "kind": "access"
-     }
-    ]
-   },
-   {
-    "id": "96bf077d-9253-4573-a58d-764360a0e61e",
-    "gist": "全程没有不稳定迹象，新雪 40–70 厘米，背风避风处更厚，雪偏重但 right side up；没风，也没有雪被吹动。",
-    "tags": [
-     {
-      "zh": "无不稳定迹象",
-      "en": "No signs of instability",
-      "kind": "ok"
-     },
-     {
-      "zh": "40–70 厘米新雪",
-      "en": "40–70 cm of new snow",
-      "kind": "surf"
-     },
-     {
-      "zh": "偏重但 right side up",
-      "en": "Heavy but right side up",
-      "kind": "surf"
-     },
-     {
-      "zh": "阴天下雪，无风",
-      "en": "Overcast, snowing, calm",
-      "kind": "wx"
-     }
-    ]
-   },
-   {
-    "id": "829c14d2-6cd4-4aed-9090-fb2e1ff5188d",
-    "gist": "又冷又干的风暴雪很深，踩着雪板也没到膝盖甚至腰，缓坡线路上只有零星小 storm slab 和 sluff，小凸坡上的 slab 更结实一些，但没有传播。",
-    "tags": [
-     {
-      "zh": "零星小 storm slab",
-      "en": "Small isolated storm slabs",
-      "kind": "inst"
-     },
-     {
-      "zh": "slab 没有传播",
-      "en": "Slab did not propagate",
-      "kind": "ok"
-     },
-     {
-      "zh": "膝到腰深干雪",
-      "en": "Knee-to-waist-deep dry snow",
-      "kind": "surf"
-     },
-     {
-      "zh": "整天风小",
-      "en": "Mild wind all day",
+      "zh": "意外出太阳",
+      "en": "unexpected sun",
       "kind": "wx"
      }
     ]
    }
   ]
  },
- "key": "a49905b558d35dc2",
- "generated": "2026-12-23T19:52:58.680Z",
+ "key": "95fb4d0db0f92c72",
+ "generated": "2026-12-24T07:53:10.269Z",
  "model": "Claude Code (claude-opus-5-6)",
  "source": "local",
- "dataGenerated": "2026-12-23T15:56:16.753Z"
+ "dataGenerated": "2026-12-24T04:23:11.152Z"
 }
