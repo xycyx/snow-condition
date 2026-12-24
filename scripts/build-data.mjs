@@ -17,6 +17,7 @@ import { parseStationPage, summariseStation, boardRise } from './nwac-stations.m
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
 import { parseAvCanProduct, avCanFor } from './avcan.mjs';
+import { omWeight } from './om-weight.mjs';
 import { collectTexts } from './translate.mjs';
 import { obsTags } from './obs-tags.mjs';
 import { mergeHistory, stormStats } from './storm.mjs';
@@ -75,9 +76,25 @@ async function get(url, opts = {}) {
   return v;
 }
 
+// Open-Meteo counts weighted calls per minute (limit 600; an ensemble request weighs ~75). Keep the last minute's
+// weight under 500 by waiting before a request that would pass it.
+const omSpent = [];
+async function omPace(url) {
+  if (!/open-meteo\.com/.test(url)) return;
+  const w = omWeight(url);
+  for (;;) {
+    const now = Date.now();
+    while (omSpent.length && now - omSpent[0][0] > 60e3) omSpent.shift();
+    const sum = omSpent.reduce((a, [, x]) => a + x, 0);
+    if (!omSpent.length || sum + w <= 500) break;
+    await new Promise(r => setTimeout(r, omSpent[0][0] + 60e3 - now + 200));
+  }
+  omSpent.push([Date.now(), w]);
+}
 async function getLive(url, { json = true, tries = 3, headers = {}, body } = {}) {
   let err;
   for (let i = 0; i < tries; i++) {
+    await omPace(url);
     try {
       const res = await fetch(url, {
         method: body ? 'POST' : 'GET',
