@@ -23,7 +23,7 @@
   const apply = () => {
     if (EN) for (const el of document.querySelectorAll('[data-en]')) el.innerHTML = el.dataset.en;
     for (const el of document.querySelectorAll('[data-en-aria]')) if (EN) el.setAttribute('aria-label', el.dataset.enAria);
-    if (EN && document.title) document.title = document.querySelector('title')?.dataset.en || 'Washington snow, the big picture';
+    if (EN && document.title) document.title = document.querySelector('title')?.dataset.en || 'PNW snow, the big picture';
     const b = document.getElementById('lang');
     if (b) {
       b.textContent = EN ? '中文' : 'EN';

@@ -1,4 +1,4 @@
-# Washington snow, the big picture
+# PNW snow, the big picture
 
 **English** · [中文](README.zh-CN.md) · Site: https://xycyx.github.io/snow-condition/
 

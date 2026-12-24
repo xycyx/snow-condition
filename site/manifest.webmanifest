@@ -1,6 +1,6 @@
 {
-  "name": "华盛顿州雪况全景",
-  "short_name": "WA 雪况",
+  "name": "PNW 雪况全景",
+  "short_name": "PNW 雪况",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

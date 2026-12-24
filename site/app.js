@@ -330,14 +330,14 @@ function zoneSummary(z, d, rank) {
 }
 
 // Oregon and BC: one folded line under the Washington list, opened to the same zone rows (not ranked with Washington).
-const PNW_NAME = { OR: ['俄勒冈', 'Oregon'], BC: ['卑诗', 'BC'] };
+const PNW_NAME = { OR: ['俄勒冈', 'Oregon'], BC: ['BC 省', 'British Columbia'] };
 function moreList(open) {
   const zs = moreZones();
   if (!zs.length) return '';
   const regs = [...new Set(zs.map(z => z.region))].map(r => T(...(PNW_NAME[r] || [r, r]))).join(' / ');
   const isOpen = zs.some(z => open.has(z.id)) || store.get('pnw-open') === '1';
   const rows = zs.map(z => ({ z, d: z.days[day] })).sort((a, b) => (b.d?.score ?? b.d?.snow ?? -1) - (a.d?.score ?? a.d?.snow ?? -1));
-  return `<details class="pnwmore"${isOpen ? ' open' : ''} ontoggle="localStorage.setItem('pnw-open', this.open ? '1' : '0')"><summary>${T(`更多 PNW：${regs}（${zs.length} 区）`, `More PNW: ${regs} (${zs.length} zones)`)}<span class="fine">${T('不参与上面的华州排名', 'not ranked with Washington above')}</span></summary>
+  return `<details class="pnwmore"${isOpen ? ' open' : ''} ontoggle="localStorage.setItem('pnw-open', this.open ? '1' : '0')"><summary>${T(`${regs}（${zs.length} 区）`, `${regs} (${zs.length} zones)`)}<span class="fine">${zs.map(z => esc(z.name.split(' / ')[0])).join(' · ')} · ${T('不参与上面的华州排名', 'not ranked with Washington above')}</span></summary>
     ${rows.map(({ z, d }) => `<details class="zone${d?.blocked ? ' isclosed' : ''}" id="${esc(z.id)}"${open.has(z.id) ? ' open' : ''}>${zoneSummary(z, d, '')}<div class="detail" data-z="${esc(z.id)}"></div></details>`).join('')}</details>`;
 }
 function renderList() {
@@ -1345,7 +1345,7 @@ function setRegion(r) {
   placeAsk();
   for (const b of document.querySelectorAll('#region button')) b.setAttribute('aria-pressed', String(b.dataset.r === r));
   const h1 = document.querySelector('.brand h1');
-  const ttl = r === 'na' ? ['北美雪况全景', 'North America snow, the big picture'] : ['华盛顿州雪况全景', 'Washington snow, the big picture'];
+  const ttl = r === 'na' ? ['北美雪况全景', 'North America snow, the big picture'] : ['PNW 雪况全景', 'PNW snow, the big picture'];
   h1.textContent = T(...ttl); h1.dataset.en = ttl[1]; document.title = T(...ttl); // data-en: i18n.js applies it after this runs
   if (r === 'na') { if (!$('#naTbl')) renderNA(); if (!na) loadNA(); }
   else if (data) { renderHeader(); try { window.mapRender?.(data, day); } catch {} }

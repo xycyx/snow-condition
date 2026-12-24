@@ -1,4 +1,4 @@
-# 华盛顿州雪况全景
+# PNW 雪况全景
 
 [English](README.md) · **中文** · 网页：https://xycyx.github.io/snow-condition/
 
