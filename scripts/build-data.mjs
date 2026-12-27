@@ -16,6 +16,7 @@ import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
 import { parseStationPage, summariseStation, boardRise } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
+import { fetchBcSnow } from './bc-snow.mjs';
 import { parseAvCanProduct, avCanFor } from './avcan.mjs';
 import { omWeight } from './om-weight.mjs';
 import { collectTexts } from './translate.mjs';
@@ -462,6 +463,14 @@ for (const z of cfg.zones) {
   extraByZone[z.id] = list.slice(0, 10);
 }
 
+// ---- SNOTEL (NRCS): the map, and the snowpack depth for zones without an NWAC depth station ----
+const snotel = (await safe('SNOTEL', () => fetchSnotel(get, Object.values(nwacSt), {
+  near: { states: ['OR'], km: 40, points: cfg.zones.filter(z => z.region === 'OR').map(z => z.point) },
+}))) || [];
+// BC zones: BC River Forecast Centre snow stations (zones.json `bcSnow`), the same role as SNOTEL.
+const bcIds = cfg.zones.flatMap(z => z.bcSnow || []);
+if (bcIds.length) snotel.push(...((await safe('BC 雪站', () => fetchBcSnow(get, bcIds))) || []));
+
 // ---- assemble ----
 const CENTER_NAME = { NWAC: 'NWAC', COAA: 'COAA', AvCan: 'Avalanche Canada' };
 // NWAC publishes in the evening for the next day: map "current"/"tomorrow" by the forecast's own dates.
@@ -491,6 +500,8 @@ const zones = cfg.zones.map(z => {
   const st = stations[z.id] || [];
   const pass = matchPass(z.pass);
   const zst = (z.nwacStationSlugs || []).map(k => nwacSt[k]).filter(Boolean);
+  // No NWAC station with a depth (Oregon outside Mt Hood): the highest SNOTEL site within 25 km stands in for the snowpack.
+  const snotelNear = zst.some(s => s.depthIn > 0) ? [] : snotel.filter(s => s.depthIn > 0 && km(z.point, [s.lat, s.lon]) <= 25);
   // Station that best represents new snow: has a snow sensor and a precip gauge, highest first.
   const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => !!a.snowDerived - !!b.snowDerived || (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
   const obs = obsSt ? { name: obsSt.name, snow24In: obsSt.snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
@@ -519,7 +530,7 @@ const zones = cfg.zones.map(z => {
 
   const B = zoneBands(z);
   // Snow depth: the highest station in the zone that reports one (that's where people ski).
-  const depthSt = zst.filter(s => s.depthIn != null && s.depthIn > 0).sort((a, b) => (b.snowElev || 0) - (a.snowElev || 0))[0];
+  const depthSt = [...zst, ...snotelNear].filter(s => s.depthIn != null && s.depthIn > 0).sort((a, b) => (b.snowElev || 0) - (a.snowElev || 0))[0];
   // A station below the skiing elevation underestimates the snowpack up there: add a conservative
   // 10″ per 1000 ft (Cascades snowpack grows quickly with elevation).
   const depthStFt = depthSt ? (depthSt.snowElev || depthSt.tempElev || null) : null;
@@ -726,7 +737,7 @@ data.nwacZones = (map?.features || []).map(f => {
   };
 });
 data.stationsMap = Object.values(nwacSt).map(({ hourly, ...rest }) => rest);
-data.snotel = (await safe('SNOTEL', () => fetchSnotel(get, data.stationsMap))) || [];
+data.snotel = snotel;
 console.log(`  SNOTEL：${data.snotel.length} 个在线站点（NWAC 站附近的不计）`);
 data.brief = weatherBrief(data);
 console.log('  天气总结：' + data.brief.headline.zh + '｜' + data.brief.text.zh + '\n  ' + data.brief.text.en);

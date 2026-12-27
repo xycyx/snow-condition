@@ -67,9 +67,14 @@ export function parseSnotelStation(meta, data, now = Date.now()) {
   };
 }
 
-/** Active Washington SNOTEL sites, minus those within `minKm` of an NWAC station. */
-export async function fetchSnotel(get, nwacStations = [], { minKm = 6, now = Date.now() } = {}) {
+/** Active SNOTEL sites: all of Washington, and in `near.states` (e.g. Oregon) those within `near.km` of one of
+ *  `near.points` (the zones there), minus those within `minKm` of an NWAC station. */
+export async function fetchSnotel(get, nwacStations = [], { minKm = 6, now = Date.now(), near = null } = {}) {
   const metas = await get(`${API}/stations?stationTriplets=*:WA:SNTL&returnStationElements=false&activeOnly=true`);
+  for (const st of near?.states || []) {
+    const m2 = await get(`${API}/stations?stationTriplets=*:${st}:SNTL&returnStationElements=false&activeOnly=true`);
+    metas.push(...m2.filter(m => m.latitude && near.points.some(p => km([m.latitude, m.longitude], p) <= near.km)));
+  }
   const keep = metas.filter(m => m.latitude && !nwacStations.some(s => s.lat != null && km([m.latitude, m.longitude], [s.lat, s.lon]) < minKm));
   const day = ms => new Date(ms - 8 * 3600e3).toISOString().slice(0, 10);
   const out = [];

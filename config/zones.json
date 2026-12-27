@@ -491,7 +491,11 @@
       ],
       "extraCams": [],
       "camPages": [],
-      "treeShare": 0.5
+      "treeShare": 0.5,
+      "bcSnow": [
+        "3A20P",
+        "3A25P"
+      ]
     },
     {
       "id": "coquihalla",
@@ -525,7 +529,11 @@
       ],
       "extraCams": [],
       "camPages": [],
-      "treeShare": 0.4
+      "treeShare": 0.4,
+      "bcSnow": [
+        "1C45P",
+        "2G06P"
+      ]
     }
   ],
   "windyModels": [],
