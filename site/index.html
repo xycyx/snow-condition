@@ -62,6 +62,8 @@
     </ul>
   </details>
     </div>
+    <span id="pago" class="ph-only"></span>
+    <button id="pset" class="ph-only" type="button" aria-label="设置" data-en-aria="Settings" aria-expanded="false">⚙</button>
     <div class="ctl">
       <div class="seg" id="region" aria-label="地区" data-en-aria="Region">
         <button data-r="wa" aria-pressed="true" data-en="PNW">PNW</button>
@@ -73,6 +75,7 @@
         <button data-sort="geo" aria-pressed="false" data-en="North to south">由北到南</button>
       </div>
       <button id="lang" class="langbtn" type="button">EN</button>
+      <div id="pzbar" class="ph-only"></div>
     </div>
   </div>
 </header>
@@ -86,6 +89,8 @@
   </details>
   <div id="offline" class="offline" hidden></div>
   <details id="roadice" class="roadice wa-only" hidden></details>
+  <section id="phome" class="ph-only wa-only"></section>
+  <section id="pzone" class="ph-only wa-only"></section>
   <section id="pick" class="pick wa-only" aria-live="polite"></section>
   <section class="mapbox wa-only" aria-label="地图" data-en-aria="Map">
     <div class="maphead">
@@ -186,6 +191,7 @@ people: point them to https://nwac.us and tell them to read the full forecast.</
 <script src="i18n.js"></script>
 <script src="vendor/leaflet/leaflet.js"></script>
 <script src="map.js"></script>
+<script src="phone.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

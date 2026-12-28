@@ -1333,7 +1333,7 @@ function placeAsk() {
   if (ask.parentElement !== host) host.append(ask);
   if (!askOpened) { askOpened = true; ask.open = true; }
 }
-phone.addEventListener?.('change', placeAsk);
+phone.addEventListener?.('change', () => { if (data) render(); else placeAsk(); });
 let scrolledY = false;
 addEventListener('scroll', () => { const s = scrolledY ? scrollY > 40 : scrollY > 160; if (s !== scrolledY) { scrolledY = s; document.body.classList.toggle('scrolled', s); } }, { passive: true });
 if (ask && location.hash === '#snow-princess') ask.open = true;
@@ -1401,7 +1401,7 @@ function render() {
   placeAsk();
   try { window.mapRender?.(data, day); } catch (e) { console.warn('map', e); }
   renderOutlook();
-  renderList();
+  if (!window.phoneRender?.(data, day)) renderList();
   renderAfd();
   renderFoot();
   if (region === 'na') naMeta();
@@ -1466,6 +1466,8 @@ document.addEventListener('visibilitychange', () => {
 });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+window.phoneSetup?.({ phone, T, tx, EN, $, esc, store, icol, WEEK, wdOf, DANGER, fmtDay, ago, dnum, pyramid, reasonsHtml, CTR, driveFor, sorted, moreZones,
+  avySection, snowSection, wxSection, obsSection, nwacStationSection, stationSection, roadSection, camSection });
 setRegion(region);
 load();
 }
