@@ -500,8 +500,11 @@ const zones = cfg.zones.map(z => {
   const st = stations[z.id] || [];
   const pass = matchPass(z.pass);
   const zst = (z.nwacStationSlugs || []).map(k => nwacSt[k]).filter(Boolean);
-  // No NWAC station with a depth (Oregon outside Mt Hood): the highest SNOTEL site within 25 km stands in for the snowpack.
-  const snotelNear = zst.some(s => s.depthIn > 0) ? [] : snotel.filter(s => s.depthIn > 0 && km(z.point, [s.lat, s.lon]) <= 25);
+  // No NWAC station with a depth (Oregon outside Mt Hood, BC): the zone's named sites (zones.json `snotel`: picked for
+  // the same side of the crest) or else the highest SNOTEL / BC site within 25 km stands in for the snowpack.
+  const deep = zst.some(s => s.depthIn > 0) ? [] : snotel.filter(s => s.depthIn > 0);
+  const named = deep.filter(s => (z.snotel || []).includes(s.name));
+  const snotelNear = named.length ? named : deep.filter(s => km(z.point, [s.lat, s.lon]) <= 25);
   // Station that best represents new snow: has a snow sensor and a precip gauge, highest first.
   const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => !!a.snowDerived - !!b.snowDerived || (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
   const obs = obsSt ? { name: obsSt.name, snow24In: obsSt.snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;

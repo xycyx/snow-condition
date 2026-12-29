@@ -23,7 +23,7 @@
 
 区域（由北到南）：Mt Baker、Washington Pass、Stevens Pass、Snoqualmie Pass、Blewett Pass、Crystal、Mt Rainier Paradise、White Pass、Hurricane Ridge。出发地是 Mercer Island。
 
-华州以外的 PNW 区域（`config/zones.json` 里 `region` 为 `OR` / `BC`）折叠在华州列表下面，不参与华州排名：Mt Hood（NWAC 区域和站点）、Mt Bachelor / Central Oregon（COAA 中俄勒冈雪崩中心，经 avalanche.org）、Whistler / Sea to Sky 和 Coquihalla Pass（Avalanche Canada，`api.avalanche.ca`，按区域坐标匹配）。`avy` 字段指定 NWAC 以外的雪崩中心。BC 区域没有 NWS 预报（只覆盖美国），只用模型。没有 NWAC 雪深站的区域，积雪深度用 25 km 内最高的在线 SNOTEL 站（俄勒冈的站只拉俄勒冈区域附近的）；BC 用 BC River Forecast Centre 的自动雪站（区域的 `bcSnow` 字段；雪深读数比雪水当量还薄的传感器视为故障，不用）。
+华州以外的 PNW 区域（`config/zones.json` 里 `region` 为 `OR` / `BC`）折叠在华州列表下面，不参与华州排名：Mt Hood（NWAC 区域和站点）、Mt Bachelor / Central Oregon（COAA 中俄勒冈雪崩中心，经 avalanche.org）、Whistler / Sea to Sky 和 Coquihalla Pass（Avalanche Canada，`api.avalanche.ca`，按区域坐标匹配）。`avy` 字段指定 NWAC 以外的雪崩中心。BC 区域没有 NWS 预报（只覆盖美国），只用模型。没有 NWAC 雪深站的区域，积雪深度先用区域 `snotel` 字段指定的站（Mt Bachelor 用山脊线上的 Irish Taylor，因为更近的 Three Creeks Meadow 在雨影区），没有指定就用 25 km 内最高的在线 SNOTEL 站（俄勒冈的站只拉俄勒冈区域附近的）；BC 用 BC River Forecast Centre 的自动雪站（区域的 `bcSnow` 字段；雪深读数比雪水当量还薄的传感器视为故障，不用）。
 
 > 排序只帮你筛选去哪里。出发前读 NWAC 原文预报，在现场根据观察做决定。
 
