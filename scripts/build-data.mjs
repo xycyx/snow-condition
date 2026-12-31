@@ -63,6 +63,7 @@ if (CACHE_DIR) { // drop responses older than 2 days (URLs with dates in them wo
 }
 const cacheFile = (url, body) => join(CACHE_DIR, createHash('sha1').update(url + (body ? JSON.stringify(body) : '')).digest('hex') + '.json');
 
+const staleUsed = []; // responses older than this run, used because the live request failed
 async function get(url, opts = {}) {
   if (!CACHE_DIR || opts.noCache) return getLive(url, opts);
   const f = cacheFile(url, opts.body);
@@ -72,7 +73,18 @@ async function get(url, opts = {}) {
     } catch {}
     cacheStats.miss++;
   }
-  const v = await getLive(url, opts);
+  let v;
+  try { v = await getLive(url, opts); }
+  catch (e) {
+    // The source refused or is down (Open-Meteo's daily limit, 12/31/2026: every zone lost its weather). The last
+    // good response, up to 24 h old, beats an empty page. Its forecast hours still cover the days shown.
+    const age = await stat(f).then(s => Date.now() - s.mtimeMs, () => Infinity);
+    if (age > 24 * 36e5) throw e;
+    const old = await readFile(f, 'utf8').then(t => JSON.parse(t).v, () => null);
+    if (old == null) throw e;
+    staleUsed.push({ host: new URL(url).hostname, h: Math.round(age / 36e5), why: e.message.slice(-120) });
+    return old;
+  }
   await mkdir(CACHE_DIR, { recursive: true }).then(() => writeFile(f, JSON.stringify({ v }))).catch(() => {});
   return v;
 }
@@ -108,6 +120,7 @@ async function getLive(url, { json = true, tries = 3, headers = {}, body } = {})
       return json ? await res.json() : await res.text();
     } catch (e) {
       err = e;
+      if (/Daily API request limit/.test(e.message)) break; // no use asking again today
       await new Promise(r => setTimeout(r, 1500 * (i + 1)));
     }
   }
@@ -755,6 +768,13 @@ console.log(`  SNOTEL：${data.snotel.length} 个在线站点（NWAC 站附近�
 data.brief = weatherBrief(data);
 console.log('  天气总结：' + data.brief.headline.zh + '｜' + data.brief.text.zh + '\n  ' + data.brief.text.en);
 
+for (const host of new Set(staleUsed.map(x => x.host))) {
+  const u = staleUsed.filter(x => x.host === host), h = Math.max(...u.map(x => x.h));
+  console.log(`  ${host}：${u.length} 个请求失败，沿用 ${h} 小时内的上一份数据 — ${u[0].why}`);
+  note(host, false, `${u.length} 个请求失败，沿用 ${h} 小时内的上一份数据`);
+  (status[host].errorsEn ||= []).push(`${u.length} requests failed; reusing data up to ${h} h old`);
+}
+
 // AI summary: with ANTHROPIC_API_KEY, from the API (reuses the previous one when inputs have not changed);
 // otherwise the one written on the owner's computer by scripts/local-summary.mjs (ai/summary.json in the
 // repository), while it is less than 12 hours old.
@@ -811,6 +831,12 @@ if (CACHE_MAX_MS) {
   status['测试构建（缓存数据）'] = { ok: cacheStats.hit, fail: 0, errors: [`沿用 ${CACHE_MAX_MS / 3600e3} 小时内缓存的响应 ${cacheStats.hit} 个，没有缓存、重新请求 ${cacheStats.miss} 个`],
     errorsEn: [`Reused ${cacheStats.hit} responses cached within ${CACHE_MAX_MS / 3600e3} h; fetched ${cacheStats.miss} without a cache`] };
   console.log(`HTTP cache: ${cacheStats.hit} hits, ${cacheStats.miss} live fetches`);
+}
+// Never replace a good page with one that has lost its weather: stop here and the deployed page stays.
+const noWx = data.zones.filter(z => !z.recap?.length).length;
+if (previous && noWx > data.zones.length / 2) {
+  console.error(`${noWx}/${data.zones.length} 个区没有天气数据，不发布这次结果`);
+  process.exit(1);
 }
 await writeFile(out, JSON.stringify(data));
 // A small digest for AI assistants (latest.json is more than most fetch tools read).
