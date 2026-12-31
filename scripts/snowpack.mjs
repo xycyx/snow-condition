@@ -455,6 +455,36 @@ export function periods(hrs, windows, now) {
 }
 
 /**
+ * Past hours with the snowfall the ski area's own board measured, in 6-hour blocks. The first board with
+ * readings for at least half the block is taken; blocks no board covers keep the gauge-corrected model.
+ * The block's water stays as it was where the ratio is plausible (4:1 to 25:1), else it is moved to that limit;
+ * a block with no snow on the board loses its snow water. Rain is left alone.
+ * A board lower down can get rain while it snows at the skiing elevation: blocks where it was above 33 °F at
+ * the board are left to the model.
+ * boards: [{ gains: Map from boardHourly, tempF: Map(hour key → °F at the board) }]
+ */
+export function boardHours(hrs, boards, now, block = 6) {
+  if (!boards?.length) return hrs;
+  const key = t => Math.round(t / HOUR);
+  const out = hrs.map(h => ({ ...h })), blocks = new Map();
+  for (const h of out) if (h.t <= now) { const b = Math.floor(key(h.t) / block); (blocks.get(b) || blocks.set(b, []).get(b)).push(h); }
+  for (const hs of blocks.values()) {
+    const b = boards.find(b => hs.filter(h => b.gains.has(key(h.t))).length >= hs.length / 2);
+    if (!b) continue;
+    const temps = hs.map(h => b.tempF?.get(key(h.t))).filter(v => v != null);
+    if (temps.length && Math.max(...temps) > 33) continue;
+    const g = hs.map(h => b.gains.get(key(h.t)) || 0), snow = g.reduce((a, x) => a + x, 0);
+    const water = hs.reduce((s, h) => s + Math.max(0, h.pIn - h.rainIn), 0);
+    const swe = snow ? clamp(water, snow / 25, snow / 4) : 0;
+    hs.forEach((h, i) => {
+      const w = snow ? swe * g[i] / snow : 0;
+      Object.assign(h, { snowIn: g[i], pIn: h.rainIn + w, slr: g[i] ? snow / swe : null, obsB: true });
+    });
+  }
+  return out;
+}
+
+/**
  * The past windows as the ski area's own snow board reads them. The board wins whether it shows more or less
  * than the model; the snow-to-liquid ratio is left out (the model's water does not belong to it). In the window
  * we are in now, the forecast for the hours left is added.

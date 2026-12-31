@@ -13,7 +13,7 @@ import {
   npsGate,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
-import { parseStationPage, summariseStation, cleanBoard, boardSnow } from './nwac-stations.mjs';
+import { parseStationPage, summariseStation, cleanBoard, boardSnow, boardHourly } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
 import { fetchBcSnow } from './bc-snow.mjs';
@@ -27,7 +27,7 @@ import { buildFigs } from './figs.mjs';
 import { driveUrl, driveTable } from './drive.mjs';
 import { parseScanweb, nearby, areaSummary, refreeze, alertsNear } from './roads.mjs';
 import { aiBrief, briefMarkdown } from './ai-brief.mjs';
-import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods, boardPeriods } from './snowpack.mjs';
+import { historyUrl, parseHistory, surfaceAt, surfaceHints, recapDays, blendStations, periods, boardPeriods, boardHours } from './snowpack.mjs';
 import { snowpackAt, depthChange } from './layers.mjs';
 import { windUrl, parseWind, windDay } from './wind.mjs';
 import { ensembleUrl, parseEnsemble, agreement, weekTotals, ensExtrasUrl, parseEnsExtras } from './ensemble.mjs';
@@ -301,7 +301,9 @@ for (const s of Object.values(nwacSt)) {
   stationHist[s.slug] = mergeHistory(prevHist[s.slug], rows, now.getTime());
   const board = cleanBoard(stationHist[s.slug].map(r => [r[0], r[4] ?? null])); // the stored history stays raw
   s.storm = stormStats(stationHist[s.slug].map((r, i) => [...r.slice(0, 4), board[i][1], ...r.slice(5)]), now.getTime());
-  boards[s.slug] = { name: s.name, ft: s.snowElev, rows: board };
+  boards[s.slug] = { name: s.name, ft: s.snowElev, rows: board, gains: boardHourly(board),
+    // The station's thermometer moved to the board (3.3 °F per 1000 ft).
+    tempF: new Map(stationHist[s.slug].filter(r => r[1] != null && s.tempElev && s.snowElev).map(r => [Math.round(r[0] / 36e5), r[1] + 3.3 * (s.tempElev - s.snowElev) / 1000])) };
 }
 console.log(`  NWAC 站点历史：上一版 ${Object.keys(prevHist).length} 站；` + Object.values(nwacSt).map(s => `${s.slug} ${s.storm?.hours ?? 0}h${s.storm?.stormSnowIn != null ? ` 风暴${s.storm.stormSnowIn}″${s.storm.src === 'board' ? '板' : ''}` : ''}`).join('，'));
 
@@ -515,7 +517,8 @@ const zones = cfg.zones.map(z => {
   const boardSt = zBoards.map(k => nwacSt[k]).find(s => s.snow24In != null && !s.snowDerived);
   const obs = obsSt ? { name: (boardSt || obsSt).name, snow24In: (boardSt || obsSt).snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
   // Past hours corrected by the zone's NWAC stations (temperature, precipitation): see blendStations.
-  const H = blendStations(hist[z.id] || [], zst.map(s => ({ elevFt: s.tempElev, rows: stationHist[s.slug] })), zoneBands(z).ski);
+  // Then the snowfall itself from the ski area's own snow board, where it has one (boardHours).
+  const H = boardHours(blendStations(hist[z.id] || [], zst.map(s => ({ elevFt: s.tempElev, rows: stationHist[s.slug] })), zoneBands(z).ski), zBoards.map(k => boards[k]), now.getTime());
   const E = ens[z.id] || [];
   // Observations within ~25 km describe this area; the rest of the NWAC zone gives context.
   const zObs = (observations?.items || []).filter(o => o.zone?.toLowerCase() === nk || (o.lat != null && km([o.lat, o.lon], z.point) <= 25))

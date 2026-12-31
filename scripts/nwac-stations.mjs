@@ -104,6 +104,28 @@ export function boardSnow(rows, t0, t1) {
   return { snowIn: Math.round(segs.reduce((s, [a, b]) => s + b - a, 0) * 10) / 10, segs: segs.filter(([a, b], i) => !i || b > a) };
 }
 
+/**
+ * New snow hour by hour from a cleaned board, for adding up over days: Map(hour key → inches). An hour counts only
+ * what rises above the highest of the last 6 readings since the last clearing, so flicker adds nothing, while
+ * snow that falls after the board has settled still counts. Hours without a usable reading are absent.
+ */
+export function boardHourly(rows) {
+  const out = new Map();
+  let recent = [], prevT = null;
+  for (const [t, v] of rows) {
+    if (v == null) continue;
+    const k = Math.round(t / 36e5);
+    if (!recent.length || t - prevT > 6 * 36e5) recent = [v]; // a fresh start: no gain can be told
+    else {
+      const p = recent.at(-1), top = Math.max(...recent);
+      if (p - v >= 2 && v <= p / 2) { out.set(k, 0); recent = [v]; }
+      else { out.set(k, Math.max(0, v - top)); recent = [...recent.slice(-5), v]; }
+    }
+    prevT = t;
+  }
+  return out;
+}
+
 /** Summarise one station table. */
 export function summariseStation(t, board = null) {
   if (!t || !t.rows.length) return null;

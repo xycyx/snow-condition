@@ -705,10 +705,11 @@ function snowSection(z, d) {
   const end = all.findIndex(r => r.date === d.date);
   const rc = end >= 0 ? all.slice(Math.max(0, end - 6), end + 1) : all.filter(r => !r.fc).slice(-7);
   const nFc = rc.filter(r => r.fc).length;
+  const bd = !!z.boardStation;
   const peak = Math.max(4, ...rc.map(r => r.snowIn));
   const recap = rc.length ? `<p class="fine" style="margin:12px 0 4px">${nFc
-      ? T(`到 ${esc(fmtDay(d.date))} 为止的 7 天（滑雪海拔 ${ftx(z.bands?.ski)} ft）：过去是模型分析，浅色斜纹是预报`, `7 days up to ${esc(fmtDay(d.date))} (skiing elevation ${ftx(z.bands?.ski)} ft): past = model analysis, faded/hatched = forecast`)
-      : T(`过去 7 天（滑雪海拔 ${ftx(z.bands?.ski)} ft，模型分析）`, `Past 7 days (skiing elevation ${ftx(z.bands?.ski)} ft, model analysis)`)}</p>
+      ? T(`到 ${esc(fmtDay(d.date))} 为止的 7 天（滑雪海拔 ${ftx(z.bands?.ski)} ft）：过去${bd ? '读雪场的新雪板' : '是模型分析'}，浅色斜纹是预报`, `7 days up to ${esc(fmtDay(d.date))} (skiing elevation ${ftx(z.bands?.ski)} ft): past = ${bd ? 'the ski area’s snow board' : 'model analysis'}, faded/hatched = forecast`)
+      : T(`过去 7 天（滑雪海拔 ${ftx(z.bands?.ski)} ft，${bd ? '雪场的新雪板' : '模型分析'}）`, `Past 7 days (skiing elevation ${ftx(z.bands?.ski)} ft, ${bd ? 'snow board' : 'model analysis'})`)}</p>
     <div class="recap">${rc.map(r => `<div class="${r.fc ? 'fc' : ''}" title="${r.fc ? T('预报 · ', 'forecast · ') : ''}${esc(r.date)}: ${T('雪', 'snow')} ${r.snowIn}″${r.slr ? ` (${Math.round(r.slr)}:1)` : ''}, ${T('雨', 'rain')} ${r.rainIn}″, ${r.tMinF}–${r.tMaxF}°F, ${T('晴', 'sun')} ${r.sunHrs} h, ${T('阵风', 'gusts')} ${r.gustMax} mph">
       <span class="rv">${r.snowIn >= 0.5 ? Math.round(r.snowIn) : ''}</span>
       <i class="rs" style="height:${r.snowIn / peak * 60}px"></i>${r.rainIn >= 0.05 ? `<i class="rr" title="${T('雨', 'rain')} ${r.rainIn}″"></i>` : ''}

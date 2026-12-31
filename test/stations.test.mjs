@@ -198,3 +198,25 @@ test('boardPeriods: the board wins over the model either way; now adds the forec
   assert.deepEqual(out[2], pers[2]);
   assert.deepEqual(boardPeriods(pers, [bad], 8 * HR, boardSnow), pers);
 });
+
+test('boardHourly: flicker adds nothing, clearings restart, snow after settling counts', async () => {
+  const { boardHourly } = await import('../scripts/nwac-stations.mjs');
+  const sum = a => [...boardHourly(brd(a)).values()].reduce((s, v) => s + v, 0);
+  assert.equal(sum([4, 5, 7, 5, 7, 6, 7, 7]), 3);
+  assert.equal(sum([2, 8, 0, 0, 3]), 9);
+  assert.equal(sum([8, 6, 6, 6, 6, 6, 6, 8]), 2);
+});
+
+test('boardHours: board snowfall replaces the model, except where the board is too warm or silent', async () => {
+  const { boardHours } = await import('../scripts/snowpack.mjs');
+  const { boardHourly } = await import('../scripts/nwac-stations.mjs');
+  const hrs = Array.from({ length: 24 }, (_, i) => ({ t: i * HR, tF: 25, pIn: 0.1, rainIn: 0, snowIn: 1, slr: 10 }));
+  const gains = boardHourly(brd([0, 0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]));
+  const at = (o, a, b, k) => Math.round(o.slice(a, b).reduce((s, h) => s + h[k], 0) * 100) / 100;
+  const o = boardHours(hrs, [{ gains, tempF: new Map([[13, 35]]) }], 23 * HR);
+  assert.equal(at(o, 0, 6, 'snowIn'), 3); assert.equal(at(o, 0, 6, 'pIn'), 0.6);   // 5:1 is plausible: the water stays
+  assert.equal(at(o, 6, 12, 'snowIn'), 0); assert.equal(at(o, 6, 12, 'pIn'), 0);
+  assert.equal(at(o, 12, 18, 'snowIn'), 6);  // 35 °F at the board
+  assert.equal(at(o, 18, 24, 'snowIn'), 6);  // no readings
+  assert.equal(hrs[7].snowIn, 1);            // the input is not changed
+});
