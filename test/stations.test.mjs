@@ -214,7 +214,7 @@ test('boardHours: board snowfall replaces the model, except where the board is t
   const gains = boardHourly(brd([0, 0, 0, 1, 2, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3]));
   const at = (o, a, b, k) => Math.round(o.slice(a, b).reduce((s, h) => s + h[k], 0) * 100) / 100;
   const o = boardHours(hrs, [{ gains, tempF: new Map([[13, 35]]) }], 23 * HR);
-  assert.equal(at(o, 0, 6, 'snowIn'), 3); assert.equal(at(o, 0, 6, 'pIn'), 0.6);   // 5:1 is plausible: the water stays
+  assert.equal(at(o, 0, 6, 'snowIn'), 3); assert.equal(at(o, 0, 6, 'pIn'), 0.29);  // 10.5:1 at 25 °F, whatever the gauge caught
   assert.equal(at(o, 6, 12, 'snowIn'), 0); assert.equal(at(o, 6, 12, 'pIn'), 0);
   assert.equal(at(o, 12, 18, 'snowIn'), 6);  // 35 °F at the board
   assert.equal(at(o, 18, 24, 'snowIn'), 6);  // no readings

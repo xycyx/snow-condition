@@ -457,8 +457,10 @@ export function periods(hrs, windows, now) {
 /**
  * Past hours with the snowfall the ski area's own board measured, in 6-hour blocks. The first board with
  * readings for at least half the block is taken; blocks no board covers keep the gauge-corrected model.
- * The block's water stays as it was where the ratio is plausible (4:1 to 25:1), else it is moved to that limit;
- * a block with no snow on the board loses its snow water. Rain is left alone.
+ * The snow-to-liquid ratio stays the one the wet bulb and wind give for each hour, and the water follows from it.
+ * Board inches over gauge water would be wrong: the gauge is often at another station and elevation, and misses
+ * snow in wind (Crystal 12/29/2026: 8″ on the board at 5,940 ft over a lower gauge's water gave 23:1 at 28 °F with
+ * strong wind). A block with no snow on the board loses its snow water. Rain is left alone.
  * A board lower down can get rain while it snows at the skiing elevation: blocks where it was above 33 °F at
  * the board are left to the model.
  * boards: [{ gains: Map from boardHourly, tempF: Map(hour key → °F at the board) }]
@@ -473,12 +475,10 @@ export function boardHours(hrs, boards, now, block = 6) {
     if (!b) continue;
     const temps = hs.map(h => b.tempF?.get(key(h.t))).filter(v => v != null);
     if (temps.length && Math.max(...temps) > 33) continue;
-    const g = hs.map(h => b.gains.get(key(h.t)) || 0), snow = g.reduce((a, x) => a + x, 0);
-    const water = hs.reduce((s, h) => s + Math.max(0, h.pIn - h.rainIn), 0);
-    const swe = snow ? clamp(water, snow / 25, snow / 4) : 0;
+    const g = hs.map(h => b.gains.get(key(h.t)) || 0);
     hs.forEach((h, i) => {
-      const w = snow ? swe * g[i] / snow : 0;
-      Object.assign(h, { snowIn: g[i], pIn: h.rainIn + w, slr: g[i] ? snow / swe : null, obsB: true });
+      const r = hourPhase(h.tF, h.twF, 0, h.gust ?? 0).ratio || 6; // above freezing: wet snow
+      Object.assign(h, { snowIn: g[i], pIn: h.rainIn + g[i] / r, slr: g[i] ? r : null, obsB: true });
     });
   }
   return out;
