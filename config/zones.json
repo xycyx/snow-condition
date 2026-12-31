@@ -37,7 +37,10 @@
       ],
       "extraCams": [],
       "camPages": [],
-      "treeShare": 0.4
+      "treeShare": 0.4,
+      "boards": [
+        "mt-baker-ski-area"
+      ]
     },
     {
       "id": "washington-pass",
@@ -109,7 +112,11 @@
       "camPages": [
         "https://www.stevenspass.com/the-mountain/mountain-conditions/mountain-cams.aspx"
       ],
-      "treeShare": 0.6
+      "treeShare": 0.6,
+      "boards": [
+        "stevens-pass-brooks",
+        "stevens-pass-schmidt-haus"
+      ]
     },
     {
       "id": "snoqualmie",
@@ -146,7 +153,11 @@
       "camPages": [
         "https://summitatsnoqualmie.com/webcams"
       ],
-      "treeShare": 0.6
+      "treeShare": 0.6,
+      "boards": [
+        "alpental",
+        "snoqualmie-pass"
+      ]
     },
     {
       "id": "blewett",
@@ -174,7 +185,11 @@
       "camRadiusKm": 10,
       "links": [],
       "extraCams": [],
-      "treeShare": 0.6
+      "treeShare": 0.6,
+      "boards": [
+        "blewett-pass",
+        "mission-ridge"
+      ]
     },
     {
       "id": "crystal",
@@ -212,7 +227,11 @@
       "camPages": [
         "https://www.crystalmountainresort.com/the-mountain/mountain-report-and-webcams/webcams"
       ],
-      "treeShare": 0.4
+      "treeShare": 0.4,
+      "boards": [
+        "crystal-mt-green-valley",
+        "crystal-mt-ski-area"
+      ]
     },
     {
       "id": "paradise",
@@ -276,7 +295,10 @@
           ]
         }
       ],
-      "treeShare": 0.2
+      "treeShare": 0.2,
+      "boards": [
+        "paradise"
+      ]
     },
     {
       "id": "white-pass",
@@ -312,7 +334,10 @@
       "camPages": [
         "https://skiwhitepass.com/mountain-cams"
       ],
-      "treeShare": 0.5
+      "treeShare": 0.5,
+      "boards": [
+        "white-pass"
+      ]
     },
     {
       "id": "hurricane-ridge",
@@ -409,7 +434,11 @@
       ],
       "extraCams": [],
       "camPages": [],
-      "treeShare": 0.5
+      "treeShare": 0.5,
+      "boards": [
+        "mt-hood-meadows",
+        "timberline-base"
+      ]
     },
     {
       "id": "central-oregon",

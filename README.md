@@ -216,7 +216,7 @@ The parts of the ski index:
 **7-day bars on the front page.** Each day has a day bar (6 am–6 pm) and a night bar (6 pm–6 am), with the total on top. The orange line is the median freezing level across zones, two points a day. 🌧 means rain is possible at the skiing elevation somewhere.
 
 **NWAC station snow.**
-- 24-hour new snow is the new-snow board (24Sno), cleared about once a day.
+- 24-hour and overnight new snow are read off the ski area's own new-snow board (24Sno; `boards` in `config/zones.json`, first usable one): highest reading less the reading at the start, split where the board was cleared (about once a day). `cleanBoard` drops sensor faults such as 46–47″ or hours stuck at 23–26″. Without a usable board, overnight snow comes from the gauge-corrected model.
 - Storm totals and snow since the last crust add up the board's hourly gains. Board clears are not counted as losses, and one-hour jumps are filtered with a 3-hour median.
 - Gains over 3″/h count only if a precipitation gauge or depth sensor backs them up, up to 10″/h. Stations without a board use the depth change.
 - `?period=7d` gives 7 days at once. History of up to 14 days is kept in the Actions cache and in the deployed `station-hist.json`.

@@ -644,19 +644,21 @@ const PER = { night: ['昨晚', 'Last night'], am: ['上午', 'Morning'], pm: ['
 function timeline(z) {
   const P = z.today || [];
   if (!P.length) return '';
-  const srcTxt = p => p.src === 'fc' ? T('预报', 'fcst') : p.src === 'mix' ? T('实测+预报', 'part meas.') : p.gauge ? T('实测', 'measured') : T('模型', 'model');
+  const srcTxt = p => p.src === 'fc' ? T('预报', 'fcst') : p.src === 'mix' ? T('实测+预报', 'part meas.') : p.board ? T('雪板实测', 'snow board') : p.gauge ? T('雨量计推算', 'from gauge') : T('模型', 'model');
+  const own = (z.nwacStations || []).find(s => s.slug === z.boardStation)?.name;
+  const at = p => p.board === own ? '' : `${esc(p.board)} ${ftx(p.boardFt)} ft `; // the list above names the usual board
   const row = p => {
     const r1 = v => v >= 3 ? Math.round(v) : v;
     const span = p.snowFrom && !(hh(p.snowFrom) === hh(p.from) && hh(p.snowTo) === hh(p.to)) ? ` · ${T(`${hh(p.snowFrom)}–${hh(p.snowTo)} 点`, `${hh(p.snowFrom)}–${hh(p.snowTo)}h`)}` : '';
     const snow = p.snowIn >= 0.5
-      ? `<b>${r1(p.snowIn)}″</b> ${p.slr ? slrTag(p.slr, true) : ''}<br><span class="fine">${p.board ? T(`${esc(p.board)} 新雪板；雨量计 SWE ${p.sweIn}″ 在大风里接少了`, `${esc(p.board)} snow board; the gauge's ${p.sweIn}″ SWE undercatches in wind`) : `SWE ${p.sweIn}″${span}`}</span>`
-      : `<span class="fine">${p.snowIn > 0 ? T('零星', 'trace') : '—'}</span>`;
+      ? `<b>${r1(p.snowIn)}″</b> ${p.slr ? slrTag(p.slr, true) : ''}<br><span class="fine">${p.board ? T(`${at(p)}雪板 ${p.segs.map(([a, b]) => `${a}→${b}″`).join('，清零后 ')}`, `${at(p)}board ${p.segs.map(([a, b]) => `${a}→${b}″`).join(', cleared, ')}`) : `SWE ${p.sweIn}″${span}`}</span>`
+      : `<span class="fine">${p.board ? '0″' : p.snowIn > 0 ? T('零星', 'trace') : '—'}</span>`;
     const rain = p.rainIn >= 0.05 ? `<br><span class="bad">${T('雨', 'rain')} ${p.rainIn}″</span>` : '';
     const sky = p.sunHrs >= 1 ? `☀ ${p.sunHrs}h` : p.cloud != null ? (p.cloud >= 90 ? '☁' : p.cloud >= 50 ? '⛅' : '🌤') : '—';
     return `<tr class="${p.src === 'fc' ? 'fc' : ''}"><th>${T(...PER[p.key])}<br><span class="fine">${srcTxt(p)}</span></th>
       <td>${snow}${rain}</td><td>${p.tMinF ?? '—'}–${p.tMaxF ?? '—'}°</td><td>${p.gustMax ?? '—'}</td><td>${sky}</td></tr>`;
   };
-  return `<p class="fine" style="margin:8px 0 2px" title="${T('过去的小时按 NWAC 站雨量计和气温修正，雪按 1.3 倍补雨量计少接的部分', 'Past hours corrected by NWAC gauges and thermometers; snow ×1.3 for gauge undercatch')}">${T(`滑雪海拔 ${ftx(z.bands?.ski)} ft · 昨晚 18–6 点 · 上午 6–12 · 下午 12–18 · 今晚 18–6`, `Skiing elevation ${ftx(z.bands?.ski)} ft · night 6pm–6am · am 6–12 · pm 12–6 · tonight 6pm–6am`)}</p>
+  return `<p class="fine" style="margin:8px 0 2px" title="${T('雪量直接读雪场自己的 NWAC 雪板；没有雪板的区用雨量计推算（乘 1.3 补少接的部分）', 'Snow: the ski area’s own NWAC board, or the NWAC gauge ×1.3 where there is none')}">${T(`滑雪海拔 ${ftx(z.bands?.ski)} ft · 昨晚 18–6 点 · 上午 6–12 · 下午 12–18 · 今晚 18–6`, `Skiing elevation ${ftx(z.bands?.ski)} ft · night 6pm–6am · am 6–12 · pm 12–6 · tonight 6pm–6am`)}</p>
     <div class="scroll"><table class="tl"><thead><tr><th></th><th>${T('雪', 'Snow')}</th><th>${T('气温', 'Temp')}</th><th>${T('阵风', 'Gust')}</th><th>${T('天', 'Sky')}</th></tr></thead><tbody>${P.map(row).join('')}</tbody></table></div>`;
 }
 // The station whose thermometer is nearest the skiing elevation.
@@ -666,7 +668,7 @@ function nowBlock(z, d) {
   const all = z.nwacStations || [], up = all.filter(s => s.band !== '底部');
   const hi = k => (a, b) => (b[k] || 0) - (a[k] || 0);
   // A real snow board beats a depth-change estimate; then the highest.
-  const sn = [...(up.length ? up : all)].filter(s => s.snow24In != null).sort((a, b) => !!a.snowDerived - !!b.snowDerived || hi('snowElev')(a, b))[0];
+  const sn = all.find(s => s.slug === z.boardStation && s.snow24In != null) || [...(up.length ? up : all)].filter(s => s.snow24In != null).sort((a, b) => !!a.snowDerived - !!b.snowDerived || hi('snowElev')(a, b))[0];
   const tp = nearSki(all, z);
   const wd = [...all].filter(s => (s.windMph != null || s.gustMax24Mph != null) && !(s.gustMax24Mph === 0 && !s.windMph)).sort(hi('windElev'))[0]; // 0 all day = rimed or broken sensor
   const L = [];

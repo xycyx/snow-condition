@@ -13,7 +13,7 @@ import {
   npsGate,
 } from './lib.mjs';
 import { parseMountainWeather, nwacWeatherFor } from './nwac-weather.mjs';
-import { parseStationPage, summariseStation, boardRise } from './nwac-stations.mjs';
+import { parseStationPage, summariseStation, cleanBoard, boardSnow } from './nwac-stations.mjs';
 import { aiSummary } from './ai-summary.mjs';
 import { fetchSnotel } from './snotel.mjs';
 import { fetchBcSnow } from './bc-snow.mjs';
@@ -259,9 +259,10 @@ for (const st of cfg.nwacStationPages || []) {
     const t = parseStationPage(await get(`https://nwac.us/weather/stations/${st.slug}?period=7d`, { json: false }), now);
     if (!t?.rows.length) throw new Error(`${st.slug}: 没有解析到数据表`);
     const lastT = t.rows[t.rows.length - 1].t;
-    const sum = summariseStation({ cols: t.cols, rows: t.rows.filter(r => r.t > lastT - 24 * 36e5) });
-    if (!sum) throw new Error(`${st.slug}: 没有解析到数据表`);
     const week = summariseStation(t);
+    const board = cleanBoard((week?.hourly || []).map(r => [Date.parse(r[0]), r[5]]));
+    const sum = summariseStation({ cols: t.cols, rows: t.rows.filter(r => r.t > lastT - 24 * 36e5) }, board);
+    if (!sum) throw new Error(`${st.slug}: 没有解析到数据表`);
     return { ...sum, _week: week.hourly };
   });
   if (r) {
@@ -294,11 +295,13 @@ const prevHist = await (async () => {
   console.log(`  站点历史：读到 ${parts.length} 份，最长 ${Math.max(0, ...Object.values(out).map(span))} 小时`);
   return out;
 })();
-const stationHist = {};
+const stationHist = {}, boards = {};
 for (const s of Object.values(nwacSt)) {
   const rows = (weekRows[s.slug] || s.hourly || []).map(r => [Date.parse(r[0]), r[1], r[2], r[3], r[5] ?? null, r[4] ?? null]); // [t, temp, depth, pcp, board, gust]
   stationHist[s.slug] = mergeHistory(prevHist[s.slug], rows, now.getTime());
-  s.storm = stormStats(stationHist[s.slug], now.getTime());
+  const board = cleanBoard(stationHist[s.slug].map(r => [r[0], r[4] ?? null])); // the stored history stays raw
+  s.storm = stormStats(stationHist[s.slug].map((r, i) => [...r.slice(0, 4), board[i][1], ...r.slice(5)]), now.getTime());
+  boards[s.slug] = { name: s.name, ft: s.snowElev, rows: board };
 }
 console.log(`  NWAC 站点历史：上一版 ${Object.keys(prevHist).length} 站；` + Object.values(nwacSt).map(s => `${s.slug} ${s.storm?.hours ?? 0}h${s.storm?.stormSnowIn != null ? ` 风暴${s.storm.stormSnowIn}″${s.storm.src === 'board' ? '板' : ''}` : ''}`).join('，'));
 
@@ -507,7 +510,10 @@ const zones = cfg.zones.map(z => {
   const snotelNear = named.length ? named : deep.filter(s => km(z.point, [s.lat, s.lon]) <= 25);
   // Station that best represents new snow: has a snow sensor and a precip gauge, highest first.
   const obsSt = zst.filter(s => s.snow24In != null).sort((a, b) => !!a.snowDerived - !!b.snowDerived || (b.swe24In != null) - (a.swe24In != null) || (b.snowElev || 0) - (a.snowElev || 0))[0];
-  const obs = obsSt ? { name: obsSt.name, snow24In: obsSt.snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
+  // The ski area's own snow boards, best first (zones.json `boards`): the new-snow number everywhere on the card.
+  const zBoards = (z.boards || []).filter(k => nwacSt[k] && boards[k]);
+  const boardSt = zBoards.map(k => nwacSt[k]).find(s => s.snow24In != null && !s.snowDerived);
+  const obs = obsSt ? { name: (boardSt || obsSt).name, snow24In: (boardSt || obsSt).snow24In, densityPct: obsSt.densityPct, rainIn: obsSt.rainIn } : null;
   // Past hours corrected by the zone's NWAC stations (temperature, precipitation): see blendStations.
   const H = blendStations(hist[z.id] || [], zst.map(s => ({ elevFt: s.tempElev, rows: stationHist[s.slug] })), zoneBands(z).ski);
   const E = ens[z.id] || [];
@@ -624,14 +630,15 @@ const zones = cfg.zones.map(z => {
     models: (models[z.id] || []).map(m => ({ label: m.label, note: m.note, source: m.source, next48In: m.next48In, next72In: m.next72In,
       days: m.days })),
     nwacStation: z.nwacStation,
+    boardStation: boardSt?.slug || null,
     snowpack: spNow,
     // Daily recap from 7 days back through the forecast hours; days after today are forecast (fc: true).
     // Today in four windows (last night, morning, afternoon, tonight): station-corrected past, then forecast.
     today: H.length ? (() => {
       const [y, m, dd] = days[0].date.split('-').map(Number), P = h => pacificTime(y, m, dd, h);
       const pers = periods(HF, [{ key: 'night', t0: P(-6), t1: P(6) }, { key: 'am', t0: P(6), t1: P(12) }, { key: 'pm', t0: P(12), t1: P(18) }, { key: 'eve', t0: P(18), t1: P(30) }], now.getTime());
-      // The snow board beats the gauge in wind (Crystal 12/21: gauge 0.21″ SWE ≈ 4″, board 8″ overnight).
-      return obsSt && !obsSt.snowDerived ? boardPeriods(pers, weekRows[obsSt.slug] || obsSt.hourly, obsSt.name, now.getTime(), boardRise) : pers;
+      const rest = (t0, t1) => periods(HF, [{ key: 'rest', t0, t1 }], t0)[0]?.snowIn || 0;
+      return boardPeriods(pers, zBoards.map(k => boards[k]), now.getTime(), boardSnow, rest);
     })() : [],
     recap: H.length ? recapDays(HF, d => pacificDay(d), now.getTime() - 7 * 864e5, H[H.length - 1].t)
       .map(r => r.date > pacificDay(now) ? { ...r, fc: true } : r) : [],

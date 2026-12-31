@@ -455,22 +455,25 @@ export function periods(hrs, windows, now) {
 }
 
 /**
- * Past parts of the period windows from the station snow board. Gauges lose much of the snow in strong wind, so
- * when the board (rises summed, clearings followed) shows more than the gauge-corrected model, the board wins and
- * the snow-to-liquid ratio is left out (the water no longer matches it).
- * rows: [[iso, temp, depth, pcp, gust, board], ...] → the same periods, with { boardIn, board: name } where used
+ * The past windows as the ski area's own snow board reads them. The board wins whether it shows more or less
+ * than the model; the snow-to-liquid ratio is left out (the model's water does not belong to it). In the window
+ * we are in now, the forecast for the hours left is added.
+ * boards: [{ name, ft, rows }] in order of preference; the first with a usable board for the window is taken.
+ * snow: boardSnow; rest(t0, t1): forecast snow in those hours.
  */
-export function boardPeriods(pers, rows, name, now, rise) {
-  const R = (rows || []).map(r => [Date.parse(r[0]), r[5]]).filter(r => r[1] != null);
-  if (!R.length) return pers;
+export function boardPeriods(pers, boards, now, snow, rest = () => 0) {
   return pers.map(p => {
     if (!p || p.src === 'fc') return p;
-    const t0 = Date.parse(p.from), t1 = Math.min(Date.parse(p.to), now);
-    const base = R.filter(r => r[0] <= t0).pop();
-    const v = [base, ...R.filter(r => r[0] > t0 && r[0] <= t1)].filter(Boolean).map(r => r[1]);
-    if (v.length < 2) return p;
-    const b = rise(v)?.sum;
-    if (b == null || b < (p.snowIn || 0) + 1) return p;
-    return { ...p, snowIn: Math.round(b * 10) / 10, slr: null, boardIn: Math.round(b * 10) / 10, board: name };
+    const t0 = Date.parse(p.from), t1 = Date.parse(p.to), end = Math.min(t1, now);
+    for (const b of boards) {
+      // The newest reading can be an hour or two behind the build.
+      const lastT = b.rows.filter(r => r[1] != null).at(-1)?.[0];
+      const to = Math.min(end, Math.max(t0, lastT ?? 0));
+      const r = to > t0 && end - to <= 3 * 36e5 ? snow(b.rows, t0, to) : null;
+      if (!r) continue;
+      const left = t1 > now ? rest(to, t1) : 0;
+      return { ...p, snowIn: Math.round((r.snowIn + left) * 10) / 10, slr: null, boardIn: r.snowIn, board: b.name, boardFt: b.ft, segs: r.segs };
+    }
+    return p;
   });
 }

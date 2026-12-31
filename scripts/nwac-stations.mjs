@@ -58,44 +58,54 @@ export function densityLabel(pct) {
 }
 
 /**
- * New snow over the table's 24 hours from the new-snow board (24Sno). The board is cleared about once a
- * day, so its last reading can be 0 right after a storm (Crystal Green Valley 12/18/2026: 1→4″ overnight,
- * cleared to 0 at 10:00). Add up the rises instead: a drop to half or less is a clearing (counting starts
- * again from the new reading), a smaller drop is settling or sensor noise (the baseline moves down).
- * Never less than the last reading.
+ * The 24Sno board with its sensor faults taken out (null). rows: [[tMs, value], ...], oldest first.
+ * Faults seen in two weeks of December 2026: runs of 46-47 (Mt Baker, Paradise), 23-26 for up to 14 h (Timberline,
+ * Alpental), 31 (Stevens). So: nothing over 30″, and nothing that climbs faster than snow does (6″ in the first
+ * hour, 3″ for each further hour since the last good reading, 12″ at most). A one-reading dip that comes
+ * straight back is a fault too, not a clearing.
  */
-export function boardTotal(raw) {
-  const r = boardRise(raw);
-  return r == null ? null : Math.max(r.sum, r.lastV);
+export function cleanBoard(rows) {
+  let good = null; // [t, v]
+  const out = rows.map(([t, v]) => {
+    if (v == null || v < 0 || v > 30) return [t, null];
+    if (!good && v > 12) return [t, null]; // nothing to check a high first reading against
+    if (good && v - good[1] > Math.min(12, 6 + 3 * Math.max(0, (t - good[0]) / 36e5 - 1))) return [t, null];
+    good = [t, v];
+    return [t, v];
+  });
+  const k = out.map((r, i) => (r[1] == null ? -1 : i)).filter(i => i >= 0);
+  for (let j = 1; j < k.length - 1; j++) {
+    const [p, v, n] = [out[k[j - 1]][1], out[k[j]][1], out[k[j + 1]][1]];
+    if (p - v >= 2 && v <= p / 2 && n >= p - 1) out[k[j]][1] = null;
+  }
+  return out;
 }
 
-/** New snow on the board over a run of hourly readings (spikes dropped, clearings followed) → { sum, lastV } or null. */
-export function boardRise(raw) {
-  // Drop one-hour spikes (e.g. 12, 46, 14): far above both neighbours, so not snowfall and not a clearing.
-  const vals = raw.map((v, i) => {
-    if (v == null) return v;
-    let a = null, b = null;
-    for (let k = i - 1; k >= 0; k--) if (raw[k] != null) { a = raw[k]; break; }
-    for (let k = i + 1; k < raw.length; k++) if (raw[k] != null) { b = raw[k]; break; }
-    if (a == null) return v;
-    // The newest reading has nothing after it to confirm a jump: judge it by the one before.
-    const m = b == null ? a : Math.max(a, b);
-    return v - m > 6 && v > 1.5 * m + 2 ? null : v;
-  });
-  let prev = null, sum = 0, lastV = null;
-  for (const v of vals) {
-    if (v == null) continue;
-    lastV = v;
-    if (prev == null) { prev = v; continue; }
-    if (v > prev) sum += v - prev;
-    else if (v < prev && v <= prev / 2) sum += Math.max(0, v); // cleared, then v fell since
-    prev = v;
+/**
+ * New snow on the board in (t0, t1]: the highest reading less the reading at t0, as you would read it off the
+ * station page. When the board was cleared in between (down 2″ or more, to half or less), each stretch counts
+ * from its own start. Hourly rises are not summed: the sensor flickers by ±1″, which would add up.
+ * rows: cleanBoard output → { snowIn, segs: [[from, to], ...] (the board's readings, one pair per stretch) } or null when the board has no usable
+ * reading near t0 or over half its hours are missing.
+ */
+export function boardSnow(rows, t0, t1) {
+  const ok = rows.filter(r => r[1] != null);
+  const start = ok.filter(r => r[0] <= t0 && r[0] > t0 - 4 * 36e5).pop() || ok.find(r => r[0] > t0 && r[0] <= t0 + 2 * 36e5);
+  if (!start) return null;
+  const v = [start, ...ok.filter(r => r[0] > Math.max(t0, start[0]) && r[0] <= t1)];
+  if (v.length - 1 < Math.max(1, (t1 - t0) / 36e5 * 0.5)) return null;
+  const segs = [];
+  let base = start[1], top = base, prev = base;
+  for (const [, x] of v.slice(1)) {
+    if (prev - x >= 2 && x <= prev / 2) { segs.push([base, top]); base = top = x; }
+    top = Math.max(top, x); prev = x;
   }
-  return lastV == null ? null : { sum, lastV };
+  segs.push([base, top]);
+  return { snowIn: Math.round(segs.reduce((s, [a, b]) => s + b - a, 0) * 10) / 10, segs: segs.filter(([a, b], i) => !i || b > a) };
 }
 
 /** Summarise one station table. */
-export function summariseStation(t) {
+export function summariseStation(t, board = null) {
   if (!t || !t.rows.length) return null;
   const { cols, rows } = t;
   const idx = (v, pick = 'high') => {
@@ -123,11 +133,10 @@ export function summariseStation(t) {
   const sno24 = near('24Sno'), depth = near('SnoHt');
 
   const temps = series(tHi), depths = series(depth), pcps = series(pcp), gusts = series(gust);
-  // Some boards report error values (Mt Baker 12/19: 46s and 30s while the depth rose 12″). With a depth
-  // sensor, a board reading far above the 24 h depth rise is not snow.
-  const dv = vals(depths), rise = dv.length ? Math.max(...dv.slice(-3)) - Math.min(...dv) : null;
-  const cap = rise != null && dv.length >= 12 ? rise * 1.5 + 6 : Infinity;
-  let snow24In = sno24 >= 0 ? boardTotal(series(sno24).map(v => v != null && v > cap ? null : v)) : null;
+  // The board over the last 24 h; `board` is the longer cleaned series when the caller has one.
+  const t1 = rows[rows.length - 1].t;
+  const brd = board || cleanBoard(rows.map(r => [r.t, sno24 >= 0 ? r.vals[sno24] : null]));
+  let snow24In = sno24 >= 0 ? boardSnow(brd, Math.max(t1 - 24 * 36e5, brd[0]?.[0] ?? 0), t1)?.snowIn ?? null : null;
   let snowDerived = false;
   if (snow24In == null && depths.some(v => v != null)) {
     // Snow-depth sensors spike; use the median of the last 3 readings against the 24 h minimum.

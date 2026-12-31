@@ -12,7 +12,7 @@ const now = new Date('2026-12-16T15:00:00Z'); // 07:00 Pacific
 
 test('station: new snow, SWE and density', () => {
   const rows = [];
-  for (let h = 6; h >= 0; h--) rows.push([`12/16 ${String(h).padStart(2, '0')}:00`, 24, 6, 40 + (6 - h), 0.1]);
+  for (let h = 6; h >= 0; h--) rows.push([`12/16 ${String(h).padStart(2, '0')}:00`, 24, h, 40 + h, 0.1]);
   const s = summariseStation(parseStationPage(page(rows), now));
   assert.equal(s.snow24In, 6);
   assert.equal(s.swe24In, 0.7);
@@ -162,38 +162,39 @@ test('storm stats: snow since the storm began, its ratio, and snow above a rain 
   assert.equal(m.length, 72);
 });
 
-test('boardTotal: a cleared board still counts the night\'s snow (Crystal 12/18)', async () => {
-  const { boardTotal } = await import('../scripts/nwac-stations.mjs');
-  // Green Valley 5940 ft, 12/17 17:00 → 12/18 11:00 (oldest first).
-  const gv = [1, 1, 1, 1, 1, 1, 1, 0, 1, 1, 2, 3, 3, 3, 3, 2, 4, 0, 0];
-  assert.equal(boardTotal(gv), 5);
-  assert.equal(boardTotal([0, 2, 4, 6]), 6);
-  assert.equal(boardTotal([6, 6, 5]), 5);   // old snow on an uncleared board: the last reading
-  assert.equal(boardTotal([null, null]), null);
+const brd = a => a.map((v, i) => [i * HR, v]);
+const snowOf = async a => {
+  const { cleanBoard, boardSnow } = await import('../scripts/nwac-stations.mjs');
+  return boardSnow(cleanBoard(brd(a)), 0, (a.length - 1) * HR)?.snowIn ?? null;
+};
+
+test('boardSnow: nights from December 2026, 6 pm to 6 am, sensor faults included', async () => {
+  assert.equal(await snowOf([2, 46, 5, 6, 5, 8, 9, 46, 46, 10, 10, 11, 0]), 9);          // Mt Baker 12/30 (the site said 56)
+  assert.equal(await snowOf([0, 0, 0, 0, 0, 23, 1, 46, 2, 24, 46, 25, 0]), 2);           // Mt Baker 12/29 (said 25)
+  assert.equal(await snowOf([3, 23, 5, 6, 5, 6, 6, 25, 25, 25, 25, 26, 0]), 3);          // Alpental 12/27 (said 23)
+  assert.equal(await snowOf([2, 2, 3, 4, 6, 6, 7, 5, 7, 7, 7, 7, 7]), 5);                // Stevens Brooks 12/30: flicker (said 7)
+  assert.equal(await snowOf([4, 5, 46, 6, 6, 6, 7, 7, 8, 8, 8, 8, 7]), 4);               // Crystal Green Valley 12/30
+  assert.equal(await snowOf([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]), 0);                // White Pass 12/23 (said 11.6)
 });
 
-test('boardTotal: a one-hour spike does not throw the day away (Crystal Green Valley 12/19: …12, 46, 14, 16)', async () => {
-  const { boardTotal } = await import('../scripts/nwac-stations.mjs');
-  assert.equal(boardTotal([1, 2, 3, 3, 4, 5, 6, 7, 8, 11, 12, 46, 14, 16]), 16);
+test('boardSnow: clearings, and boards that cannot be read', async () => {
+  assert.equal(await snowOf([1, 2, 3, 4, 0, 0, 1, 2]), 5);         // cleared in the middle: 3 + 2
+  assert.equal(await snowOf([6, 6, 5]), 0);                        // old snow on an uncleared board
+  assert.equal(await snowOf([47, 47, 47, 32, 32, 47]), null);      // Paradise 12/23-25: stuck
+  assert.equal(await snowOf([5, 0, 5, 6]), 1);                     // a one-reading dip is not a clearing
+  assert.equal(await snowOf([1, 6, 11, 12]), 11);                  // 5″ an hour happens (Stevens 12/11)
 });
 
-test('boardTotal with the depth cap drops runs of error values (Mt Baker 12/19)', async () => {
-  const { boardTotal } = await import('../scripts/nwac-stations.mjs');
-  const b = [14, 0, 0, 0, 0, 1, 0, 46, 2, 5, 6, 7, 8, 8, 11, 12, 46, 30, 30, 46, 46, 15, 15, 46];
-  const cap = 12 * 1.5 + 6;
-  assert.equal(boardTotal(b.map(v => v > cap ? null : v)), 16);
-});
-
-test('boardPeriods: the board replaces a gauge total that wind cut short', async () => {
+test('boardPeriods: the board wins over the model either way; now adds the forecast left; next board when one fails', async () => {
   const { boardPeriods } = await import('../scripts/snowpack.mjs');
-  const { boardRise } = await import('../scripts/nwac-stations.mjs');
-  const t = h => new Date(Date.UTC(2026, 11, 21, h)).toISOString();
-  // Board cleared at 18Z the day before (7 → 1), then 10″ overnight, 1 spike.
-  const rows = [[t(-7), 0, 0, 0, 0, 7], [t(-6), 0, 0, 0, 0, 1], [t(2), 0, 0, 0, 0, 10], [t(6), 0, 0, 0, 0, 40], [t(8), 0, 0, 0, 0, 12], [t(14), 0, 0, 0, 0, 13]];
-  const pers = [{ key: 'night', from: t(2), to: t(14), src: 'obs', snowIn: 4, sweIn: 0.21, slr: 16 }, { key: 'pm', from: t(20), to: t(26), src: 'fc', snowIn: 1 }];
-  const out = boardPeriods(pers, rows, 'Board', Date.parse(t(15)), boardRise);
-  assert.equal(out[0].snowIn, 4); // 10 → 12 → 13 = 3″: the gauge's 4″ stands
-  const out2 = boardPeriods([{ ...pers[0], snowIn: 1 }], rows, 'Board', Date.parse(t(15)), boardRise);
-  assert.equal(out2[0].snowIn, 3); assert.equal(out2[0].board, 'Board'); assert.equal(out2[0].slr, null);
-  assert.deepEqual(out[1], pers[1]);
+  const { boardSnow, cleanBoard } = await import('../scripts/nwac-stations.mjs');
+  const iso = h => new Date(h * HR).toISOString(), at = (name, a) => ({ name, ft: 5000, rows: cleanBoard(brd(a)) });
+  const pers = [{ key: 'night', from: iso(0), to: iso(6), src: 'obs', snowIn: 11.6, slr: 12 }, { key: 'am', from: iso(6), to: iso(12), src: 'mix', snowIn: 1 }, { key: 'pm', from: iso(12), to: iso(18), src: 'fc', snowIn: 1 }];
+  const good = at('A', [0, 1, 1, 2, 3, 3, 3, 4, 4]), bad = at('B', Array(9).fill(47));
+  const out = boardPeriods(pers, [bad, good], 8 * HR, boardSnow, () => 2);
+  assert.equal(out[0].snowIn, 3); assert.equal(out[0].board, 'A'); assert.equal(out[0].slr, null);
+  assert.deepEqual(out[0].segs, [[0, 3]]);
+  assert.equal(out[1].snowIn, 3); assert.equal(out[1].boardIn, 1);
+  assert.deepEqual(out[2], pers[2]);
+  assert.deepEqual(boardPeriods(pers, [bad], 8 * HR, boardSnow), pers);
 });
